@@ -402,6 +402,21 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **The front door, the rest of it.** A forgotten website password now gets a
+  reset link (`/account/forgot`, `/account/reset?token=`; `reset-token.ts`, `ClientReset` holds
+  the token's hash for an hour, used once, every other session ended on reset). Email goes
+  through Resend's HTTPS API (`mail.ts`; `RESEND_API_KEY`, `FLODA_MAIL_FROM` on the vendor); with
+  neither set the person is told to write to support, and the answer to a reset request never
+  says whether the address has an account. Prices on the website, the signup form and the
+  account page now say they are in Australian dollars (`CURRENCY_NOTE` in `plans.ts`; the Stripe
+  prices decide the real currency, so keep them in AUD or change the note). Settings → How this
+  deployment is doing, on the vendor, says whether Stripe, the Shopify app and email are set up,
+  so none of the three is a surprise at a customer. The desktop workflow signs the installers
+  when the certificates are in the repository's secrets (`WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`;
+  `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`,
+  `APPLE_TEAM_ID`; `electron-builder.signed.yml`, `FLODA_SIGNED` tells after-pack not to ad-hoc
+  sign over it) and builds exactly as before when they are not. The certificates themselves are
+  still to buy: a Windows code-signing certificate and an Apple Developer membership.
 - 2026-11-20 **Titles by example; shelves; seasons.** Under Titles, Add a rule now takes three
   titles typed the shop's way and reads the conventions they share (`title-grammar.ts`): brand
   in front, year at the end, gender first, capitals; Keep writes `house.naming` and, where the

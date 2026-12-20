@@ -78,6 +78,9 @@ module.exports = async function afterPack(context) {
     console.warn(`[after-pack] dropping a symlink to nothing: ${path.relative(app, link)}`);
     fs.unlinkSync(link);
   }
+  // A build electron-builder signs with a Developer ID (FLODA_SIGNED, electron-builder.signed.yml)
+  // must not be ad-hoc signed over: that would replace the real signature with none.
+  if (process.env.FLODA_SIGNED === "1") { console.log("[after-pack] signed build: leaving the signature to electron-builder"); return; }
   console.log(`[after-pack] ad-hoc signing ${app} with ${entitlements}`);
   execFileSync("codesign", ["--force", "--deep", "--sign", "-", "--options", "runtime", "--timestamp=none", "--entitlements", entitlements, app], { stdio: "inherit" });
   execFileSync("codesign", ["--verify", "--deep", "--strict", "--verbose=4", app], { stdio: "inherit" });

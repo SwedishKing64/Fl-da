@@ -580,11 +580,25 @@ model Client {
   /// The account on the website: a password (scrypt), empty until the shop makes one.
   passwordHash String @default("")
   sessions     ClientSession[]
+  resets       ClientReset[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
 
 /// A shop signed in to its account on the website.
+/// A password reset asked for on the website: the hash of the token in the emailed link, good for an hour, used once.
+model ClientReset {
+  id        String    @id @default(cuid())
+  clientId  String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
 model ClientSession {
   id        String   @id
   clientId  String

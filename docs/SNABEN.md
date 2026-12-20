@@ -407,8 +407,11 @@ that belonged to one shop.
 2. Learned conventions shown and editable on Settings (which menu a kind sits under, a spelling),
    rather than only re-taught from a newer export.
 3. Signing certificates for the installers: a Windows code-signing certificate, and an Apple
-   Developer identity, which also lets a Mac copy install an update itself.
-4. Billing. The Clients page records the plan; nothing yet charges for it.
+   Developer identity, which also lets a Mac copy install an update itself. The workflow signs
+   and notarises as soon as they are in the repository's secrets (2026-12-20).
+4. Billing. Stripe checkout, the portal and the webhook are written; the vendor's Settings page
+   says whether the keys are set. Set them, and Resend's for the reset emails, before the first
+   paying shop.
 
 ## Planned: shared product memory, and a catalogue check (2026-11-02)
 

@@ -2,8 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { accountCheckoutAction, accountPlanAction, accountPortalAction, signInAction, signUpAction, type AccountResult } from "./actions";
-import { PLANS, TRIAL_DAYS, describePlanSize, per, type PlanId } from "@/lib/catalog/plans";
+import { accountCheckoutAction, accountPlanAction, accountPortalAction, signInAction, signUpAction, type AccountResult, forgotPasswordAction, resetPasswordAction } from "./actions";
+import { CURRENCY_NOTE, PLANS, TRIAL_DAYS, describePlanSize, per, type PlanId } from "@/lib/catalog/plans";
 
 /** React clears a plain form once its action returns, wrong password and all; these keep what was typed. */
 export function SignUpForm({ plan: initial }: { plan: PlanId }) {
@@ -31,7 +31,7 @@ export function SignUpForm({ plan: initial }: { plan: PlanId }) {
           {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} · ${p.price} {per(p)}{p.founding ? ", founding price" : ""}</option>)}
         </select>
       </label>
-      <p className="soft" style={{ fontSize: 13, margin: 0 }}>{describePlanSize(PLANS.find((p) => p.id === plan)!)}. {TRIAL_DAYS} days free first, no card. You sign in to Snaben with this email and password.</p>
+      <p className="soft" style={{ fontSize: 13, margin: 0 }}>{describePlanSize(PLANS.find((p) => p.id === plan)!)}. {TRIAL_DAYS} days free first, no card. {CURRENCY_NOTE} You sign in to Snaben with this email and password.</p>
       {result && !result.ok && <p className="err">{result.error}</p>}
       <button className="btn btn-meta" type="submit" disabled={pending}>{pending ? "Making your account…" : "Make the account and start the trial"}</button>
       <p className="soft" style={{ fontSize: 13 }}>Already have one? <Link href="/account/login">Sign in</Link>. By making an account you agree to the <Link href="/terms">terms</Link>.</p>
@@ -54,7 +54,44 @@ export function SignInForm() {
       </label>
       {result && !result.ok && <p className="err">{result.error}</p>}
       <button className="btn btn-meta" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
-      <p className="soft" style={{ fontSize: 13 }}>No account yet? <Link href="/account/signup">Make one</Link>; it starts the {TRIAL_DAYS}-day trial.</p>
+      <p className="soft" style={{ fontSize: 13 }}>No account yet? <Link href="/account/signup">Make one</Link>; it starts the {TRIAL_DAYS}-day trial. <Link href="/account/forgot">Forgotten your password?</Link></p>
+    </form>
+  );
+}
+
+/** A forgotten password: the address, and a link in the email. */
+export function ForgotForm() {
+  const [result, act, pending] = useActionState(forgotPasswordAction, null);
+  return (
+    <form action={act}>
+      <label>
+        Email
+        <input name="email" type="email" required autoComplete="email" />
+      </label>
+      {result && !result.ok && <p className="err">{result.error}</p>}
+      {result && result.ok ? <p className="soft">{result.message}</p> : <button className="btn btn-meta" type="submit" disabled={pending}>{pending ? "Sending…" : "Email me a reset link"}</button>}
+      <p className="soft" style={{ fontSize: 13 }}>Remembered it? <Link href="/account/login">Sign in</Link>.</p>
+    </form>
+  );
+}
+
+/** The reset link followed: a new password, twice. */
+export function ResetForm({ token }: { token: string }) {
+  const [result, act, pending] = useActionState(resetPasswordAction, null);
+  return (
+    <form action={act}>
+      <input type="hidden" name="token" value={token} />
+      <label>
+        New password
+        <input name="password" type="password" required minLength={8} autoComplete="new-password" />
+      </label>
+      <label>
+        The same again
+        <input name="again" type="password" required minLength={8} autoComplete="new-password" />
+      </label>
+      {result && !result.ok && <p className="err">{result.error}</p>}
+      <button className="btn btn-meta" type="submit" disabled={pending}>{pending ? "Saving…" : "Set the password and sign in"}</button>
+      <p className="soft" style={{ fontSize: 13 }}>Your copy of Snaben signs in with this same password from now on.</p>
     </form>
   );
 }
@@ -82,6 +119,7 @@ export function AccountBilling({ current, paid, trial }: { current: PlanId; paid
         </>
       ) : (
         <>
+          <p className="soft" style={{ fontSize: 13, margin: "0 0 10px" }}>{CURRENCY_NOTE}</p>
           <div className="acct-plans">
             {PLANS.map((p) => (
               <div key={p.id} className={`acct-plan${p.id === current ? " on" : ""}`}>

@@ -30,6 +30,11 @@ export function invoicesFor(readingCapCents: number): number {
   return Math.floor(readingCapCents / (READING_CENTS_PER_PRODUCT * TYPICAL_INVOICE_PRODUCTS));
 }
 
+/** The currency every price here is in. The plans are sold from Australia and billed in Australian dollars. */
+export const PLAN_CURRENCY = "AUD";
+/** One line under a price list, so a shop abroad is not surprised at the card. */
+export const CURRENCY_NOTE = "Prices in Australian dollars (AUD), including GST where it applies.";
+
 export type PlanId = "ownkey" | "starter" | "shop" | "unlimited";
 
 export interface Plan {

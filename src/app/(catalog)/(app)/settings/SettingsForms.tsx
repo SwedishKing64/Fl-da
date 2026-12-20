@@ -12,9 +12,23 @@ import { ActionForm } from "@/app/(catalog)/ActionForm";
  * otherwise costs someone an afternoon before anybody notices it — uploads quietly discarded, or
  * every page waiting on a database on the other side of the world.
  */
-export function Status({ aiConfigured, storage, latency, blobFrom, blobNames }: { aiConfigured: boolean; storage: "blob" | "disk" | "ephemeral"; latency: { ms: number; region: string | null } | null; blobFrom?: string | null; blobNames?: string[] }) {
+/** What the vendor's deployment needs before it can take money and connect stores for every copy. */
+export interface VendorStanding {
+  stripe: boolean;
+  installLink: boolean;
+  mail: boolean;
+}
+
+export function Status({ aiConfigured, storage, latency, blobFrom, blobNames, vendor }: { aiConfigured: boolean; storage: "blob" | "disk" | "ephemeral"; latency: { ms: number; region: string | null } | null; blobFrom?: string | null; blobNames?: string[]; vendor?: VendorStanding }) {
   return (
     <div className="space-y-3">
+      {vendor && (
+        <>
+          <Alert tone={vendor.stripe ? "success" : "warning"}>{vendor.stripe ? "Paying online is set up: Stripe checkout, the customer portal and the webhook answer." : "Paying online is not set up: a shop that presses Pay is told to write to support. Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and a STRIPE_PRICE_… id per plan."}</Alert>
+          <Alert tone={vendor.installLink ? "success" : "warning"}>{vendor.installLink ? "Snaben's Shopify app is set up: every licensed copy connects its store with one click, through this deployment." : "Snaben's Shopify app is not set up: copies fall back to pasting an Admin API token from a custom app. Set SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET and FLODA_APP_URL, with /api/shopify/callback as the app's redirect."}</Alert>
+          <Alert tone={vendor.mail ? "success" : "warning"}>{vendor.mail ? "Email is set up: a forgotten password gets a reset link." : "Email is not set up: a forgotten password is told to write to support. Set RESEND_API_KEY and FLODA_MAIL_FROM."}</Alert>
+        </>
+      )}
       {storage === "blob" && <Alert tone="success">Files are stored in Vercel Blob; uploaded images get public URLs automatically.{blobFrom && blobFrom !== "BLOB_READ_WRITE_TOKEN" ? <> The token came from <strong>{blobFrom}</strong>, which is how Vercel names a store attached under a prefix.</> : null}</Alert>}
       {storage === "ephemeral" && (
         <Alert tone="danger">

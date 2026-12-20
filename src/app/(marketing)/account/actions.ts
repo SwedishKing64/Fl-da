@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { changePlan, currentAccount, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
+import { beginPasswordReset, changePlan, currentAccount, finishPasswordReset, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
 import { vendorMode } from "@/lib/catalog/licence";
 import { isPlanId } from "@/lib/catalog/plans";
 import { createCheckout, createPortal, stripeConfigured } from "@/lib/catalog/stripe";
@@ -75,4 +75,24 @@ export async function accountPlanAction(plan: string): Promise<AccountResult> {
   await changePlan(client.id, plan);
   await logAudit("account.plan", { details: { client: client.id, plan } });
   return { ok: true, message: "Plan changed. Your copy sees it the next time it checks its key." };
+}
+
+/** A forgotten password: the link is emailed; the answer never says whether the address has an account. */
+export async function forgotPasswordAction(_prev: AccountResult | null, form: FormData): Promise<AccountResult> {
+  if (!vendorMode()) return { ok: false, error: "Accounts live on Snaben's website." };
+  const out = await beginPasswordReset(String(form.get("email") ?? ""), await origin());
+  if (!out.ok) return { ok: false, error: out.why };
+  await logAudit("account.reset_asked", { details: { email: String(form.get("email") ?? "").trim().toLowerCase().slice(0, 200) } });
+  return { ok: true, message: "If that address has a Snaben account, an email with a reset link is on its way. It works for an hour." };
+}
+
+/** The reset link followed: a new password, and the person signed in with it. */
+export async function resetPasswordAction(_prev: AccountResult | null, form: FormData): Promise<AccountResult> {
+  if (!vendorMode()) return { ok: false, error: "Accounts live on Snaben's website." };
+  const password = String(form.get("password") ?? "");
+  if (password !== String(form.get("again") ?? "")) return { ok: false, error: "The two passwords are not the same." };
+  const out = await finishPasswordReset(String(form.get("token") ?? ""), password);
+  if (!out.ok) return { ok: false, error: out.why };
+  await logAudit("account.reset_done", { details: { client: out.client.id } });
+  redirect("/account");
 }

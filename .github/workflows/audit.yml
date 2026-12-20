@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      # PageProps and RouteContext are types Next writes under .next/types; a fresh checkout has none.
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npx eslint src
       - run: npx vitest run

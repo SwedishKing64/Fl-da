@@ -835,7 +835,9 @@ Open at handover:
 - `npx vitest run` is the gate before any commit, and every test must pass. The suites that read
   the shop's real files (`invoice`, `volkl-build`, `reconcile`, `adjust`, `extract/workbook`) skip
   themselves when those files are absent and say so; a failure anywhere is a regression.
-- `npx tsc --noEmit` and `npx eslint src` must be clean.
+- `npx tsc --noEmit` and `npx eslint src` must be clean. On a fresh checkout run `npx next typegen`
+  first: `PageProps` and `RouteContext` are types Next writes under `.next/types`, and the Checks
+  workflow does the same.
 - Never commit supplier invoices, order forms or exports that carry wholesale costs. Test fixtures
   are written by hand in the tests.
 - Read `node_modules/next/dist/docs/` before touching Next.js APIs; this is a newer Next than

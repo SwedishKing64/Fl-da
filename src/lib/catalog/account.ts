@@ -16,6 +16,9 @@ import { prisma } from "./db";
 import { hashPassword, verifyPassword } from "./auth";
 import { newLicenceKey } from "./licence";
 import { planOf, TRIAL_DAYS, type PlanId } from "./plans";
+import { hashResetToken, looksLikeResetToken, newResetToken, RESET_TTL_MS, resetLink } from "./reset-token";
+import { sendMail } from "./mail";
+import { SUPPORT_EMAIL } from "./support";
 
 export const ACCOUNT_COOKIE = "floda_account";
 const SESSION_DAYS = 30;
@@ -102,4 +105,42 @@ export async function signInAccount(email: string, password: string): Promise<Ac
 
 export async function changePlan(clientId: string, plan: PlanId): Promise<void> {
   await prisma.client.update({ where: { id: clientId }, data: { plan, aiCapCents: planOf(plan).readingCapCents } });
+}
+
+/**
+ * A forgotten password: a one-hour link emailed to the account's address. The answer is the
+ * same whether or not the address has an account, so nobody learns who is a customer from here;
+ * only an address that is one gets the email. Where email is not set up on the deployment the
+ * person is told to write to support instead.
+ */
+export async function beginPasswordReset(emailGiven: string, origin: string): Promise<{ ok: true } | { ok: false; why: string }> {
+  const email = cleanEmail(emailGiven);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, why: "That email address does not look right." };
+  const client = await prisma.client.findFirst({ where: { email }, select: { id: true, name: true, passwordHash: true } });
+  if (!client || !client.passwordHash) return { ok: true };
+  const token = newResetToken();
+  await prisma.clientReset.create({ data: { clientId: client.id, tokenHash: hashResetToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) } });
+  const sent = await sendMail({
+    to: email,
+    subject: "Reset your Snaben password",
+    text: `Somebody asked to reset the password for the Snaben account of ${client.name || email}.\n\nIf that was you, open this link within the hour and choose a new password:\n${resetLink(origin, token)}\n\nIf it was not you, nothing changes; you can ignore this email.\n\nSnaben`,
+  });
+  if (!sent.sent) {
+    console.warn(`[account] reset email to ${email} not sent: ${sent.why}`);
+    return { ok: false, why: `The reset email could not be sent (${sent.why}). Write to ${SUPPORT_EMAIL} and a person will reset it for you.` };
+  }
+  return { ok: true };
+}
+
+/** The link followed: the token checked, the password set, every other sign-in ended, this one started. */
+export async function finishPasswordReset(token: string, password: string): Promise<AccountOutcome> {
+  if (!looksLikeResetToken(token)) return { ok: false, why: "That reset link is not one Snaben sent. Ask for a new one." };
+  if (password.length < MIN_PASSWORD) return { ok: false, why: `The password needs at least ${MIN_PASSWORD} characters.` };
+  const reset = await prisma.clientReset.findUnique({ where: { tokenHash: hashResetToken(token) }, include: { client: true } });
+  if (!reset || reset.usedAt || reset.expiresAt.getTime() < Date.now()) return { ok: false, why: "That reset link has been used or has lapsed. Ask for a new one." };
+  const client = await prisma.client.update({ where: { id: reset.clientId }, data: { passwordHash: hashPassword(password) } });
+  await prisma.clientReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } });
+  await prisma.clientSession.deleteMany({ where: { clientId: client.id } });
+  await openSession(client.id);
+  return { ok: true, client };
 }

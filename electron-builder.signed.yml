@@ -1,0 +1,87 @@
+# The desktop app, signed: what the workflow uses when the certificates are in the repository's
+# secrets (see .github/workflows/desktop.yml). It is electron-builder.yml with the signing
+# turned on; keep the two in step. electron-builder's `extends` cannot unset the base file's
+# `identity: null`, which is why this is a copy and not an extension.
+# The id is the one the app shipped under as Flöda: Windows and macOS know an installed app by
+# it, so an update with this id installs over the old copy rather than beside it.
+appId: ai.floda.app
+productName: Snaben
+copyright: Snaben
+# No asar: the server's native modules (Prisma's engine, sharp) load from plain files, and there
+# is nothing here worth hiding from the person who installed it.
+asar: false
+# The native modules come prebuilt for Node's ABI and run under Electron-as-Node unchanged.
+npmRebuild: false
+directories:
+  output: dist-desktop
+# Where an installed copy looks for a newer version (desktop/update.cjs): the releases of this
+# repository, which electron-builder describes in latest.yml / latest-mac.yml beside the
+# installers. The workflow attaches those files to the release with the installers.
+publish:
+  provider: github
+  owner: SwedishKing64
+  repo: Fl-da
+# Starts the packaged server once as a check, and ad-hoc signs the Mac app; see desktop/after-pack.cjs.
+afterPack: desktop/after-pack.cjs
+files:
+  - desktop/**
+  - package.json
+  - "!**/*.map"
+# The server is copied from one level above its folder, with a pattern that reaches into it:
+# electron-builder silently leaves out the top-level node_modules of whatever folder an entry
+# starts from (src/util/filter.ts), and the server's node_modules is the server.
+extraResources:
+  - from: .next
+    to: .
+    filter:
+      - "standalone/**/*"
+      - "!**/*.map"
+  - from: prisma/template.db
+    to: template.db
+  - from: desktop/floda.json
+    to: floda.json
+win:
+  # The Snaben mark, as src/app/icon.svg draws it, rendered at 1024px; electron-builder makes the .ico and .icns from it.
+  icon: desktop/icon.png
+  # The certificate comes from CSC_LINK / CSC_KEY_PASSWORD; the installer and every executable in it are signed with it.
+  signtoolOptions:
+    publisherName: Snaben
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: "Snaben-Setup-${version}.${ext}"
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  shortcutName: Snaben
+  uninstallDisplayName: Snaben
+mac:
+  icon: desktop/icon.png
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    # The zip is what an update installs from, and what latest-mac.yml is written for. Until the
+    # app is signed with an Apple Developer identity a Mac copy only says a newer version exists.
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.business
+  artifactName: "Snaben-${version}-${arch}.${ext}"
+  # A Developer ID Application identity from CSC_LINK / CSC_KEY_PASSWORD, under the hardened
+  # runtime with Electron's entitlements, notarised with Apple from APPLE_ID,
+  # APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID. after-pack.cjs sees FLODA_SIGNED and leaves
+  # the signature alone. A notarised copy opens with no notice and can update itself.
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: desktop/entitlements.mac.plist
+  entitlementsInherit: desktop/entitlements.mac.plist
+  notarize: true
+  # CFBundleName is left as electron-builder sets it (Snaben): Electron finds its helper apps by
+  # that name, so it has to match "Snaben Helper.app" or the app stops as it starts ("Unable to
+  # find helper app"). The name people see is localised to Snaben in desktop/after-pack.cjs.
+  extendInfo:
+    CFBundleDisplayName: Snaben
+linux:
+  target:
+    - AppImage
+  artifactName: "Snaben-${version}.${ext}"

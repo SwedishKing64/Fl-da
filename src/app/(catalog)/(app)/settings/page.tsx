@@ -1,4 +1,7 @@
+import { oauthApp } from "@/lib/catalog/shopify-oauth";
 import Link from "next/link";
+import { stripeConfigured } from "@/lib/catalog/stripe";
+import { mailConfigured } from "@/lib/catalog/mail";
 import { prisma, databaseLatency } from "@/lib/catalog/db";
 import { requireUser } from "@/lib/catalog/auth";
 import { Card, PageHeader, fmtDate } from "@/app/(catalog)/ui";
@@ -115,6 +118,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             blobFrom={blobTokenSource()}
             blobNames={blobEnvNamesPresent()}
             latency={latency}
+            vendor={vendorMode() ? { stripe: stripeConfigured(), installLink: Boolean(oauthApp()), mail: mailConfigured() } : undefined}
           />
         </Card>
       </div>

@@ -8,7 +8,7 @@ import { Faq } from "../Story";
 import { Site } from "../Shell";
 import { Story } from "../Story";
 import { Screens } from "../Screens";
-import { describePlanSize, PLANS, per } from "@/lib/catalog/plans";
+import { CURRENCY_NOTE, describePlanSize, PLANS, per } from "@/lib/catalog/plans";
 import "./welcome.css";
 
 export const metadata: Metadata = {
@@ -213,6 +213,7 @@ export default function WelcomePage() {
               <p className="lede">Listing 100 products by hand is a day of someone&rsquo;s time. Snaben reads, matches and prices them in about 15 minutes, faster per product the bigger the order, and you check the grid. Put your own numbers in.</p>
             </Reveal>
             <Reveal delay={1}><Calculator /></Reveal>
+            <p className="soft" style={{ fontSize: 13, textAlign: "center", margin: "0 0 12px" }}>{CURRENCY_NOTE}</p>
             <div className="plans" aria-label="Plans">
               {PLANS.map((p, i) => (
                 <Reveal key={p.id} className={`tier${p.founding ? " featured" : ""}`} delay={i}>

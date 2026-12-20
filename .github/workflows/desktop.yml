@@ -87,11 +87,33 @@ jobs:
           FLODA_ANTHROPIC_API_KEY: ${{ env.OPEN == '1' && (secrets.FLODA_ANTHROPIC_API_KEY || secrets.ANTHROPIC_API_KEY) || '' }}
           # An open copy keeps its pictures in Snaben's picture store, where Shopify can fetch them: the store's token, as the website holds it.
           FLODA_BLOB_TOKEN: ${{ env.OPEN == '1' && (secrets.FLODA_BLOB_TOKEN || secrets.BLOB_READ_WRITE_TOKEN) || '' }}
-      - name: Make the installer
-        run: npx electron-builder ${{ matrix.target }} --publish never ${{ env.OPEN == '1' && '--config electron-builder.open.yml' || '' }}
+      # Signing, once there are certificates. On Windows: WIN_CSC_LINK (the .pfx, base64) and
+      # WIN_CSC_KEY_PASSWORD. On a Mac: MAC_CSC_LINK (the Developer ID Application .p12, base64),
+      # MAC_CSC_KEY_PASSWORD, and for notarisation APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and
+      # APPLE_TEAM_ID. With none of them set the build is what it was: unsigned on Windows
+      # (SmartScreen), ad-hoc signed on a Mac (Open Anyway). A secret cannot be read in an `if`,
+      # so each is copied to the environment first.
+      - name: Which certificates there are
+        id: certs
+        shell: bash
         env:
-          # No code signing yet. Windows shows a SmartScreen notice; macOS needs right-click → Open.
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          WIN_CERT: ${{ secrets.WIN_CSC_LINK }}
+          MAC_CERT: ${{ secrets.MAC_CSC_LINK }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+        run: |
+          if [ "${{ matrix.os }}" = "windows-latest" ] && [ -n "$WIN_CERT" ]; then echo "signed=1" >> "$GITHUB_OUTPUT"; echo "Windows: signing with the certificate in WIN_CSC_LINK"; fi
+          if [ "${{ matrix.os }}" = "macos-latest" ] && [ -n "$MAC_CERT" ]; then echo "signed=1" >> "$GITHUB_OUTPUT"; echo "Mac: signing with the Developer ID in MAC_CSC_LINK$([ -n "$APPLE_ID" ] && echo ', notarising' || echo ', not notarising (no APPLE_ID)')"; fi
+      - name: Make the installer
+        run: npx electron-builder ${{ matrix.target }} --publish never ${{ env.OPEN == '1' && '--config electron-builder.open.yml' || (steps.certs.outputs.signed == '1' && '--config electron-builder.signed.yml') || '' }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.certs.outputs.signed == '1' && 'true' || 'false' }}
+          CSC_LINK: ${{ matrix.os == 'windows-latest' && secrets.WIN_CSC_LINK || secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'windows-latest' && secrets.WIN_CSC_KEY_PASSWORD || secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Tells after-pack.cjs that electron-builder signs the Mac app, so it must not ad-hoc sign over it.
+          FLODA_SIGNED: ${{ steps.certs.outputs.signed == '1' && '1' || '' }}
       - name: Keep the open and local copies out of the updater's sight
         if: env.OPEN == '1' || env.LOCAL == '1'
         shell: bash

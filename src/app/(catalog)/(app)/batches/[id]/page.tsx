@@ -79,7 +79,7 @@ async function renderBatchPage(props: PageProps<"/batches/[id]">) {
         </>}
       />
       <Steps batchId={id} current="upload" status={batch.status} />
-      <FirstInvoiceNote stage="upload" />
+      <FirstInvoiceNote stage="upload" batchName={batch.name} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           {batch._count.products > 0 && <BuildCheck batchId={id} needed={!reviewed} aiEnabled={aiAvailable()} locked={locked} />}

@@ -24,7 +24,7 @@ function Later({ step, next, text }: { step: "store" | "learn" | "menu" | "first
 }
 
 /** Screen 1: connect the store, so Snaben reads what the shop already sells instead of being told. */
-export function StoreStep({ connected, canInstall, outcome }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean; outcome?: string }) {
+export function StoreStep({ connected, canInstall, outcome }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean | "sign-in-first"; outcome?: string }) {
   const router = useRouter();
   return (
     <Card title="Connect your store">

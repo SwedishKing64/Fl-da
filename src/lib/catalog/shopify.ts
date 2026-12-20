@@ -39,9 +39,10 @@ export async function shopifyConfig(): Promise<ShopifyConfig> {
   // A token from the install link lasts an hour; the next one is fetched just before it lapses.
   const { dueForRefresh, oauthApp, refreshToken } = await import("./shopify-oauth");
   const app = oauthApp();
-  if (app && s.shopify.connectedBy === "oauth" && dueForRefresh({ expiresAt: s.shopify.expiresAt ?? 0, refreshToken: s.shopify.refreshToken ?? "" })) {
+  // A copy with no app of its own was connected through the vendor, which holds the app's secret and does the refreshing.
+  if (s.shopify.connectedBy === "oauth" && dueForRefresh({ expiresAt: s.shopify.expiresAt ?? 0, refreshToken: s.shopify.refreshToken ?? "" })) {
     try {
-      const next = await refreshToken(app, storeDomain, s.shopify.refreshToken ?? "");
+      const next = app ? await refreshToken(app, storeDomain, s.shopify.refreshToken ?? "") : await (await import("./licence-store")).refreshStoreViaVendor(storeDomain, s.shopify.refreshToken ?? "");
       await saveSettings({ shopify: { ...s.shopify, accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: next.expiresAt, refreshExpiresAt: next.refreshExpiresAt, scope: next.scope || s.shopify.scope } });
       accessToken = next.accessToken;
     } catch (err) {

@@ -11,7 +11,7 @@ import type { StoreState } from "@/lib/catalog/store-sync";
  * then read. What the store teaches is listed with when it was last read, and it can be read
  * again at any time; a batch reads it on its own when the last read is a day old.
  */
-export function StoreForm({ state, canInstall = false }: { state: StoreState; canInstall?: boolean }) {
+export function StoreForm({ state, canInstall = false }: { state: StoreState; canInstall?: boolean | "sign-in-first" }) {
   const router = useRouter();
   const [domain, setDomain] = useState(state.domain);
   const [token, setToken] = useState("");

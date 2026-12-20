@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { backupNowAction, restoreBackupAction, sendBackupToSupportAction } from "@/app/(catalog)/actions";
-import { Alert, Button, Field, INPUT, fmtDate } from "@/app/(catalog)/ui";
+import { Alert, Button, Details, Field, INPUT, fmtDate } from "@/app/(catalog)/ui";
 import type { Backup } from "@/lib/catalog/backup";
 
 const REASON: Record<Backup["reason"], string> = { manual: "by hand", nightly: "nightly", restore: "before a restore" };
@@ -23,7 +23,8 @@ export function Backups({ backups, db, dir, canSend }: { backups: Backup[]; db: 
   const newest = backups[0];
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-[var(--ink-soft)]">Everything Snaben has learned, every supplier layout and every batch is in one file on this machine: <span className="mono text-xs">{db}</span>. It is copied once a night while Snaben is open, and the newest fourteen copies are kept in <span className="mono text-xs">{dir}</span>. A copy somewhere else — a drive, a cloud folder — is what survives this machine. Uploaded pictures sit in the files folder beside it.</p>
+      <p className="text-[var(--ink-soft)]">Everything Snaben knows is in one file on this machine, copied once a night. Keep a copy somewhere else too: a drive or a cloud folder.</p>
+      <Details summary="Where it is"><span className="mono text-xs">{db}</span>, copies in <span className="mono text-xs">{dir}</span>.</Details>
       <Alert tone={newest ? "success" : "warning"}>{newest ? `Last backed up ${fmtDate(newest.at)} (${REASON[newest.reason]}, ${(newest.bytes / 1024 / 1024).toFixed(1)} MB).` : "No backup yet. One is made tonight, or now with the button."}</Alert>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" icon="💾" disabled={pending} onClick={() => start(async () => { const r = await backupNowAction(); setNote(r.ok ? { tone: "success", text: r.message ?? "Backed up." } : { tone: "danger", text: r.error }); router.refresh(); })}>{pending ? "Working…" : "Back up now"}</Button>

@@ -1388,7 +1388,7 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
 
   return (
     <div className="space-y-6">
-      {!aiEnabled && <Alert tone="warning">No API key is set, so instructions cannot be read. Add <strong>ANTHROPIC_API_KEY</strong> in Settings.</Alert>}
+      {!aiEnabled && <Alert tone="warning">Reading instructions needs reading switched on, in Settings.</Alert>}
 
       <Card
         title="The files from Shopify"

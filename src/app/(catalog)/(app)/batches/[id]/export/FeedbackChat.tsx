@@ -38,7 +38,7 @@ export function FeedbackChat({ batchId, initial, aiEnabled }: { batchId: string;
         turns={messages}
         empty="Nothing reported on this batch yet."
         placeholder="e.g. the Giro goggles came out as Ski Accessories — they should be Snowboard Accessories"
-        notice={!aiEnabled ? <Alert tone="warning">Notes are saved, but ANTHROPIC_API_KEY is not set, so nothing will answer them or suggest a rule.</Alert> : null}
+        notice={!aiEnabled ? <Alert tone="warning">Notes are saved. Answering them needs reading switched on, in Settings.</Alert> : null}
         onSend={async (body) => {
           const r = await sendFeedbackAction(batchId, body);
           if (!r.ok) return r.error;

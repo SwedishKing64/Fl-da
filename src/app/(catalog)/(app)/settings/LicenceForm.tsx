@@ -27,13 +27,13 @@ export function LicenceForm({ state, use, reading = null, gated = false, servers
           {reading && <AllowanceBar spentCents={reading.spentCents} capCents={reading.capCents} resetsAt={reading.resetsAt} />}
         </Alert>
       )}
-      {state.kind === "lapsed" && <Alert tone="warning">{state.why}{gated ? " A new key, or the plan above, opens Snaben again." : " Everything keeps working while it is sorted out."}</Alert>}
-      {state.kind === "none" && <Alert tone="info">No key has been entered yet.</Alert>}
-      <Field label="Licence key" hint="On the email Snaben sent you. Entering it asks Snaben whether this copy may run, and about once a day after that.">
+      {state.kind === "lapsed" && <Alert tone="warning">{state.why}{gated ? " A new code, or the plan above, opens Snaben again." : " Everything keeps working while it is sorted out."}</Alert>}
+      {state.kind === "none" && <Alert tone="info">No code entered yet.</Alert>}
+      <Field label="Code" hint="From the email Snaben sent you.">
         <input name="licence" className={INPUT} placeholder="FL-XXXX-XXXX-XXXX-XXXX" defaultValue={state.kind === "ok" || state.kind === "lapsed" ? state.licence.key : ""} autoComplete="off" />
       </Field>
       {result && (result.ok ? <Alert tone="success">{result.message}</Alert> : <Alert tone="danger">{result.error}</Alert>)}
-      <Button type="submit" variant="primary" icon="🪪" disabled={pending}>{pending ? "Asking Snaben…" : "Check the key"}</Button>
+      <Button type="submit" variant="primary" icon="🪪" disabled={pending}>{pending ? "Checking…" : "Use this code"}</Button>
     </ActionForm>
     {state.kind === "ok" && !gated && (
       <div className="mt-4 border-t border-[var(--line-soft)] pt-4">

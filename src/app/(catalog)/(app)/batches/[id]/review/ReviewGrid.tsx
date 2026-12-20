@@ -428,7 +428,7 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
           <Button size="sm" disabled={pending || locked} title="Search the brand's website for the recommended retail and description of anything the invoice did not carry" onClick={() => start(async () => { const r = await lookupProductsAction(batchId, { retry: true }); setMessage(r.ok ? lookupMessage(r.data!) : { tone: "danger", text: r.error }); await refresh(); })}>Look up missing details</Button>
           {data.unassignedImages.length > 0 && !locked && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await autoAttachPhotosAction(batchId); setMessage(r.ok ? { tone: "info", text: `${r.data!.attached} photo${r.data!.attached === 1 ? "" : "s"} matched by name/SKU. Open a product's Details to attach the rest.` } : { tone: "danger", text: r.error }); await refresh(); })}>Match photos</Button>}
           <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await verifyImagesAction(batchId); setMessage(r.ok ? { tone: r.data!.failed ? "warning" : "success", text: `Checked ${r.data!.checked} image URLs, ${r.data!.failed} unreachable.` } : { tone: "danger", text: r.error }); await refresh(); })}>Check images</Button>
-          <Button size="sm" disabled={pending || locked} onClick={() => start(async () => { const r = await enrichSeoAction(batchId, true); setMessage(r.ok ? { tone: "success", text: `SEO written for ${r.data!.updated} products (${r.data!.source === "AI" ? "AI" : r.data!.source === "TEMPLATE" ? "template - set ANTHROPIC_API_KEY for AI copy" : "AI + template"}).` } : { tone: "danger", text: r.error }); await refresh(); })}>Write SEO copy</Button>
+          <Button size="sm" disabled={pending || locked} onClick={() => start(async () => { const r = await enrichSeoAction(batchId, true); setMessage(r.ok ? { tone: "success", text: `Search text written for ${r.data!.updated} products (${r.data!.source === "AI" ? "AI" : r.data!.source === "TEMPLATE" ? "from a template; switch reading on in Settings for written copy" : "AI + template"}).` } : { tone: "danger", text: r.error }); await refresh(); })}>Write search text</Button>
           <Button size="sm" disabled={pending || !data.settings.catalogueKnown} title={!data.settings.catalogueKnown ? "Connect Shopify in Settings, or teach Snaben your catalogue from an export, first" : pending ? "Working…" : "Match this batch against what the shop already sells"} onClick={() => start(async () => { const r = await reconcileAction(batchId); setMessage(r.ok ? { tone: r.data!.ambiguous ? "warning" : "info", text: `Checked against the shop: ${r.data!.new} new, ${r.data!.variantAdd} add variants, ${r.data!.update} update existing${r.data!.ambiguous ? `, ${r.data!.ambiguous} could be one of several — open each and say which` : ""}.` } : { tone: "danger", text: r.error }); await refresh(); })}>Check against the shop</Button>
           {summary.errors ? (
             <button type="button" style={{ color: "#fff" }} className={cx("inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium", filter.flags === "errors" ? "bg-[var(--detractor)]" : "bg-neutral-500 hover:bg-[var(--detractor)]")} title="Show only the rows with errors" onClick={() => { setView("table"); setFilter((f) => ({ ...f, flags: f.flags === "errors" ? "" : "errors" })); setExpanded(new Set(data.products.map((p) => p.id))); }}>{summary.errors} error{summary.errors === 1 ? "" : "s"} block export{filter.flags === "errors" ? " · showing" : " · show"}</button>
@@ -442,7 +442,7 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
         <span className="font-semibold">{summary.ready ?? 0} ready to import</span>
         <span className="text-[var(--ink-soft)]">·</span>
         <span className={cx((summary.needLook ?? 0) > 0 ? "font-semibold text-[#8a5a0b]" : "text-[var(--ink-soft)]")}>{summary.needLook ?? 0} need a quick look</span>
-        <span className="text-[12px] text-[var(--ink-soft)]">{view === "look" ? "A product is ready when its title, tags, picture and price are all well founded. Each card below is one that is not, with the field that pulled it down and its fix; \u201cLooks right\u201d is the other answer." : "A product is ready when its title, tags, picture and price are all well founded; the number on a row is how sure Snaben is of the weakest of the four, and its tooltip says what to look at."}</span>
+        <span className="text-[12px] text-[var(--ink-soft)]">{view === "look" ? "Each card is a product to check, with what to look at and its fix." : "The number on a row is how sure Snaben is of its title, tags, picture and price."}</span>
       </div>
 
       {view === "table" && <div className="flag-legend mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--ink-soft)]" aria-label="What the dots mean">
@@ -455,9 +455,7 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
           {[
             withoutPrice > 0 ? `${withoutPrice} of ${data.products.length} products have no recommended retail` : "",
             withoutDescription > 0 ? `${withoutDescription} have no description` : "",
-          ].filter(Boolean).join(", ")}. Neither stops the export — a missing price goes out as an
-          empty column, which leaves Shopify&apos;s own price alone. <strong>Look up missing details</strong>{" "}searches
-          the brand&apos;s website for both.
+          ].filter(Boolean).join(", ")}. <strong>Look up missing details</strong> finds them on the brand&apos;s website; without them the product still goes out.
         </Alert>
       )}
 
@@ -722,7 +720,7 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
         <button onClick={onClose} className="text-sm text-[var(--ink-soft)]">Close ✕</button>
       </header>
       <div className="flex border-b border-[var(--line-soft)] text-sm">
-        {(["images", "details"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={cx("px-4 py-2", tab === t ? "border-b-2 border-[var(--violet)] font-medium" : "text-[var(--ink-soft)]")}>{t === "images" ? `Images (${product.images.length})` : "Details, SEO & metafields"}</button>)}
+        {(["images", "details"] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={cx("px-4 py-2", tab === t ? "border-b-2 border-[var(--violet)] font-medium" : "text-[var(--ink-soft)]")}>{t === "images" ? `Pictures (${product.images.length})` : "Details"}</button>)}
       </div>
       <div className="flex-1 overflow-auto p-4">
         {tab === "images" ? (
@@ -730,9 +728,9 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
             {!locked && (
               <>
                 <div className={cx("dropzone", dragging && "active")} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(e) => { e.preventDefault(); setDragging(false); upload(e.dataTransfer.files); }}>
-                  <div className="text-sm">Drop image files here</div>
+                  <div className="text-sm">Drop picture files here</div>
                   <div className="mt-2 flex items-center justify-center gap-2"><Button size="sm" onClick={() => inputRef.current?.click()}>Choose files</Button><input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && upload(e.target.files)} /></div>
-                  {!publicBaseUrl && <div className="mt-2 text-[11px] text-amber-700">Set a public base URL in Settings so uploaded images get public HTTPS links for Shopify.</div>}
+                  {!publicBaseUrl && <div className="mt-2 text-[11px] text-[var(--ink-soft)]">Dropped pictures reach your store when the product is sent.</div>}
                 </div>
                 <PictureBoxes key={product.images.map((i) => i.id).join("|")} productId={product.id} pictures={pictureRows(product, product.images)} colours={coloursOfProduct(product)} locked={locked} onChanged={refresh} pageBoxAbove={false} />
                 <label className="block text-xs text-[var(--ink-soft)]">Attach dropped files to:
@@ -788,8 +786,8 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
                 {!locked && <Button size="sm" variant="primary" className="mt-2" disabled={pending || !match} onClick={() => start(async () => { const r = await decideMatchAction(product.id, match); setMessage(r.ok ? { tone: "success", text: match === "new" ? "Kept as a new product." : "Attached to the product the shop already sells; the handle is now the shop's." } : { tone: "danger", text: r.error }); await refresh(); })}>That&rsquo;s the one</Button>}
               </div>
             )}
-            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">SEO title <span className="text-[var(--ink-soft)]">({details.seoTitle.length}/60)</span></span><input value={details.seoTitle} disabled={locked} onChange={(e) => setDetails({ ...details, seoTitle: e.target.value })} className={INPUT} /></label>
-            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">SEO description <span className="text-[var(--ink-soft)]">({details.seoDescription.length}/155)</span></span><textarea rows={3} value={details.seoDescription} disabled={locked} onChange={(e) => setDetails({ ...details, seoDescription: e.target.value })} className={INPUT} /></label>
+            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Title in Google <span className="text-[var(--ink-soft)]">({details.seoTitle.length}/60)</span></span><input value={details.seoTitle} disabled={locked} onChange={(e) => setDetails({ ...details, seoTitle: e.target.value })} className={INPUT} /></label>
+            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Description in Google <span className="text-[var(--ink-soft)]">({details.seoDescription.length}/155)</span></span><textarea rows={3} value={details.seoDescription} disabled={locked} onChange={(e) => setDetails({ ...details, seoDescription: e.target.value })} className={INPUT} /></label>
             <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Description (HTML)</span><textarea rows={6} value={details.bodyHtml} disabled={locked} onChange={(e) => setDetails({ ...details, bodyHtml: e.target.value })} className={`${INPUT} font-mono text-xs`} /></label>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
               <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Staff note <span className="text-[var(--ink-soft)]">(one line, quoted after the copy at export)</span></span><input value={details.staffNote} maxLength={280} disabled={locked} onChange={(e) => setDetails({ ...details, staffNote: e.target.value })} className={INPUT} placeholder="Runs small, but worth it for the hood." /></label>

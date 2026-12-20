@@ -39,15 +39,11 @@ export function Status({ aiConfigured, storage, latency, blobFrom, blobNames, ve
             : <p className="mt-1">No variable here mentions Blob at all. In Vercel: Storage → connect a Blob store to this project, then redeploy.</p>}
         </Alert>
       )}
-      {storage === "disk" && <Alert tone="info">Files are stored on this machine&apos;s disk. Set APP_PUBLIC_URL so Shopify can fetch uploaded images.</Alert>}
-      <Alert tone={aiConfigured ? "success" : "warning"}>{aiConfigured ? "An API key is in place: PDFs, photos and the web lookup all work." : "No API key is in place. Spreadsheets and CSVs still work, but PDFs, photos and the web lookup cannot run. Add one under Reading documents."}</Alert>
-      {latency && <Alert tone={latency.ms < 40 ? "success" : latency.ms < 120 ? "info" : "warning"}>
+      {storage === "disk" && <Alert tone="info">Files are kept on this machine.</Alert>}
+      <Alert tone={aiConfigured ? "success" : "warning"}>{aiConfigured ? "Reading is on: PDFs, photos and brand pages can be read." : "Reading is off: spreadsheets work, PDFs and photos wait. Switch it on under Reading documents."}</Alert>
+      {latency && latency.ms >= 40 && <Alert tone={latency.ms < 120 ? "info" : "warning"}>
         {`The database answers in about ${latency.ms}ms${latency.region ? `, from ${latency.region}` : ""}. `}
-        {latency.ms < 40
-          ? "That is next door; pages are as quick as they will get."
-          : latency.ms < 120
-            ? "Workable. Every page waits on a few of these, so it is felt but not painful."
-            : "That is a long way. Every page waits on several of these, which is most of why the app feels slow — the app and the database are almost certainly in different parts of the world. Moving them together is the single biggest thing that would speed this up."}
+        {latency.ms < 120 ? "Workable." : "That is far away, and most of why pages feel slow. Write to us."}
       </Alert>}
     </div>
   );

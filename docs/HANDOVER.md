@@ -402,6 +402,20 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **Plain words.** The owner, looking at screenshots of the setup and batch pages:
+  "regular people have no idea what a token is; keep text and confusing words to a minimum;
+  think of only what people need to see." So the words a shop reads were cut to one short line
+  a screen and the trade terms taken out: *access code* for the Admin API token, *store address*
+  for the domain, *reading* for the AI and *reading key* for the Anthropic key, *code* for the
+  licence key, *search text* / *title in Google* for SEO fields, *Pictures* for Images; no scope
+  names, env-var names (`ANTHROPIC_API_KEY`, `APP_PUBLIC_URL`), "custom app", "metafields" or
+  build timings anywhere a shop looks. The Shopify guide is a fold ("How to get an access code",
+  five numbered steps; or "How to connect", three) rather than paragraphs. Setup's six screens,
+  Home's cards, the batch page's panels, the review page's notes and drawer, Settings (staff,
+  backups behind a "Where it is" fold, the health card) and Help were all shortened the same
+  way. The vendor-only alerts on Settings (Stripe, the app, mail) keep their variable names:
+  they are read by whoever runs the deployment, not a shop. Rule from here: a sentence a shop
+  reads names nothing it would have to look up.
 - 2026-12-20 **A box for each picture, beside the page's box; a Shopify guide; Help.** Under each
   new product on the batch and review pages there are now two kinds of box (asked 2026-12-20):
   the product's page on the brand's website, labelled as such (and one per colour, as before),

@@ -67,7 +67,7 @@ export function BuildCheck({ batchId, needed, aiEnabled, locked }: { batchId: st
   if (!aiEnabled) return null;
   return (
     <Card title="Build check" actions={<Button size="sm" disabled={pending || locked} onClick={run}>{pending ? "Checking…" : "Check the build"}</Button>}>
-      {pending && <p className="text-sm text-[var(--ink-soft)]">{step === "files" ? "Reading the files again, forensically — every tab, every column, the totals. Usually under a minute…" : "Files read. Now every product against how the shop lists this brand and what was said in the chat. Usually under a minute…"}</p>}
+      {pending && <p className="text-sm text-[var(--ink-soft)]">{step === "files" ? "Checking the files again, every tab and total. Under a minute…" : "Files checked. Now each product against how you list. Under a minute…"}</p>}
       {!pending && result && <Alert tone={result.tone}>{result.text}</Alert>}
       {!pending && !result && <p className="text-sm text-[var(--ink-soft)]">{needed ? "This build has not been checked yet." : "Checked. The result is in the chat above; run it again after you answer or edit."}</p>}
     </Card>

@@ -34,22 +34,22 @@ export function ShopForm({ profile, next }: { profile: ShopProfile; next?: strin
 
   return (
     <ActionForm action={action} state={state} className="grid gap-4 sm:grid-cols-2">
-      <Field label="Shop name" hint="As it should read on a product's SEO title." className="sm:col-span-2"><input name="name" required defaultValue={profile.name} className={INPUT} placeholder="Northside Bikes" /></Field>
-      <Field label="Your shop in a few words" hint="What it sells, in your own words. It tells the reader what kind of documents to expect." className="sm:col-span-2"><input name="sells" required defaultValue={profile.sells} className={INPUT} placeholder="bikes, parts and riding gear" /></Field>
+      <Field label="Shop name" className="sm:col-span-2"><input name="name" required defaultValue={profile.name} className={INPUT} placeholder="Northside Bikes" /></Field>
+      <Field label="What you sell, in a few words" className="sm:col-span-2"><input name="sells" required defaultValue={profile.sells} className={INPUT} placeholder="bikes, parts and riding gear" /></Field>
       <Field label="Country">
         <select name="country" value={country} onChange={(e) => pickCountry(e.target.value)} className={INPUT}>
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
         </select>
       </Field>
-      <Field label="Currency" hint="The one your prices are in."><input name="currency" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} className={INPUT} /></Field>
+      <Field label="Currency"><input name="currency" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} className={INPUT} /></Field>
       <Field label="Sales tax is called" hint="Leave empty if prices carry none."><input name="taxName" value={taxName} onChange={(e) => setTaxName(e.target.value)} className={INPUT} placeholder="GST" /></Field>
       <Field label="Rate (%)"><input name="taxRate" type="number" step="0.1" min={0} max={100} value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className={INPUT} /></Field>
 
       {/* Every shop starts blank unless it picks a trade to start from. Nothing from another shop
           carries over; a trade pack is only a starting menu, and the shop's own store overrides it. */}
       <fieldset className="sm:col-span-2">
-        <legend className="mb-2 text-[13.5px] font-semibold text-[var(--ink-2)]">What do you sell?</legend>
-        <p className="mb-2 text-[12.5px] text-[var(--ink-soft)]">Tick each trade that fits, or none. A trade gives Snaben a starting menu, the sizes that trade uses and where its products sit in Shopify; your own store overrides it.</p>
+        <legend className="mb-2 text-[13.5px] font-semibold text-[var(--ink-2)]">Your trade</legend>
+        <p className="mb-2 text-[12.5px] text-[var(--ink-soft)]">Tick what fits, or none.</p>
         <input type="hidden" name="pack" value={packs.length ? packs.join("+") : "general"} />
         <div className="grid gap-2 sm:grid-cols-2">
           {PICKABLE_PACKS.map((id) => (
@@ -63,18 +63,17 @@ export function ShopForm({ profile, next }: { profile: ShopProfile; next?: strin
             </label>
           ))}
         </div>
-        <p className="mt-2 text-[12.5px] text-[var(--ink-soft)]">{packs.length ? "" : "None ticked: Snaben learns everything from your own store and paperwork, and asks the first time it meets something new."}</p>
+        
       </fieldset>
-      <p className="rounded-[12px] bg-[var(--meta-tint)] px-3 py-2.5 text-[13.5px] sm:col-span-2">
-        Snaben learns your product types from your store, your website or your Shopify export, your supplier formats from their invoices, and how you list from the rules you set, all on <strong>Teach Snaben</strong>. A trade to start from only fills the gaps until it has; nothing from any other shop carries over.
-      </p>
 
-      <Field label="A tag to find Snaben's work by" hint="Optional. A short word Snaben adds as a tag to every product it builds, with the builder's initials on the end (abc → abc-jd), so you can search for them in Shopify and see who built what. Leave empty for none." className="sm:col-span-2">
-        <input name="marker" defaultValue={profile.marker} maxLength={12} className={INPUT} placeholder="floda" />
-      </Field>
+      {next ? <input type="hidden" name="marker" value={profile.marker} /> : (
+        <Field label="Tag Snaben's work" hint="Optional. Added as a tag to every product Snaben builds, so you can find them in Shopify." className="sm:col-span-2">
+          <input name="marker" defaultValue={profile.marker} maxLength={12} className={INPUT} placeholder="snaben" />
+        </Field>
+      )}
 
       {state && <div className="sm:col-span-2">{state.ok ? <Alert tone="success">{state.message}</Alert> : <Alert tone="danger">{state.error}</Alert>}</div>}
-      <div className="sm:col-span-2"><Button type="submit" variant="primary" icon="🏪" disabled={pending}>{pending ? "Saving…" : next ? "Save and continue" : "Save"}</Button></div>
+      <div className="sm:col-span-2"><Button type="submit" variant="primary" icon="🏪" disabled={pending}>{pending ? "Saving…" : next ? "Continue" : "Save"}</Button></div>
     </ActionForm>
   );
 }
@@ -82,7 +81,7 @@ export function ShopForm({ profile, next }: { profile: ShopProfile; next?: strin
 export function ShopStep({ profile }: { profile: ShopProfile }) {
   return (
     <Card title="Your shop">
-      <p className="mb-4 text-[14px] text-[var(--ink-soft)]">Nothing about a shop is built into Snaben. What you say here is how it reads your paperwork and writes your listings, and you can change any of it later in Settings.</p>
+      <p className="mb-4 text-[14px] text-[var(--ink-soft)]">A few words about your shop. You can change any of it later in Settings.</p>
       <ShopForm profile={profile} next="/setup" />
     </Card>
   );

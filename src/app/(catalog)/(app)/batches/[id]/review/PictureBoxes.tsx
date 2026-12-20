@@ -57,7 +57,7 @@ export function PictureBoxes({ productId, pictures, colours, locked, onChanged, 
       busy: false, text: "",
       said: r.data!.validated
         ? { tone: "ok", text: `Kept${r.data!.colour ? `, for ${r.data!.colour}` : ""}.` }
-        : { tone: "warn", text: `Kept, but it could not be fetched just now (${r.data!.reason ?? "unreachable"}). Shopify fetches it when the product is sent; check it opens in a browser.` },
+        : { tone: "warn", text: "Kept, but it did not open just now. Check the link opens in a browser." },
     });
     await onChanged?.();
   }
@@ -78,7 +78,7 @@ export function PictureBoxes({ productId, pictures, colours, locked, onChanged, 
   return (
     <div className="mt-2 rounded-lg border border-[var(--line-soft)] bg-[var(--canvas)] p-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">Pictures · one link each{rows.length > 0 && <span className="ml-1 font-normal normal-case tracking-normal">· {rows.length} on the product</span>}</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">Pictures, one link each{rows.length > 0 && <span className="ml-1 font-normal normal-case tracking-normal">· {rows.length} on the product</span>}</div>
         {!locked && <button type="button" className="text-xs font-medium text-[var(--violet)] underline-offset-2 hover:underline" onClick={addBox}>+ Another picture</button>}
       </div>
       {rows.length > 0 && (
@@ -104,7 +104,7 @@ export function PictureBoxes({ productId, pictures, colours, locked, onChanged, 
                   inputMode="url"
                   value={box.text}
                   disabled={box.busy}
-                  placeholder={rows.length === 0 && box.key === 0 ? "A picture's link, ending in .jpg, .png or .webp" : "Another picture's link"}
+                  placeholder={rows.length === 0 && box.key === 0 ? "https://… a picture's link" : "https://… another picture"}
                   onChange={(e) => patch(box.key, { text: e.target.value, said: undefined })}
                   onPaste={(e) => { const link = pastedLink(e); if (!link) return; e.preventDefault(); void keep(box, link); }}
                   onBlur={() => void keep(box)}
@@ -119,13 +119,13 @@ export function PictureBoxes({ productId, pictures, colours, locked, onChanged, 
                 )}
               </div>
               {box.said && <div className={box.said.tone === "bad" ? "mt-0.5 text-xs text-red-700" : box.said.tone === "warn" ? "mt-0.5 text-xs text-amber-800" : "mt-0.5 text-xs text-[var(--ink-soft)]"}>{box.said.text}</div>}
-              {!box.said && box.text.trim() && looksLikePage(box.text.trim()) && <div className="mt-0.5 text-xs text-amber-800">That looks like a page rather than a picture. {pageBoxAbove ? "Pages go in the box above." : "Pages go in the Product pages panel on the batch page."}</div>}
+              {!box.said && box.text.trim() && looksLikePage(box.text.trim()) && <div className="mt-0.5 text-xs text-amber-800">That is a page, not a picture. {pageBoxAbove ? "Pages go in the box above." : "Pages go on the batch page."}</div>}
             </li>
           ))}
         </ul>
       )}
       {!locked && rows.length === 0 && boxes.every((b) => !b.text) && (
-        <p className="mt-1.5 text-[11.5px] text-[var(--ink-soft)]">Right-click a picture on the brand&rsquo;s website and choose &ldquo;Copy image address&rdquo;, then paste it here. {pageBoxAbove ? "The page's own link above brings its pictures in by itself; these are for the ones you choose." : "The product's page, on the batch page, brings its pictures in by itself; these are for the ones you choose."}</p>
+        <p className="mt-1.5 text-[11.5px] text-[var(--ink-soft)]">Right-click a picture on the brand&rsquo;s website, choose &ldquo;Copy image address&rdquo;, paste it here.</p>
       )}
     </div>
   );

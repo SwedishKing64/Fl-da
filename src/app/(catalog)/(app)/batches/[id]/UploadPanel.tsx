@@ -11,10 +11,10 @@ interface UploadResult { filename: string; rows: number; method: string | null; 
 interface AutoResult { applied: boolean; products: number; variants: number }
 
 const KINDS = [
-  { value: "AUTO", label: "Work it out", hint: "A spreadsheet is judged by its columns — one with prices and quantities is an order, one without is a reference sheet. A PDF or a photo is read and classified." },
-  { value: "INVOICE", label: "Invoice / order confirmation", hint: "What was bought: line items with a cost or a quantity. These become the products." },
-  { value: "SPEC_SHEET", label: "Barcodes, specs or descriptions", hint: "Looked up against the products the order built — barcodes by SKU, specs and descriptions by model code. Adds no products of its own." },
-  { value: "PRODUCT_PHOTO", label: "Product photos", hint: "Attached to products by name or SKU in the filename, or via the review grid." },
+  { value: "AUTO", label: "Work it out", hint: "Snaben works out what each file is." },
+  { value: "INVOICE", label: "Invoice / order confirmation", hint: "What you bought. These become the products." },
+  { value: "SPEC_SHEET", label: "Barcodes, specs or descriptions", hint: "Extra details for those products." },
+  { value: "PRODUCT_PHOTO", label: "Product photos", hint: "Matched to products by the file name." },
 ];
 
 /** A read still marked as running this long after the upload is one the host cut off. Matches the page. */
@@ -67,7 +67,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
       const r = await buildProductsAction(batchId);
       if (!r.ok) setBuildError(r.error);
       else if (r.data?.drifted?.length) setBuildError(r.data.drifted.join(" "));
-      else if (r.data?.tookMs !== undefined) setBuiltIn(`Built in ${(r.data.tookMs / 1000).toFixed(1)}s${r.data.phases?.length ? ` (${r.data.phases.join(", ")})` : ""}.`);
+      else if (r.data?.tookMs !== undefined) setBuiltIn(`Built in ${(r.data.tookMs / 1000).toFixed(1)}s.`);
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -220,7 +220,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
       >
         <div className="text-sm font-medium text-[var(--ink)]">{busy ? "Uploading and reading…" : "Drop files or a whole folder here, or choose them"}</div>
         <div className="mt-1 text-xs">{chosen.hint}</div>
-        <div className="mt-1 text-xs">PDF, XLSX, CSV, TXT, JPG or PNG. {aiEnabled ? "PDFs, scans and photos are read by AI. A scan or photo is shrunk here before it is sent — it is read at 1568px across whatever you give it, so there is no need to scan above 300dpi." : "ANTHROPIC_API_KEY is not set: only CSV/XLSX and text-based PDFs can be read."}</div>
+        <div className="mt-1 text-xs">PDF, spreadsheet or photo.{aiEnabled ? "" : " Photos and scanned PDFs need reading switched on, in Settings."}</div>
         <div className="mt-3">
           <Button size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>Choose files</Button>
           <Button size="sm" variant="ghost" className="ml-2" onClick={() => folderRef.current?.click()} disabled={busy} title="A supplier's folder: pictures, spec sheets, price lists, all taken at once">Choose a folder</Button>
@@ -277,7 +277,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--rubin-tint)] px-4 py-3">
           <div className="text-sm">
             <div className="font-semibold">{productCount} product{productCount === 1 ? "" : "s"} built from these files.</div>
-            <div className="text-xs text-[var(--ink-soft)]">Prices, tags and descriptions are all editable in the grid.{builtIn ? ` ${builtIn}` : ""}</div>
+            <div className="text-xs text-[var(--ink-soft)]">Everything can be changed on the next page.{builtIn ? ` ${builtIn}` : ""}</div>
           </div>
           <LinkButton href={`/batches/${batchId}/review`} variant="primary" icon="🔍">Next: Review &amp; price →</LinkButton>
         </div>

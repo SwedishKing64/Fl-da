@@ -423,6 +423,10 @@ go, and what Snaben never does. On the batch page each new product has a box for
 the brand's website and a box for each picture the shop wants, one link each, with a colour to
 mark it as (2026-12-20).
 
+Every sentence a shop reads is short and in its own words (2026-12-20): an *access code*, not a
+token; *reading*, not an API key; a *code*, not a licence key; never a scope, a variable name or
+a timing. Expert detail sits behind a fold or in the handover, not on the screen.
+
 ## What is next
 
 1. The first outside shop on the desktop app, with their own export and their own paperwork.

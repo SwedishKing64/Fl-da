@@ -58,7 +58,7 @@ export function TypeList({ batchId, built, seen, chosen, locked }: { batchId: st
         {!locked && chosen.length > 0 && <Button size="sm" icon="📦" disabled={pending} onClick={() => change([])}>Work with all of them</Button>}
       </>}
     >
-      <p className="mb-3 text-xs text-[var(--ink-soft)]">An order can hold boards, bindings, boots and clothing at once. Tick the kinds to do now; the rest are set aside and come back when you tick them. Nothing ticked means every kind.</p>
+      <p className="mb-3 text-xs text-[var(--ink-soft)]">Tick the kinds to do now. The rest wait.</p>
       {said && <Alert tone={said.tone} className="mb-3">{said.text}</Alert>}
       <ul className="flex flex-wrap gap-2">
         {kinds.map((k) => {

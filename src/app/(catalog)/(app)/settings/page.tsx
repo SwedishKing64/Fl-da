@@ -1,3 +1,4 @@
+import { oauthApp } from "@/lib/catalog/shopify-oauth";
 import Link from "next/link";
 import { stripeConfigured } from "@/lib/catalog/stripe";
 import { mailConfigured } from "@/lib/catalog/mail";

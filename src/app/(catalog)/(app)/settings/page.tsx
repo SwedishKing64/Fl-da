@@ -21,10 +21,10 @@ import { ShopifyConnect } from "./ShopifyConnect";
 import { ShopsCard } from "./ShopsCard";
 import { readShopList, renameShop, runningShopId } from "@/lib/catalog/shops";
 import { getSettings } from "@/lib/catalog/settings";
-import { oauthApp } from "@/lib/catalog/shopify-oauth";
 import { backupDir, listBackups, sqliteFile } from "@/lib/catalog/backup";
 import { licenceServer, vendorMode } from "@/lib/catalog/licence";
 import { currentLicence, getServerOverride, monthUse, readingUsage, servers } from "@/lib/catalog/licence-store";
+import { installLinkAvailable } from "@/lib/catalog/licence-store";
 
 /**
  * The shop, the people who can sign in, what Snaben has learned, the key it reads with, and
@@ -80,7 +80,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </Card>
           <div id="shopify">
             <Card title="Your Shopify store">
-              <ShopifyConnect connected={store} canInstall={Boolean(oauthApp())} outcome={asked.shopify} />
+              <ShopifyConnect connected={store} canInstall={await installLinkAvailable()} outcome={asked.shopify} />
             </Card>
           </div>
           <Card title="Reading documents">

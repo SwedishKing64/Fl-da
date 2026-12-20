@@ -14,20 +14,29 @@ const OUTCOMES: Record<string, { tone: "success" | "warning"; text: string }> = 
   declined: { tone: "warning", text: "The store did not approve Snaben's access." },
   failed: { tone: "warning", text: "Shopify approved, but did not hand over the access token. Start again; if it keeps happening, check the app's client ID and secret." },
   "signed-out": { tone: "warning", text: "You were signed out while on Shopify. Sign in and connect again." },
+  "no-licence": { tone: "warning", text: "Sign in with your Snaben account first (Settings → Licence); the install link is given to licensed copies." },
+  sealed: { tone: "warning", text: "The token came back sealed for a different copy or licence, so it was not kept. Start again." },
 };
+
+/** What an outcome from the vendor reads as: its own words, after "vendor:". */
+function describeOutcome(outcome: string | undefined): { tone: "success" | "warning"; text: string } | undefined {
+  if (!outcome) return undefined;
+  if (outcome.startsWith("vendor:")) return { tone: "warning", text: `The connection could not be started: ${outcome.slice(7)}` };
+  return OUTCOMES[outcome];
+}
 
 /**
  * Connecting the shop's Shopify store. Where this copy has Snaben's Shopify app set up, the owner
  * names the store and approves Snaben on it; otherwise an Admin API token is pasted, as before.
  */
-export function ShopifyConnect({ connected, canInstall, outcome, next = "/settings#shopify", intro = true }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean; outcome?: string; next?: string; intro?: boolean }) {
+export function ShopifyConnect({ connected, canInstall, outcome, next = "/settings#shopify", intro = true }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean | "sign-in-first"; outcome?: string; next?: string; intro?: boolean }) {
   const [shop, setShop] = useState("");
   const [domain, setDomain] = useState("");
   const [token, setToken] = useState("");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const said = outcome ? OUTCOMES[outcome] : undefined;
+  const said = describeOutcome(outcome);
 
   return (
     <div className="space-y-4">
@@ -40,7 +49,7 @@ export function ShopifyConnect({ connected, canInstall, outcome, next = "/settin
       ) : intro ? (
         <p className="text-[14px] text-[var(--ink-soft)]">Connect your store so Snaben can read what you already sell and push new products to it as drafts.</p>
       ) : null}
-      {canInstall ? (
+      {canInstall === true ? (
         <form action="/api/shopify/install" method="get" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="next" value={next} />
           <Field label="Your store" hint="The name before .myshopify.com, as your Shopify admin shows it.">
@@ -50,7 +59,12 @@ export function ShopifyConnect({ connected, canInstall, outcome, next = "/settin
         </form>
       ) : (
         <div className="space-y-3">
-          <p className="text-[13px] text-[var(--ink-soft)]">This copy has no Shopify app set up, so it connects with an Admin API token from a custom app on your store (Settings → Apps → Develop apps). Give the app read_products, write_products, read_inventory, write_inventory, read_locations, read_files and write_files: the last two let your pictures be kept in your store&apos;s Files, where Shopify can always fetch them.</p>
+          {canInstall === "sign-in-first" ? (
+            <Alert tone="info">Sign in with your Snaben account first, under <a href="/settings" className="font-semibold underline">Settings → Licence</a>. Then connecting is one click: you name your store, approve Snaben on it, and come back connected. No custom app, no token.</Alert>
+          ) : (
+            <p className="text-[13px] text-[var(--ink-soft)]">This copy has no Shopify app set up, so it connects with an Admin API token from a custom app on your store (Settings → Apps → Develop apps). Give the app read_products, write_products, read_inventory, write_inventory, read_locations, read_files and write_files: the last two let your pictures be kept in your store&apos;s Files, where Shopify can always fetch them.</p>
+          )}
+          <p className="text-[12.5px] text-[var(--ink-soft)]">{canInstall === "sign-in-first" ? "Or, for now, paste an Admin API token from a custom app on your store (Settings → Apps → Develop apps), with the read_products, write_products, read_inventory, write_inventory, read_locations, read_files and write_files scopes." : ""}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Store domain"><input id="shopify-domain" className={INPUT} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="your-shop.myshopify.com" /></Field>
             <Field label="Admin API access token"><input id="shopify-token" type="password" className={INPUT} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" /></Field>

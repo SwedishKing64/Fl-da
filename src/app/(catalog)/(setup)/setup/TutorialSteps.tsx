@@ -3,12 +3,15 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { skipSetupStepAction, startFirstInvoiceAction, syncStoreAction } from "@/app/(catalog)/actions";
-import { Alert, Button, Card } from "@/app/(catalog)/ui";
+import { skipSetupStepAction, startFirstInvoiceAction, startSampleInvoiceAction, syncStoreAction } from "@/app/(catalog)/actions";
+import { Alert, Button, Card, Details } from "@/app/(catalog)/ui";
 import { ShopifyConnect } from "@/app/(catalog)/(app)/settings/ShopifyConnect";
 import { WebsiteForm } from "@/app/(catalog)/(app)/training/WebsiteForm";
 import type { WebsiteCategories } from "@/lib/catalog/website";
 import type { KindRule } from "@/lib/catalog/house";
+import type { LearnedVocabulary } from "@/lib/catalog/taxonomy";
+import { SAMPLE_LINES, SAMPLE_SUPPLIER } from "@/lib/catalog/sample-invoice";
+import { LearnPanel } from "./LearnStep";
 import { KindsEditor } from "./KindsEditor";
 
 /** A step's way on when the shop would rather do it later. */
@@ -23,34 +26,15 @@ function Later({ step, next, text }: { step: "store" | "learn" | "menu" | "first
   );
 }
 
-/** Screen 1: connect the store, so Snaben reads what the shop already sells instead of being told. */
-export function StoreStep({ connected, canInstall, outcome }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean; outcome?: string }) {
-  const router = useRouter();
-  return (
-    <Card title="Connect your store">
-      <p className="mb-4 text-[14px] text-[var(--ink-soft)]">
-        Snaben reads your Shopify store to learn how you already sell: your product types, your tags and how you spell them, your brands and how each is listed, and your prices. It reads, and later puts new products into your store as drafts for you to check. It never publishes or changes a listing on its own.
-      </p>
-      <ShopifyConnect connected={connected} canInstall={canInstall} outcome={outcome} next="/setup?step=store" intro={false} />
-      {connected && (
-        <div className="mt-4">
-          <Button variant="primary" onClick={() => router.push("/setup?step=shop")}>Continue →</Button>
-        </div>
-      )}
-      {!connected && <Later step="store" next="/setup?step=shop" text="No store to connect yet? Your Shopify export does the same job, one file at a time." />}
-    </Card>
-  );
-}
-
 /**
- * Screen 3: what the store showed, for a thumbs-up rather than typing. The kinds are laid out to
- * say what each is called, its tags and how its titles read; anything left as found is used as
- * found, and asked again the first time it matters on an invoice.
+ * Screen 1: the store. Connecting it is the whole of teaching Snaben the catalogue: the store is
+ * read as soon as it is connected, and what was found is shown here for a thumbs-up. A shop with
+ * no Shopify store yet drops in its export instead, on the same screen.
  */
-export function FoundStep({ summary, kinds, read }: { summary: string[]; kinds: KindRule[]; read: boolean }) {
+export function StoreStep({ connected, canInstall, outcome, found, learned, kinds }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean | "sign-in-first"; outcome?: string; found: { summary: string[]; read: boolean } | null; learned: LearnedVocabulary | null; kinds: KindRule[] }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState<string | null>(null);
-  const router = useRouter();
   const readNow = () => start(async () => {
     setNote(null);
     const r = await syncStoreAction();
@@ -58,24 +42,41 @@ export function FoundStep({ summary, kinds, read }: { summary: string[]; kinds: 
     router.refresh();
   });
   return (
-    <Card title="Here's what we found in your store">
-      {read ? (
-        <ul className="mb-4 list-disc space-y-1 pl-5 text-[14px]">{summary.map((line) => <li key={line}>{line}</li>)}</ul>
-      ) : (
-        <div className="mb-4 space-y-3">
-          <p className="text-[14px] text-[var(--ink-soft)]">Your store is connected and is being read. It takes a minute or two on a large store.</p>
-          <Button variant="primary" disabled={pending} onClick={readNow}>{pending ? "Reading your store…" : "Read it now"}</Button>
-          {note && <Alert tone="warning">{note}</Alert>}
+    <Card title={connected ? "Your store" : "Connect your store"}>
+      <p className="mb-4 text-[14px] text-[var(--ink-soft)]">
+        Snaben reads your Shopify store to learn how you already sell: your product types, your tags and how you spell them, your brands and how each is listed, and your prices. It reads, and later puts new products into your store as drafts for you to check. It never publishes or changes a listing on its own.
+      </p>
+      <ShopifyConnect connected={connected} canInstall={canInstall} outcome={outcome} next="/setup?step=store" intro={false} />
+      {connected && found && (
+        <div className="mt-5 border-t border-[var(--line-soft)] pt-4">
+          <h3 className="mb-2 text-[15px] font-semibold">Here&rsquo;s what we found</h3>
+          {found.read ? (
+            <ul className="mb-3 list-disc space-y-1 pl-5 text-[14px]">{found.summary.map((line) => <li key={line}>{line}</li>)}</ul>
+          ) : (
+            <div className="mb-3 space-y-3">
+              <p className="text-[14px] text-[var(--ink-soft)]">Your store is being read. It takes a minute or two on a large store; you can carry on and it finishes behind you.</p>
+              <Button size="sm" disabled={pending} onClick={readNow}>{pending ? "Reading your store…" : "Read it now"}</Button>
+              {note && <Alert tone="warning">{note}</Alert>}
+            </div>
+          )}
+          {found.read && kinds.length > 0 && (
+            <Details summary="Check your product types" hint="optional: what each is called and tagged" className="!shadow-none">
+              <KindsEditor kinds={kinds} title="Your product types" blurb="What you call each, the tags every one of them gets, and how their titles read. Leave any you are happy with as they are; Snaben asks again the first time one matters on an invoice." onSaved={() => router.push("/setup?step=shop")} />
+            </Details>
+          )}
         </div>
       )}
-      {read && kinds.length > 0 && (
-        <KindsEditor kinds={kinds} title="Your product types" blurb="Check each one: what you call it, the tags every one of them gets, and how their titles read. Leave any you are happy with as they are." onSaved={() => router.push("/setup?step=house")} />
-      )}
-      {read && (
+      {connected && (
         <div className="mt-4">
-          <Button variant={kinds.length ? "ghost" : "primary"} onClick={() => router.push("/setup?step=house")}>{kinds.length ? "These are right, continue →" : "Continue →"}</Button>
+          <Button variant="primary" onClick={() => router.push("/setup?step=shop")}>Continue →</Button>
         </div>
       )}
+      {!connected && (
+        <Details summary="No Shopify store yet? Drop in your Shopify export instead" hint="same lesson, one file at a time" className="mt-4 !shadow-none">
+          <LearnPanel learned={learned} kinds={kinds} next="/setup?step=shop" />
+        </Details>
+      )}
+      {!connected && <Later step="store" next="/setup?step=shop" text="Nothing to connect or drop in yet? Snaben starts from your supplier's paperwork alone and learns as you go." />}
     </Card>
   );
 }
@@ -89,8 +90,8 @@ export function MenuStep({ saved }: { saved: WebsiteCategories | null }) {
         Your website&rsquo;s menu is where your shoppers look for things, so it is where Snaben files new products. Paste your shop&rsquo;s address. On a Shopify store Snaben reads the Product Type each listing already has, so the list is your own words; on any other site it reads the menu. Untick anything that is not a product type.
       </p>
       <WebsiteForm saved={saved} />
-      {saved && <div className="mt-4"><Button variant="primary" onClick={() => router.push("/setup?step=ai")}>Continue →</Button></div>}
-      <Later step="menu" next="/setup?step=ai" text="Snaben can file products by the product types in your store instead." />
+      {saved && <div className="mt-4"><Button variant="primary" onClick={() => router.push("/setup")}>Continue →</Button></div>}
+      <Later step="menu" next="/setup" text="Snaben can file products by the product types in your store instead." />
     </Card>
   );
 }
@@ -111,12 +112,21 @@ export function FirstStep() {
       <p className="mb-4 rounded-[12px] bg-[var(--meta-tint)] px-3 py-2.5 text-[13.5px]">
         <strong>Every fix you make is kept.</strong> Rename an option, change a product type or correct a line, and Snaben does it that way from then on, for that supplier and that product type. The second invoice needs fewer fixes than the first, and the third fewer again.
       </p>
-      <Button variant="primary" icon="📄" disabled={pending} onClick={() => start(async () => {
-        setError(null);
-        const r = await startFirstInvoiceAction();
-        if (!r.ok) { setError(r.error); return; }
-        router.push(`/batches/${r.data!.id}`);
-      })}>{pending ? "Starting…" : "Start my first invoice"}</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" icon="📄" disabled={pending} onClick={() => start(async () => {
+          setError(null);
+          const r = await startFirstInvoiceAction();
+          if (!r.ok) { setError(r.error); return; }
+          router.push(`/batches/${r.data!.id}`);
+        })}>{pending ? "Starting…" : "Start my first invoice"}</Button>
+        <Button icon="🧪" disabled={pending} onClick={() => start(async () => {
+          setError(null);
+          const r = await startSampleInvoiceAction();
+          if (!r.ok) { setError(r.error); return; }
+          router.push(`/batches/${r.data!.id}`);
+        })}>{pending ? "Starting…" : "Try a sample invoice first"}</Button>
+      </div>
+      <p className="mt-2 text-[12.5px] text-[var(--ink-soft)]">The sample is {SAMPLE_LINES} lines from a made-up supplier, {SAMPLE_SUPPLIER}: jackets, fleeces, packs and bottles. Nothing on it goes to your store unless you send it, and what it reads is not counted against your plan.</p>
       {error && <div className="mt-3"><Alert tone="danger">{error}</Alert></div>}
       <p className="mt-4 text-[13px] text-[var(--ink-soft)]">A supplier whose spreadsheet columns you would rather map by hand first? <Link href="/setup?step=suppliers" className="font-semibold text-[var(--meta)]">Teach a supplier&rsquo;s layout</Link>.</p>
       <Later step="first" next="/setup?step=done" text="You can start your first invoice from Home at any time." />

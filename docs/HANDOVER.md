@@ -417,6 +417,43 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
   `APPLE_TEAM_ID`; `electron-builder.signed.yml`, `FLODA_SIGNED` tells after-pack not to ad-hoc
   sign over it) and builds exactly as before when they are not. The certificates themselves are
   still to buy: a Windows code-signing certificate and an Apple Developer membership.
+- 2026-12-20 **The store connects through Snaben, with no custom app.** A desktop copy, or a
+  shop's own hosted copy, has no Shopify app credentials, so until now its owner had to make a
+  custom app in their Shopify admin and paste an Admin API token with seven scopes: the worst
+  moment of setup. Now such a copy, once licensed, offers the same one-click install link. Its
+  `/api/shopify/install` asks the vendor (`POST /api/licence/connect`, with the licence key, the
+  store, a one-off state and the copy's own callback address) for an install ticket: the vendor
+  signs it with its app secret (`shopify-relay.ts`, ten minutes, naming the client id and never
+  the key), and the copy sends the owner to `/api/shopify/relay` on the vendor, which keeps the
+  ticket in a cookie and sends them on to their store's approval page. Shopify returns to the
+  vendor's callback, which trades the code for the token and sends the owner back to the copy's
+  callback with the token sealed to the copy's licence key (AES-256-GCM; `?relayed=`). The copy
+  checks its own state cookie, opens the seal with its key, keeps the token as an install-link
+  connection and reads the store. Refreshes go the same way (`POST /api/licence/shopify-refresh`),
+  because only the vendor holds the secret. The callback address a token may go back to is the
+  copy's own `/api/shopify/callback` on 127.0.0.1 or localhost (the desktop app) or on https.
+  The whole chain runs inside the desktop window: a server-side redirect is not a navigation the
+  window hands to the system browser, so the cookies set on 127.0.0.1 are there on the way back.
+  A copy that checks a licence but has none yet is told to sign in first; pasting a token stays as
+  the fallback. Needs `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` and `FLODA_APP_URL` on the
+  vendor, with `https://fl-da.vercel.app/api/shopify/callback` as the app's allowed redirect;
+  without them the vendor answers that the install link is not set up yet.
+- 2026-12-20 **Setup in four steps.** A commercial read of Snaben found the friction all at the
+  front door: ten setup steps, two of them asking for an account, and three asking decisions a
+  new shop cannot make yet. The walk-through is now the account, the store, what you sell and
+  the first invoice (`setup/Stepper.tsx`; "Reading documents" appears only on a copy with no
+  key of its own, so a shop on a plan never sees it). On a copy that checks a licence the first
+  screen is one form (`FirstAccountStep.tsx`, `setupWithAccountAction`): the website account
+  signs the copy in, or a key licenses it, and the same email and password become the admin's
+  sign-in here. The store step shows what was found as soon as the store is read, with the
+  product-type check folded away as optional, and takes the Shopify export in a fold for a shop
+  with no store. How you list, the menu and a supplier's layout are no longer steps: they are
+  reachable by `?step=`, from the Ready screen's "When you like" list, from Home's checklist
+  (which now only waits on the shop, the catalogue, the key where needed, and a first invoice)
+  and on Teach Snaben. The first-invoice step also offers a sample (`sample-invoice.ts`): a
+  made-up supplier's CSV in a `Setup:` batch, read at once, so a shop sees products built before
+  it uploads anything of its own; nothing on it is a real cost. On Teach Snaben the voice and
+  shelves cards sit in a "More ways to teach" fold until either is taught.
 - 2026-11-20 **Titles by example; shelves; seasons.** Under Titles, Add a rule now takes three
   titles typed the shop's way and reads the conventions they share (`title-grammar.ts`): brand
   in front, year at the end, gender first, capitals; Keep writes `house.naming` and, where the

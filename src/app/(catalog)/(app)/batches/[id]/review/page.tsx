@@ -84,7 +84,7 @@ async function renderReviewPage(props: PageProps<"/batches/[id]/review">) {
         actions={<LinkButton href={`/batches/${id}`}>Batch settings</LinkButton>}
       />
       <Steps batchId={id} current="review" status={batch.status} />
-      <FirstInvoiceNote stage="review" />
+      <FirstInvoiceNote stage="review" batchName={batch.name} />
       <NextStep href={`/batches/${id}/export`} label="Next: Export" disabledWhy={review.products.length === 0 ? "Nothing to export yet; upload a supplier file first." : undefined} />
       {review.products.length === 0 ? (
         <Alert tone="warning">No products yet — upload a supplier file first.</Alert>

@@ -396,9 +396,25 @@ that belonged to one shop.
   `shops/<id>`. Settings → Shops on this computer, or the Shop menu, adds and opens them; opening
   one restarts the server on its folder and shows its sign-in. A hosted deployment is still one
   shop: the conventions are process-wide state.
+- Connecting the store needs the vendor's Shopify app to be set up (`SHOPIFY_CLIENT_ID`,
+  `SHOPIFY_CLIENT_SECRET`, `FLODA_APP_URL` on the Vercel deployment, the callback listed as the
+  app's redirect). With it, every licensed copy, the desktop app included, connects with one
+  click through the vendor (`shopify-relay.ts`; the token comes back sealed to the copy's licence
+  key). Without it, a copy with no app of its own falls back to a pasted Admin API token from a
+  custom app, which is the worst moment of setup.
 - Shopify only. Snaben reads a Shopify export and writes Shopify's CSV or pushes through its API.
   Other platforms wait until the Shopify launch has paying shops (decided 2026-10-27; WooCommerce
   was the first candidate).
+
+## Setup, as a shop meets it (2026-12-20)
+
+Four steps, in the order a shop can answer them: its account (one form; on a copy that checks a
+licence the website account signs the copy in and becomes the admin's sign-in), its store (read
+as soon as it is connected, with what was found shown back; the Shopify export in a fold for a
+shop with no store), what it sells, and the first invoice, read together, with a made-up
+supplier's sample for a shop that wants to see it work first. "Reading documents" is a step only
+on a copy that needs a key of its own. Everything else a shop was once asked in setup is learned
+from its first invoices or taught on Teach Snaben, and reachable by its old `?step=` address.
 
 ## What is next
 

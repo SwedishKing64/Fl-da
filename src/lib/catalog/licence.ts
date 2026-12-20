@@ -217,6 +217,47 @@ export async function askVendor(server: string, path: "activate" | "check", body
   return data;
 }
 
+/** What a copy sends to connect its store through the vendor's install link. */
+export interface ConnectRequest {
+  key: string;
+  shop: string;
+  state: string;
+  /** The copy's own callback address, where the sealed token is sent. */
+  back: string;
+}
+
+/** The vendor's answer: the install link to send the shop owner to, or why there is none. */
+export type ConnectAnswer = { ok: true; url: string } | { ok: false; why: string };
+
+/** Ask the vendor for an install link. Throws on a network failure; the caller decides what that means. */
+export async function askToConnect(server: string, body: ConnectRequest): Promise<ConnectAnswer> {
+  const res = await fetch(`${server}/api/licence/connect`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = (await res.json().catch(() => null)) as ConnectAnswer | null;
+  if (!data || typeof data !== "object" || !("ok" in data)) throw new Error(`Snaben answered ${res.status} without an install link`);
+  return data;
+}
+
+/** The vendor's answer to a refresh: the store's next token, or why there is none. */
+export type RefreshAnswer = { ok: true; token: { accessToken: string; scope: string; expiresAt: number; refreshToken: string; refreshExpiresAt: number } } | { ok: false; why: string };
+
+/** Ask the vendor to refresh a store token it connected. Throws on a network failure. */
+export async function askToRefreshStore(server: string, body: { key: string; shop: string; refreshToken: string }): Promise<RefreshAnswer> {
+  const res = await fetch(`${server}/api/licence/shopify-refresh`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = (await res.json().catch(() => null)) as RefreshAnswer | null;
+  if (!data || typeof data !== "object" || !("ok" in data)) throw new Error(`Snaben answered ${res.status} without a token`);
+  return data;
+}
+
 /** What a copy sends to start a trial from inside the app: who the shop is, and which plan. */
 export interface TrialRequest {
   shop: string;

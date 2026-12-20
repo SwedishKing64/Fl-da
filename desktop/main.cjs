@@ -54,6 +54,10 @@ const log = (line) => {
   try { fs.appendFileSync(path.join(app.getPath("userData"), "floda.log"), `${new Date().toISOString()} ${line}\n`); } catch {}
 };
 
+// Whatever the app itself trips over goes to the same log, so a crash report has a cause in it.
+process.on("uncaughtException", (err) => log(`[app] uncaught: ${err && err.stack ? err.stack.split("\n").slice(0, 6).join(" | ") : String(err)}`));
+process.on("unhandledRejection", (err) => log(`[app] unhandled: ${err && err.stack ? err.stack.split("\n").slice(0, 6).join(" | ") : String(err)}`));
+
 /** The shop the server is running on, and whether it is between shops. */
 let runningShop = null;
 let switching = false;

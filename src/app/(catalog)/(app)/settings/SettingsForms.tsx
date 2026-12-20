@@ -17,6 +17,8 @@ export interface VendorStanding {
   stripe: boolean;
   installLink: boolean;
   mail: boolean;
+  /** Whether SNABEN_SECRET_KEY is set, so store tokens and reading keys are sealed in the database. */
+  sealed: boolean;
 }
 
 export function Status({ aiConfigured, storage, latency, blobFrom, blobNames, vendor }: { aiConfigured: boolean; storage: "blob" | "disk" | "ephemeral"; latency: { ms: number; region: string | null } | null; blobFrom?: string | null; blobNames?: string[]; vendor?: VendorStanding }) {
@@ -27,6 +29,7 @@ export function Status({ aiConfigured, storage, latency, blobFrom, blobNames, ve
           <Alert tone={vendor.stripe ? "success" : "warning"}>{vendor.stripe ? "Paying online is set up: Stripe checkout, the customer portal and the webhook answer." : "Paying online is not set up: a shop that presses Pay is told to write to support. Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and a STRIPE_PRICE_… id per plan."}</Alert>
           <Alert tone={vendor.installLink ? "success" : "warning"}>{vendor.installLink ? "Snaben's Shopify app is set up: every licensed copy connects its store with one click, through this deployment." : "Snaben's Shopify app is not set up: copies fall back to pasting an Admin API token from a custom app. Set SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET and FLODA_APP_URL, with /api/shopify/callback as the app's redirect."}</Alert>
           <Alert tone={vendor.mail ? "success" : "warning"}>{vendor.mail ? "Email is set up: a forgotten password gets a reset link." : "Email is not set up: a forgotten password is told to write to support. Set RESEND_API_KEY and FLODA_MAIL_FROM."}</Alert>
+          <Alert tone={vendor.sealed ? "success" : "warning"}>{vendor.sealed ? "Store tokens and reading keys are sealed in the database." : "Store tokens and reading keys are kept in the database as they are. Set SNABEN_SECRET_KEY (64 hex characters) and they are sealed the next time settings are saved."}</Alert>
         </>
       )}
       {storage === "blob" && <Alert tone="success">Files are stored in Vercel Blob; uploaded images get public URLs automatically.{blobFrom && blobFrom !== "BLOB_READ_WRITE_TOKEN" ? <> The token came from <strong>{blobFrom}</strong>, which is how Vercel names a store attached under a prefix.</> : null}</Alert>}

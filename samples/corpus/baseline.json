@@ -22,5 +22,13 @@
   "surf": {
     "fields": 100,
     "lines": 100
+  },
+  "kind:csv": {
+    "fields": 100,
+    "lines": 100
+  },
+  "kind:grid": {
+    "fields": 100,
+    "lines": 100
   }
 }

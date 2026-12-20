@@ -25,6 +25,9 @@ export async function POST(req: NextRequest) {
     version: String(body?.version ?? "").slice(0, 40),
     install: String(body?.install ?? "").slice(0, 80),
     key: String(body?.key ?? "").slice(0, 40),
+    errors: Array.isArray(body?.errors)
+      ? body.errors.slice(0, 20).map((e) => ({ at: String(e?.at ?? "").slice(0, 40), message: String(e?.message ?? "").slice(0, 300), ...(e?.path ? { path: String(e.path).slice(0, 200) } : {}), ...(e?.where ? { where: String(e.where).slice(0, 160) } : {}) }))
+      : [],
   };
   const existing = await prisma.appSetting.findUnique({ where: { key: FEEDBACK_KEY } });
   const rows = parseJson<FeedbackRow[]>(existing?.value, []);

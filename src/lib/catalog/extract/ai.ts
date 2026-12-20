@@ -4,6 +4,7 @@
 // is visible in a product photo. Structured outputs keep the response schema-valid.
 
 import Anthropic from "@anthropic-ai/sdk";
+import { UNTRUSTED_NOTE } from "./untrusted";
 import { isOwnShop, retailer, shopProfile, taxName } from "../shop-profile";
 import { anthropicClient, cachedSystem, READING_MODEL, WORKING_MODEL } from "../anthropic";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
@@ -162,7 +163,7 @@ const TRADE_WORDING: Array<[string, string]> = [
   ["leave description, flex, abilityLevel, dinRange, terrain, tags and imageUrls empty", "leave description, specs, tags and imageUrls empty"],
 ];
 
-const TRADE_SYSTEM = TRADE_WORDING.reduce((text, [from, to]) => text.split(from).join(to), SYSTEM);
+const TRADE_SYSTEM = TRADE_WORDING.reduce((text, [from, to]) => text.split(from).join(to), SYSTEM + "\n\n" + UNTRUSTED_NOTE);
 
 /** The reader's instructions, for a test to read. */
 export const readerInstructions = (snow: boolean): string => readerFor(snow).system;

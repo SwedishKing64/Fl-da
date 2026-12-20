@@ -12,6 +12,6 @@ Read it before changing behaviour, and add to it when the shop tells you somethi
 # Ship it: merge and deploy without asking
 
 Once a change is finished and the checks pass (npx tsc --noEmit, npx eslint src,
-npx vitest run — only the known ENOENT supplier-file tests may fail), open a pull
+npx vitest run — every test passes; the suites on the shop's real files skip without them), open a pull
 request into main, wait for the Vercel check to pass, and merge it yourself so it
 goes live. Never merge a change whose checks or Vercel build failed.

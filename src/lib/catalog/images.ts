@@ -3,6 +3,7 @@
 
 import { prisma, parseJson } from "./db";
 import { isPublicHttpsUrl } from "./csv";
+import { BlockedAddress, safeFetch } from "./safe-fetch";
 
 export interface UrlCheck {
   url: string;
@@ -13,21 +14,19 @@ export interface UrlCheck {
 /** Confirm an image URL is public HTTPS and reachable (HEAD, falling back to a ranged GET). */
 export async function checkImageUrl(url: string, timeoutMs = 6000): Promise<UrlCheck> {
   if (!isPublicHttpsUrl(url)) return { url, ok: false, reason: "Not a public HTTPS URL" };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    let res = await fetch(url, { method: "HEAD", redirect: "follow", signal: controller.signal });
+    // The name resolved and every redirect checked against the private ranges (safe-fetch.ts).
+    let res = await safeFetch(url, { method: "HEAD", httpsOnly: true, timeoutMs });
     if (res.status === 405 || res.status === 403) {
-      res = await fetch(url, { method: "GET", headers: { Range: "bytes=0-0" }, redirect: "follow", signal: controller.signal });
+      res = await safeFetch(url, { method: "GET", httpsOnly: true, timeoutMs, headers: { Range: "bytes=0-0" }, maxBytes: 1 });
     }
     if (!res.ok) return { url, ok: false, reason: `HTTP ${res.status}` };
     const type = res.headers.get("content-type") ?? "";
     if (type && !type.startsWith("image/") && !type.includes("octet-stream")) return { url, ok: false, reason: `Not an image (${type})` };
     return { url, ok: true };
   } catch (err) {
-    return { url, ok: false, reason: err instanceof Error && err.name === "AbortError" ? "Timed out" : "Unreachable" };
-  } finally {
-    clearTimeout(timer);
+    if (err instanceof BlockedAddress) return { url, ok: false, reason: "Not a public address" };
+    return { url, ok: false, reason: err instanceof Error && /abort|timeout/i.test(err.name + err.message) ? "Timed out" : "Unreachable" };
   }
 }
 

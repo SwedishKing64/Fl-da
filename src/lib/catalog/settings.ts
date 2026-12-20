@@ -3,6 +3,7 @@ import { cleanChecks } from "./checks";
 import { cleanNewProductStatus } from "./listing";
 import { cleanAgentMay } from "./agent-scope";
 import { DEFAULT_SETTINGS, type AppSettings } from "./types";
+import { open, seal } from "./sealed";
 
 const KEY = "app";
 
@@ -13,7 +14,8 @@ export async function getSettings(): Promise<AppSettings> {
     ...DEFAULT_SETTINGS,
     ...stored,
     fxRates: { ...DEFAULT_SETTINGS.fxRates, ...(stored.fxRates ?? {}) },
-    shopify: { ...DEFAULT_SETTINGS.shopify, ...(stored.shopify ?? {}) },
+    // The store's tokens are sealed on disk (sealed.ts); here they are as the app uses them.
+    shopify: unsealTokens({ ...DEFAULT_SETTINGS.shopify, ...(stored.shopify ?? {}) }),
     locations: stored.locations ?? [],
     packages: { ...DEFAULT_SETTINGS.packages, ...(stored.packages ?? {}) },
     checks: cleanChecks(stored.checks),
@@ -35,10 +37,15 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
     newProductStatus: cleanNewProductStatus(patch.newProductStatus ?? current.newProductStatus),
     agentMay: patch.agentMay ? cleanAgentMay(patch.agentMay) : current.agentMay,
   };
+  const written = JSON.stringify({ ...next, shopify: sealTokens(next.shopify) });
   await prisma.appSetting.upsert({
     where: { key: KEY },
-    create: { key: KEY, value: JSON.stringify(next) },
-    update: { value: JSON.stringify(next) },
+    create: { key: KEY, value: written },
+    update: { value: written },
   });
   return next;
 }
+
+type ShopifySettings = AppSettings["shopify"];
+const sealTokens = (s: ShopifySettings): ShopifySettings => ({ ...s, accessToken: seal(s.accessToken), ...(s.refreshToken ? { refreshToken: seal(s.refreshToken) } : {}) });
+const unsealTokens = (s: ShopifySettings): ShopifySettings => ({ ...s, accessToken: open(s.accessToken), ...(s.refreshToken ? { refreshToken: open(s.refreshToken) } : {}) });

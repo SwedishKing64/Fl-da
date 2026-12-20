@@ -1,0 +1,34 @@
+name: Checks
+
+# Type check, lint, tests and the dependency audit on every push and pull request.
+# The suites on the shop's real supplier files skip themselves when the files are not there, so
+# a green run means every test that could run passed. The audit fails on a critical advisory;
+# the open high ones all need a major upgrade (Prisma 7, @vercel/blob 3, sharp 0.35, exceljs)
+# and are listed in docs/HANDOVER.md until each is done.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 19 * * 1" # Tuesday 06:17 Sydney: the audit catches advisories published over the weekend
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npx eslint src
+      - run: npx vitest run
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=critical

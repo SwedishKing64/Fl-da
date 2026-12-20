@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { forgetWebsiteAction, readWebsiteAction, saveWebsiteAction } from "@/app/(catalog)/actions";
 import { Alert, Badge, Button, INPUT } from "@/app/(catalog)/ui";
-import { siteOrigin, type WebsiteCategories, type WebsiteCategory } from "@/lib/catalog/website";
+import { siteOrigin, type WebsiteCategories, type WebsiteCategory } from "@/lib/catalog/website-address";
 
 /**
  * The shop's website, read for its categories. What comes back is shown with a tick beside each

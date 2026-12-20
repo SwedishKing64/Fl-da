@@ -18,6 +18,7 @@
 import { planOf } from "./plans";
 import { prisma, parseJson } from "./db";
 import { setRelay, setStoredApiKey } from "./anthropic";
+import { open as unseal, seal } from "./sealed";
 import { setPictureHost, setShopifyPictures, usingBlob } from "./storage";
 import { getSettings } from "./settings";
 import { LICENCE_KEY_SETTING, licenceServer, licenceState, type Licence } from "./licence";
@@ -168,13 +169,13 @@ export async function saveWebsiteCategories(website: WebsiteCategories | null): 
 
 export async function getStoredApiKey(): Promise<string> {
   const row = await prisma.appSetting.findUnique({ where: { key: API_KEY_KEY } });
-  return parseJson<string>(row?.value, "");
+  return unseal(parseJson<string>(row?.value, ""));
 }
 
 export async function saveStoredApiKey(key: string): Promise<void> {
   const value = key.trim();
   if (!value) await prisma.appSetting.deleteMany({ where: { key: API_KEY_KEY } });
-  else await prisma.appSetting.upsert({ where: { key: API_KEY_KEY }, create: { key: API_KEY_KEY, value: JSON.stringify(value) }, update: { value: JSON.stringify(value) } });
+  else await prisma.appSetting.upsert({ where: { key: API_KEY_KEY }, create: { key: API_KEY_KEY, value: JSON.stringify(seal(value)) }, update: { value: JSON.stringify(seal(value)) } });
   await refreshConventions();
 }
 

@@ -1,4 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
+import { LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { prisma } from "@/lib/catalog/db";
 import { normaliseKey, vendorMode, verdictFor } from "@/lib/catalog/licence";
 import { planOf } from "@/lib/catalog/plans";
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path
 
   const key = normaliseKey((req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
   if (!key) return refuse(401, "authentication_error", "This copy sent no licence key, so it cannot read through Snaben.");
+  const pace = await tooMany(`relay:${key}`, LIMITS.relayPerKey.limit, LIMITS.relayPerKey.windowMs);
+  if (pace.blocked) return refuse(429, "rate_limit_error", tooManyMessage(pace, "reading calls"));
   const client = await prisma.client.findUnique({ where: { licenceKey: key } });
   const verdict = verdictFor(client);
   if (!client || !verdict.ok) return refuse(403, "floda_error", `${verdict.ok ? "" : verdict.why} Reading through Snaben stops with it. A key of your own under Reading documents in Settings still works.`.trim());

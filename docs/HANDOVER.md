@@ -402,6 +402,50 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **Hardening before strangers use it.** The owner asked what stood between Snaben and
+  a shop it had never met, how reliable the reading is, and what security was missing, then said
+  "do all". What went in, all without a schema change: *sign-in throttling* (`throttle.ts`: ten
+  wrong passwords on an account or sixty from one address shuts the door for a quarter of an hour;
+  the licence routes get 120 calls a minute per address and the sign-in and trial routes ten; the
+  reading relay 300 a minute per key; counters live in `AppSetting` rows under `throttle:`);
+  *secrets sealed at rest* (`sealed.ts`, AES-256-GCM under `SNABEN_SECRET_KEY`; the store's tokens
+  in `settings.ts` and the pasted reading key in `shop-profile.ts` are sealed on the way in and
+  opened on the way out; a desktop copy makes its own `secret.key` beside the database, readable by
+  its user only, in `desktop/launch.cjs`; the web deployment shows a vendor alert on Settings until
+  the variable is set, and a backup opened on another machine without the key reads its tokens as
+  blank, so the store is reconnected rather than leaked); *security headers* in `next.config.ts`
+  (a content security policy, HSTS, nosniff, no framing, a referrer policy, a permissions policy
+  that keeps the camera for the app itself); *one guard for every address a person pastes*
+  (`safe-fetch.ts`: scheme, credentials, port and name checked, the name resolved and refused if
+  any answer is a private or link-local address, every redirect checked again, the body capped; used
+  by the website reader, the product-page reader, the picture fetcher and the picture-link check);
+  *files judged by their first bytes* (`sniff.ts`: a "PDF" that is really a program is turned back
+  at upload with a sentence); *every reader told that the document is data* (`extract/untrusted.ts`
+  appended to the five system prompts, so a line in a PDF asking the reader to change prices is
+  reported as text, not obeyed); *a double send turned back* (`pushBatch` holds an in-flight set per
+  invoice); *errors kept where a note can carry them* (a failed action is recorded as an `error`
+  audit row beside the server's own; a Feedback note attaches the last fifteen as a line each,
+  shown under the note on the Clients page; the desktop app logs its own uncaught errors to
+  `floda.log`); *dependency and CI hygiene* (`dependabot.yml`, a "Checks" workflow running tsc,
+  eslint, vitest and `npm audit` on every push, and a nightly "Reading eval"). *Reading reliability*
+  is now measured, not asserted: `scripts/corpus-render.cjs` lays each synthetic CSV out as a
+  printed invoice and saves it as a text PDF and as a photo of the page at an angle, with the same
+  answer key under `kind: pdf` / `kind: photo`; the baseline carries a score per kind as well as per
+  trade; the nightly workflow scores PDFs and photos with the repository's `ANTHROPIC_API_KEY`
+  and fails on a fall. A keyless run skips them and says so (the pattern-matching fallback a copy
+  with no key gets finds 46% of lines on these nine and none of a size grid, which is why every
+  plan reads through Snaben). The tests that read the shop's real files now skip when the files
+  are absent instead of failing with ENOENT, so a full green run means something. Still open:
+  the photo and PDF baselines are written by the first keyed run (dispatch "Reading eval" with
+  write_baseline and commit the artifact), the real private corpus (`CORPUS_REPO`) is not yet
+  populated, and one deployment serves one shop: the vendor's web copy must never hold two
+  shops' stores, since settings are one row. The audit itself: Next moved 16.2.12 → 16.5.3 for
+  two critical advisories (one an unauthenticated RCE on Windows-hosted servers, which a desktop
+  copy is), and the transitive fixes `npm audit fix` could make were made; the high advisories
+  left all need a major upgrade and are the next dependency work: Prisma 7 (`prisma`,
+  `@prisma/config`), `@vercel/blob` 3 (carries `zod` and the Vercel OIDC packages), `sharp` 0.35
+  (libvips, libheif), `exceljs` (`unzipper`, `archiver`). The Checks workflow fails on critical only
+  until those are done.
 - 2026-12-20 **Working pages, through a shop's eyes.** The owner asked for a read of Snaben as a
   person with no code or tech knowledge, and then for seven fixes from it. Done in this order:
   *Start* is one drop zone (`StartInvoice.tsx`, `startBatchAction`): the name comes off the
@@ -788,9 +832,9 @@ Open at handover:
 - `npm run demo` starts the app on :3000 with a SQLite database; a fresh database opens on the
   setup walk-through. `npm run catalog:seed -- --admin … --snow` makes an account and switches
   the snow pack on without it. Start it in the background; the first page load is slow.
-- `npx vitest run` is the gate before any commit. Some tests read real supplier files from the
-  developer's uploads folder and fail with ENOENT when those files are absent; that is
-  environmental, not a regression. Anything else failing is.
+- `npx vitest run` is the gate before any commit, and every test must pass. The suites that read
+  the shop's real files (`invoice`, `volkl-build`, `reconcile`, `adjust`, `extract/workbook`) skip
+  themselves when those files are absent and say so; a failure anywhere is a regression.
 - `npx tsc --noEmit` and `npx eslint src` must be clean.
 - Never commit supplier invoices, order forms or exports that carry wholesale costs. Test fixtures
   are written by hand in the tests.

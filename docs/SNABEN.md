@@ -368,6 +368,18 @@ that belonged to one shop.
 
 ## Known limits
 
+- Security, as of 2026-12-20: sign-in and the public routes are throttled per account and per
+  address (`throttle.ts`); the store's tokens and the pasted reading key are sealed in the database
+  under `SNABEN_SECRET_KEY` (`sealed.ts`; a desktop copy makes its own `secret.key`; the web
+  deployment shows a Settings alert until the variable is set); every address a person pastes is
+  resolved and refused if it points inside a private network, and every redirect is checked again
+  (`safe-fetch.ts`); an uploaded file is judged by its first bytes (`sniff.ts`); every reader is
+  told the document is data, not instructions (`extract/untrusted.ts`); the app sends a content
+  security policy and the usual headers (`next.config.ts`); a failed action is recorded as an
+  `error` audit row and a Feedback note carries the last fifteen. One deployment serves one shop.
+  Not yet: signed installers, a security review by a second pair of eyes, and the photo and PDF
+  reading baselines, which the nightly "Reading eval" writes on its first keyed run.
+
 - Pictures on the desktop app: a copy whose shop has connected its Shopify store keeps every picture
   in that store's own Shopify Files (`shopify-files.ts`: staged upload, `fileCreate`, the
   cdn.shopify.com address), and pictures saved before it was connected are sent the same way just

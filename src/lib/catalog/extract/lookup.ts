@@ -18,6 +18,7 @@ import { z } from "zod";
 
 import { houseBody, isPlaceholderBody } from "../body";
 import { retrying } from "../api-errors";
+import { UNTRUSTED_NOTE } from "./untrusted";
 
 /** What a lookup can establish. Anything it could not find comes back empty rather than invented. */
 const FoundSchema = z.object({
@@ -48,7 +49,9 @@ For the product you are given, find the manufacturer's own page for it and repor
 - the specification lines from the manufacturer's own spec table, as they write them — most read "Label: value" ("Sidecut radius front: 35 m @ 172", "Packed Size: 23 x 15 x 3 cm"), some are a bare phrase ("Multilayer Woodcore"). Ten or so is the usual number; report the ones the manufacturer publishes, not ones you compose.
 - its recommended retail price in Australian dollars
 
-Prefer the brand's own website, then its Australian distributor, then a major Australian retailer. Say plainly when you cannot find the product, when the page you found is a different model year, or when the only price you can see is in another currency — a wrong price is worse to this shop than no price. Quote the manufacturer rather than writing your own marketing copy, and give the URL of every page you rely on.`;
+Prefer the brand's own website, then its Australian distributor, then a major Australian retailer. Say plainly when you cannot find the product, when the page you found is a different model year, or when the only price you can see is in another currency — a wrong price is worse to this shop than no price. Quote the manufacturer rather than writing your own marketing copy, and give the URL of every page you rely on.
+
+${UNTRUSTED_NOTE}`;
 
 const SHAPE_SYSTEM = `Turn the research notes into fields. Copy what the notes establish and leave everything else empty or null — never fill a gap with something plausible. Keep the manufacturer's wording; do not paraphrase it into your own. Only give an rrp when the notes report an Australian price for this exact product, and only set confident when the notes identify the exact product rather than a similar one.`;
 

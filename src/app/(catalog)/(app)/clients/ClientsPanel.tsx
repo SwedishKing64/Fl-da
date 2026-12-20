@@ -140,6 +140,14 @@ function Feedback({ rows }: { rows: FeedbackRow[] }) {
             <div className="min-w-0 text-sm">
               <div className="whitespace-pre-wrap">{f.message}</div>
               <div className="mt-1 text-xs text-[var(--ink-soft)]">{[f.shop || "(unnamed shop)", f.user, f.email, f.page, f.version && `v${f.version}`, fmtDate(f.at)].filter(Boolean).join(" · ")}</div>
+              {f.errors && f.errors.length > 0 && (
+                <details className="mt-1 text-xs text-[var(--ink-soft)]">
+                  <summary className="cursor-pointer">{f.errors.length === 1 ? "1 error" : `${f.errors.length} errors`} on that copy before the note</summary>
+                  <ul className="mt-1 space-y-0.5 font-mono">
+                    {f.errors.map((e, i) => <li key={i}>{fmtDate(e.at)} {e.path ? `${e.path} ` : ""}{e.message}{e.where ? ` — ${e.where}` : ""}</li>)}
+                  </ul>
+                </details>
+              )}
             </div>
             <div className="flex gap-1">
               {f.email && <a className="btn-secondary inline-flex items-center rounded-[10px] px-3 py-1.5 text-[13px] font-semibold" href={`mailto:${f.email}?subject=${encodeURIComponent("Your note to Snaben")}`}>Reply</a>}

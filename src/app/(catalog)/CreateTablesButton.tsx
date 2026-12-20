@@ -21,6 +21,7 @@ export function CreateTablesButton() {
         Tables created. The app will ask you to set up the first account.
         {/* A hard load, not a client navigation: the gate that put this screen here is decided on
             the server, and only a fresh request re-decides it. */}
+        {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the hard load is the point */}
         <button type="button" onClick={() => window.location.assign("/")} className="ml-2 font-semibold underline">
           Open the app
         </button>

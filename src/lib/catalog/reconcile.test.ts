@@ -7,14 +7,16 @@
  * nothing on this shop's data.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyInvoice, normaliseBarcode, reconcile, type InvoiceLine } from "./reconcile";
 import { parseCsv } from "./csv";
 
 const EXPORT = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/48bf1557-products_export_1_5.csv";
 /** Their snow-clothing export: Karbon, Oakley and Quiksilver, 140 products in 648 variant rows. */
-const EXPORT_TEXT = readFileSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/a2c0583c-products_export-6.csv", "utf8");
+// The shop's real exports stay out of the repository; without them the suites on them skip.
+const REAL = existsSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/");
+const EXPORT_TEXT = REAL ? readFileSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/a2c0583c-products_export-6.csv", "utf8") : "";
 
 const line = (over: Partial<InvoiceLine> = {}): InvoiceLine =>
   ({ sku: "", barcode: "", title: "", costPrice: null, rrp: null, quantity: null, ...over });
@@ -152,7 +154,7 @@ describe("writing the invoice's numbers", () => {
   });
 });
 
-describe("against the shop's real ski export", () => {
+describe.skipIf(!REAL)("against the shop's real ski export", () => {
   it("matches on the barcodes that are actually in it", () => {
     const csv = readFileSync(EXPORT, "utf8");
     const grid = parseCsv(csv).filter((r) => r.some((c) => c.trim()));
@@ -272,7 +274,7 @@ describe("matching by name", () => {
   });
 });
 
-describe("matching by name against their real catalogue", () => {
+describe.skipIf(!REAL)("matching by name against their real catalogue", () => {
   it("places 115 of 140 snow-clothing products with nothing on the wrong one", () => {
     // Their Karbon/Oakley/Quiksilver export, the closest thing loaded to a Swany glove invoice:
     // an invoice line per product, named the way the shop names it and carrying no code at all.
@@ -304,8 +306,8 @@ describe("matching by name against their real catalogue", () => {
  * five share a code with another. Reading a shared code as a clash refused the whole invoice and
  * reported that each product appeared twice, which it does not.
  */
-describe("a size-grid invoice", () => {
-  const SWANY = readFileSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/1f150258-Swany_CSV_OLD.csv", "utf8");
+describe.skipIf(!REAL)("a size-grid invoice", () => {
+  const SWANY = REAL ? readFileSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/1f150258-Swany_CSV_OLD.csv", "utf8") : "";
   const grid = (sku: string, title: string, rrp: number, sizes: Array<[string, number]>): InvoiceLine[] =>
     sizes.map(([size, quantity]) => ({ sku, barcode: "", title, costPrice: null, rrp, quantity, size, colour: "BK" }));
   const INVOICE: InvoiceLine[] = [

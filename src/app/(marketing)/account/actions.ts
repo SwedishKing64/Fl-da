@@ -1,5 +1,7 @@
 "use server";
 
+import { addressOf, clearTries, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
+
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { beginPasswordReset, changePlan, currentAccount, finishPasswordReset, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
@@ -29,8 +31,14 @@ export async function signUpAction(_prev: AccountResult | null, form: FormData):
 
 export async function signInAction(_prev: AccountResult | null, form: FormData): Promise<AccountResult> {
   if (!vendorMode()) return { ok: false, error: "Accounts are on Snaben's own website." };
-  const out = await signInAccount(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const address = addressOf(await headers());
+  const byAccount = await tooMany(`account-signin:${email}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+  const byAddress = await tooMany(`account-signin-from:${address}`, LIMITS.signInPerAddress.limit, LIMITS.signInPerAddress.windowMs);
+  if (byAccount.blocked || byAddress.blocked) return { ok: false, error: tooManyMessage(byAccount.blocked ? byAccount : byAddress, "sign-in tries") };
+  const out = await signInAccount(email, String(form.get("password") ?? ""));
   if (!out.ok) return { ok: false, error: out.why };
+  await clearTries(`account-signin:${email}`);
   redirect("/account");
 }
 
@@ -80,6 +88,8 @@ export async function accountPlanAction(plan: string): Promise<AccountResult> {
 /** A forgotten password: the link is emailed; the answer never says whether the address has an account. */
 export async function forgotPasswordAction(_prev: AccountResult | null, form: FormData): Promise<AccountResult> {
   if (!vendorMode()) return { ok: false, error: "Accounts live on Snaben's website." };
+  const limited = await tooMany(`reset-from:${addressOf(await headers())}`, LIMITS.resetPerAddress.limit, LIMITS.resetPerAddress.windowMs);
+  if (limited.blocked) return { ok: false, error: tooManyMessage(limited, "reset emails") };
   const out = await beginPasswordReset(String(form.get("email") ?? ""), await origin());
   if (!out.ok) return { ok: false, error: out.why };
   await logAudit("account.reset_asked", { details: { email: String(form.get("email") ?? "").trim().toLowerCase().slice(0, 200) } });
@@ -91,6 +101,8 @@ export async function resetPasswordAction(_prev: AccountResult | null, form: For
   if (!vendorMode()) return { ok: false, error: "Accounts live on Snaben's website." };
   const password = String(form.get("password") ?? "");
   if (password !== String(form.get("again") ?? "")) return { ok: false, error: "The two passwords are not the same." };
+  const limited = await tooMany(`reset-done-from:${addressOf(await headers())}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+  if (limited.blocked) return { ok: false, error: tooManyMessage(limited, "tries") };
   const out = await finishPasswordReset(String(form.get("token") ?? ""), password);
   if (!out.ok) return { ok: false, error: out.why };
   await logAudit("account.reset_done", { details: { client: out.client.id } });

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { addressOf, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { prisma } from "@/lib/catalog/db";
 import { newLicenceKey, normaliseKey, vendorMode, verdictFor, type CheckAnswer, type TrialAnswer, type TrialRequest } from "@/lib/catalog/licence";
 import { planOf, TRIAL_DAYS } from "@/lib/catalog/plans";
@@ -26,6 +27,14 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/licence/[action]">) {
   if (!vendorMode()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { action } = await ctx.params;
+  // One address gets so many calls a minute, and the two that take a password far fewer (2026-12-20).
+  const address = addressOf(req.headers);
+  const overall = await tooMany(`licence-from:${address}`, LIMITS.licencePerAddress.limit, LIMITS.licencePerAddress.windowMs);
+  if (overall.blocked) return NextResponse.json({ ok: false, status: "UNKNOWN", why: tooManyMessage(overall) }, { status: 429, headers: { "retry-after": String(overall.retryAfterSec) } });
+  if (action === "signin" || action === "trial") {
+    const guesses = await tooMany(`licence-${action}-from:${address}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+    if (guesses.blocked) return NextResponse.json({ ok: false, status: "UNKNOWN", why: tooManyMessage(guesses, "sign-in tries") }, { status: 429, headers: { "retry-after": String(guesses.retryAfterSec) } });
+  }
   if (action === "trial") return trial(req);
   if (action === "signin") return signin(req);
   if (action === "usage") return usage(req);

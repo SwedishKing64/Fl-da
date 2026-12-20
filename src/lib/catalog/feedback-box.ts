@@ -16,4 +16,13 @@ export interface FeedbackRow {
   version: string;
   install: string;
   key: string;
+  /** The last errors that copy hit before the note was written, newest first. */
+  errors?: RecentError[];
+}
+
+export interface RecentError {
+  at: string;
+  message: string;
+  path?: string;
+  where?: string;
 }

@@ -27,10 +27,10 @@ export function TeachGuide({ state }: { state: GuideState }) {
   // Hidden on the server and until the browser says otherwise, so the page never flashes it.
   const hidden = useSyncExternalStore(subscribe, () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } }, () => true);
   const steps = [
-    { done: state.exportTaught, title: "Drop in your catalogue export", how: "In Shopify, Products → Export → CSV. Drop the file on the first tile. Snaben learns your product types, tags, titles, variants, margins and the shape of your descriptions from what you already sell.", href: "#export" },
-    { done: state.websiteRead, title: "Paste your website address", how: "The second tile reads your site's categories. Tick the ones that are product types; every new listing is filed under one of them and nothing is invented.", href: "#website" },
-    { done: state.rulesTouched, title: "Read what Snaben believes, and correct it", how: "Open each area below. Every sentence is a belief: Change fixes it in place, Add a rule adds what no export could show. Start with Titles and Pricing; they decide most of what a listing looks like.", href: "#house" },
-    { done: state.supplierTaught, title: "Drop in one invoice from each supplier", how: "The third tile reads it now and shows what it took each column for. Fix anything wrong once and that supplier's layout is remembered.", href: "#suppliers" },
+    { done: state.exportTaught, title: "Drop in your products", how: "In Shopify: Products → Export. Drop the file on the first tile. Snaben learns how you already list.", href: "#export" },
+    { done: state.websiteRead, title: "Paste your website address", how: "The second tile reads your site for your product types. Tick the right ones.", href: "#website" },
+    { done: state.rulesTouched, title: "Read the sentences below, and fix any that are wrong", how: "Start with Titles and Pricing. They decide most of what a listing looks like.", href: "#house" },
+    { done: state.supplierTaught, title: "Drop in one invoice from each supplier", how: "The third tile reads it and shows what it understood. Fix anything wrong once.", href: "#suppliers" },
   ];
   const done = steps.filter((s) => s.done).length;
   if (hidden || done === steps.length) return null;
@@ -40,7 +40,7 @@ export function TeachGuide({ state }: { state: GuideState }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[17px] font-bold tracking-[-0.01em]">How to teach Snaben</h2>
-          <p className="mt-0.5 text-[13.5px] text-[var(--ink-2)]">Four things, about twenty minutes. After them Snaben lists the way you do; everything it learns stays on this computer.</p>
+          <p className="mt-0.5 text-[13.5px] text-[var(--ink-2)]">Four things, about twenty minutes. Everything Snaben learns stays on this computer.</p>
         </div>
         <div className="flex items-center gap-3 text-[12.5px] text-[var(--ink-soft)]">
           <span>{done} of {steps.length} done</span>
@@ -63,8 +63,8 @@ export function TeachGuide({ state }: { state: GuideState }) {
       </ol>
       <p className="mt-3 text-[12.5px] text-[var(--ink-soft)]">
         {state.readingIncluded
-          ? "Reading done while teaching Snaben, here and in setup, is free: it is not counted against your plan's reading allowance."
-          : "Reading done while teaching Snaben is small: a supplier's example and a few descriptions, on the lightest model, billed to your own key."}
+          ? "Teaching Snaben does not count against your plan."
+          : "Teaching Snaben uses very little reading."}
       </p>
     </section>
   );

@@ -94,7 +94,7 @@ export function TeachChat({ aiEnabled }: { aiEnabled: boolean }) {
         {pending && <p className="mt-3 text-[13px] text-[var(--ink-soft)]">Reading what you said…</p>}
         {error && <p className="mt-3 text-[13px] text-[var(--danger)]">{error}</p>}
         <div className="mt-4 flex items-end gap-2">
-          <textarea ref={box} className="input min-h-[64px] flex-1" rows={2} value={text} onChange={(e) => setText(e.target.value)} disabled={!aiEnabled || pending} placeholder={aiEnabled ? "Tell Snaben something about how you list…" : "Add a reading key on Settings to teach by talking; Add a rule below works without one."} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+          <textarea ref={box} className="input min-h-[64px] flex-1" rows={2} value={text} onChange={(e) => setText(e.target.value)} disabled={!aiEnabled || pending} placeholder={aiEnabled ? "Tell Snaben something about how you list…" : "Switch reading on in Settings to teach by talking. Add a rule below works without it."} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           <Button variant="primary" disabled={!aiEnabled || pending || !text.trim()} onClick={send}>Say it</Button>
         </div>
       </div>

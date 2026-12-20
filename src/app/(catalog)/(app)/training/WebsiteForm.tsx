@@ -61,14 +61,14 @@ export function WebsiteForm({ saved }: { saved: WebsiteCategories | null }) {
       if (!r.ok) return setNote({ tone: "danger", text: r.error });
       const kinds = r.data?.kinds ?? categories.length;
       setFound(null);
-      setNote({ tone: "success", text: `Kept. ${kinds} kind${kinds === 1 ? "" : "s"} of product: the Type on every listing is picked from this list, and a Type outside it stops the export until it is fixed.` });
+      setNote({ tone: "success", text: `Kept. ${kinds} kind${kinds === 1 ? "" : "s"} of product: the Type on every listing is picked from this list, and a type outside it is flagged until it is fixed.` });
       router.refresh();
     });
 
   const forget = () =>
     start(async () => {
       const r = await forgetWebsiteAction();
-      setNote(r.ok ? { tone: "info", text: "Forgotten. Product types now come from your Shopify export alone." } : { tone: "danger", text: r.error });
+      setNote(r.ok ? { tone: "info", text: "Forgotten. Product types now come from your product file alone." } : { tone: "danger", text: r.error });
       router.refresh();
     });
 

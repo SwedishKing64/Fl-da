@@ -10,7 +10,7 @@ import { NavLinks } from "./NavLinks";
 import { FeedbackButton } from "./FeedbackButton";
 import { Paywall } from "./Paywall";
 import { CommandPalette, type PaletteItem } from "@/app/(catalog)/CommandPalette";
-import { Kbd } from "@/app/(catalog)/ui";
+import { Kbd, statusLabel } from "@/app/(catalog)/ui";
 import { UpdateBanner } from "@/app/(catalog)/UpdateBanner";
 import { Logo } from "@/app/Logo";
 import { vendorMode } from "@/lib/catalog/licence";
@@ -31,7 +31,7 @@ const PAGES: PaletteItem[] = [
   { id: "p-tidy", label: "Tidy a document", hint: "a photo into a table", group: "Pages", href: "/tidy" },
   { id: "p-pricing", label: "Price calculator", group: "Pages", href: "/pricing" },
   { id: "p-history", label: "History", group: "Pages", href: "/history" },
-  { id: "p-training", label: "Teach Snaben", hint: "your export, website, suppliers and every rule", group: "Pages", href: "/training" },
+  { id: "p-training", label: "Teach Snaben", hint: "your catalogue, website, suppliers and every rule", group: "Pages", href: "/training" },
   { id: "p-settings", label: "Settings", group: "Pages", href: "/settings" },
   { id: "p-setup", label: "Setup", hint: "the shop, its catalogue, the key", group: "Pages", href: "/setup" },
 ];
@@ -66,7 +66,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
     ...recent.map((b) => ({
       id: b.id,
       label: b.name,
-      hint: [b.supplier?.name, b.status.replace("_", " ").toLowerCase()].filter(Boolean).join(" · "),
+      hint: [b.supplier?.name, statusLabel(b.status)].filter(Boolean).join(" · "),
       group: "Batches",
       href: `/batches/${b.id}`,
     })),
@@ -126,7 +126,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
         )}
         {isEphemeralDb() && (
           <div className="mb-4 rounded-[12px] border border-[#f3c3bd] bg-[var(--detractor-tint)] px-4 py-3 text-sm text-[#8f2318] shadow-[inset_4px_0_0_var(--detractor)]">
-            <strong>No database connected.</strong> This deployment is running on a temporary database that resets whenever the server restarts, so batches and accounts will disappear.
+            <strong>No database connected.</strong> This deployment is running on a temporary database that resets whenever the server restarts, so invoices and accounts will disappear.
             {process.env.VERCEL ? " In Vercel: Storage → Create Database → Neon (Postgres), connect it to this project, then redeploy." : " Set DATABASE_URL and restart."}
           </div>
         )}

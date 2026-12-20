@@ -3,7 +3,7 @@
 import { filesFromDrop, filesFromPicker } from "@/app/(catalog)/dropped-files";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, LinkButton, cx } from "@/app/(catalog)/ui";
+import { Alert, Button, cx } from "@/app/(catalog)/ui";
 import { buildProductsAction, readingCountAction, retryExtractionAction } from "@/app/(catalog)/actions";
 import { fitsUpload, shrinkAll, tooBig } from "@/app/(catalog)/shrink";
 
@@ -23,7 +23,7 @@ const STALL_MS = 330_000;
 /** How many times a read that ran out of time is tried again before it is left to the person. */
 const RETRIES = 2;
 
-export function UploadPanel({ batchId, aiEnabled, reading, productCount, pendingSince = [], buildNow = false, retryable = [], allNew = false, maxBytes }: { batchId: string; aiEnabled: boolean; hasProducts: boolean; reading: number; productCount: number; pendingSince?: number[]; buildNow?: boolean; retryable?: Array<{ id: string; filename: string }>; allNew?: boolean; maxBytes?: number }) {
+export function UploadPanel({ batchId, aiEnabled, reading, hasProducts, pendingSince = [], buildNow = false, retryable = [], allNew = false, maxBytes }: { batchId: string; aiEnabled: boolean; hasProducts: boolean; reading: number; pendingSince?: number[]; buildNow?: boolean; retryable?: Array<{ id: string; filename: string }>; allNew?: boolean; maxBytes?: number }) {
   const router = useRouter();
   const [rereading, setRereading] = useState<{ filename: string; attempt: number } | null>(null);
   const attempts = useRef(new Map<string, number>());
@@ -49,7 +49,6 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
   }, [retryable, reading, rereading]);
   const [building, setBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
-  const [builtIn, setBuiltIn] = useState<string | null>(null);
   /** Whether this page has been told to build once the reading is done — by the upload, or by the server. */
   const buildAfter = useRef(false);
   const built = useRef(false);
@@ -67,7 +66,9 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
       const r = await buildProductsAction(batchId);
       if (!r.ok) setBuildError(r.error);
       else if (r.data?.drifted?.length) setBuildError(r.data.drifted.join(" "));
-      else if (r.data?.tookMs !== undefined) setBuiltIn(`Built in ${(r.data.tookMs / 1000).toFixed(1)}s.`);
+      // The first build of an invoice goes straight on to the products (asked 2026-12-20: drop
+      // the file, see the products). A rebuild of one that had products stays where it was.
+      else if (!hasProducts && (r.data?.products ?? 0) > 0) { router.push(`/batches/${batchId}/review`); return; }
     } catch (err) {
       setBuildError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -92,6 +93,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
   /** What was shrunk on the way out, so a file arriving smaller than it left is not a mystery. */
   const [notes, setNotes] = useState<string[]>([]);
   const [kind, setKind] = useState("AUTO");
+  const [showKinds, setShowKinds] = useState(false);
   const [results, setResults] = useState<UploadResult[] | null>(null);
   const [auto, setAuto] = useState<AutoResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -206,21 +208,22 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-[var(--ink-soft)]">These files are:</span>
-        {KINDS.map((k) => (
-          <button key={k.value} type="button" onClick={() => setKind(k.value)} className={cx("rounded-full border px-3 py-1 text-xs", kind === k.value ? "border-[var(--violet)] bg-[var(--violet-soft)] text-[var(--violet)]" : "border-[var(--line)] bg-white")}>{k.label}</button>
-        ))}
-      </div>
+      {(showKinds || kind !== "AUTO") && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-[var(--ink-soft)]">These files are:</span>
+          {KINDS.map((k) => (
+            <button key={k.value} type="button" onClick={() => setKind(k.value)} className={cx("rounded-full border px-3 py-1 text-xs", kind === k.value ? "border-[var(--violet)] bg-[var(--violet-soft)] text-[var(--violet)]" : "border-[var(--line)] bg-white")}>{k.label}</button>
+          ))}
+        </div>
+      )}
       <div
         className={cx("dropzone", active && "active")}
         onDragOver={(e) => { e.preventDefault(); setActive(true); }}
         onDragLeave={() => setActive(false)}
         onDrop={(e) => { e.preventDefault(); setActive(false); const dt = e.dataTransfer; void filesFromDrop(dt).then((files) => upload(files)); }}
       >
-        <div className="text-sm font-medium text-[var(--ink)]">{busy ? "Uploading and reading…" : "Drop files or a whole folder here, or choose them"}</div>
-        <div className="mt-1 text-xs">{chosen.hint}</div>
-        <div className="mt-1 text-xs">PDF, spreadsheet or photo.{aiEnabled ? "" : " Photos and scanned PDFs need reading switched on, in Settings."}</div>
+        <div className="text-sm font-medium text-[var(--ink)]">{busy ? "Sending and reading…" : hasProducts ? "Drop another file here" : "Drop the invoice here"}</div>
+        <div className="mt-1 text-xs">{kind === "AUTO" ? <>PDF, spreadsheet or photo.{aiEnabled ? "" : " Photos and scanned PDFs need reading switched on, in Settings."} {!showKinds && <button type="button" className="underline" onClick={() => setShowKinds(true)}>Not an invoice?</button>}</> : chosen.hint}</div>
         <div className="mt-3">
           <Button size="sm" onClick={() => inputRef.current?.click()} disabled={busy}>Choose files</Button>
           <Button size="sm" variant="ghost" className="ml-2" onClick={() => folderRef.current?.click()} disabled={busy} title="A supplier's folder: pictures, spec sheets, price lists, all taken at once">Choose a folder</Button>
@@ -249,7 +252,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
         <Alert tone="info">
           <div className="flex items-center gap-3">
             <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" aria-hidden />
-            <span>Reading {reading === 1 ? "the file" : `${reading} files`} now — columns are matched for you. A spreadsheet takes seconds; a scanned or photographed invoice is read by the model and usually takes under a minute. This page updates itself as each one is read, and then builds the products.</span>
+            <span>Reading {reading === 1 ? "the file" : `${reading} files`}. A spreadsheet takes seconds, a photo under a minute. Then the products are built.</span>
           </div>
         </Alert>
       )}
@@ -257,7 +260,7 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
         <Alert tone="info">
           <div className="flex items-center gap-3">
             <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" aria-hidden />
-            <span>The read of {rereading.filename} ran out of time, so it is being read again (try {rereading.attempt + 1} of {RETRIES + 1}) — a photograph is read at the model&apos;s fast speed and stops itself in time rather than hanging.</span>
+            <span>Reading {rereading.filename} again (try {rereading.attempt + 1} of {RETRIES + 1}).</span>
           </div>
         </Alert>
       )}
@@ -265,23 +268,11 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
         <Alert tone="info">
           <div className="flex items-center gap-3">
             <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-300 border-t-blue-700" aria-hidden />
-            <span>{allNew ? "Files read. Building the products as new — named, tagged and priced the way the shop lists this brand. Usually seconds." : "Files read. Building the products — matched against what the shop already sells, named and tagged the way it lists them. Usually seconds; longer when lines have to be put to the model to place. If everything here is new, tick All new products above and that match is skipped."}</span>
+            <span>{allNew ? "Building the products. Usually seconds." : "Building the products and matching them against what you already sell. Usually seconds."}</span>
           </div>
         </Alert>
       )}
       {buildError && <Alert tone="danger">{buildError}</Alert>}
-
-      {/* The way on. Without it the only route to the grid was the step bar, which reads as a
-          position indicator rather than something to click. */}
-      {productCount > 0 && reading === 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--rubin-tint)] px-4 py-3">
-          <div className="text-sm">
-            <div className="font-semibold">{productCount} product{productCount === 1 ? "" : "s"} built from these files.</div>
-            <div className="text-xs text-[var(--ink-soft)]">Everything can be changed on the next page.{builtIn ? ` ${builtIn}` : ""}</div>
-          </div>
-          <LinkButton href={`/batches/${batchId}/review`} variant="primary" icon="🔍">Next: Review &amp; price →</LinkButton>
-        </div>
-      )}
 
       {results && (
         <Alert tone={results.some((r) => r.warnings.length > 0 && r.rows === 0 && r.method === null) ? "warning" : results.every((r) => r.rows > 0 || r.method === null || r.kind === "PRODUCT_PHOTO") ? "success" : "warning"}>
@@ -292,11 +283,11 @@ export function UploadPanel({ batchId, aiEnabled, reading, productCount, pending
               // empty when it had 30; the real counts are in the table below once it is read.
               const stored = r.method === null && r.rows === 0 && r.warnings.length === 0 && r.kind !== "PRODUCT_PHOTO";
               return (
-                <li key={`${r.filename}-${i}`}><strong>{r.filename}</strong>: {stored ? "uploaded — being read, the table below shows what was found" : <>{r.kind === "PRODUCT_PHOTO" ? "product photo" : `${r.rows} rows`}{r.method ? ` via ${r.method.replace("_", " ").toLowerCase()}` : ""}{r.kind && r.kind !== "PRODUCT_PHOTO" && r.kind !== "AUTO" ? ` (${r.kind.replace("_", " ").toLowerCase()})` : ""}{r.warnings.length ? ` — ${r.warnings.join(" ")}` : ""}</>}</li>
+                <li key={`${r.filename}-${i}`}><strong>{r.filename}</strong>: {stored ? "in, being read" : <>{r.kind === "PRODUCT_PHOTO" ? "product photo" : `${r.rows} lines`}{r.warnings.length ? ` — ${r.warnings.join(" ")}` : ""}</>}</li>
               );
             })}
           </ul>
-          {auto && !auto.applied && results.some((r) => r.rows > 0) && <div className="mt-2 text-xs">One file&rsquo;s product-name column could not be placed, by the headings or by the model, so nothing was built from it. <a href={`/batches/${batchId}/map`} className="font-semibold underline">Point to it</a> once and this layout is remembered for the supplier.</div>}
+          {auto && !auto.applied && results.some((r) => r.rows > 0) && <div className="mt-2 text-xs">Snaben could not tell which column holds the product names. <a href={`/batches/${batchId}/map`} className="font-semibold underline">Point to it</a> once and it is remembered for this supplier.</div>}
         </Alert>
       )}
     </div>

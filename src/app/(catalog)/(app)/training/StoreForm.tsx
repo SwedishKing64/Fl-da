@@ -54,7 +54,7 @@ export function StoreForm({ state, canInstall = false }: { state: StoreState; ca
 
   const forget = () =>
     start(async () => {
-      if (!confirm("Forget the store connection? What its reads taught is dropped; what an export taught stays.")) return;
+      if (!confirm("Forget the store connection? What it taught Snaben is dropped; what your product file taught stays.")) return;
       const r = await forgetStoreAction();
       setNote(r.ok ? { tone: "info", text: "Forgotten." } : { tone: "danger", text: r.error });
       setEditing(true);
@@ -65,7 +65,7 @@ export function StoreForm({ state, canInstall = false }: { state: StoreState; ca
   return (
     <div className="space-y-4 text-[14px]">
       <p className="text-[var(--ink-soft)]">
-        Connect the store once and Snaben reads it instead of being told: which product types it has, which tags go with each, how each brand is listed, and every listing an order line can be placed on. It reads the store again before a batch when the last read is a day old, so a product added in the store last week is known to this week&rsquo;s batch. The connection reads, and on the export page pushes drafts; it never changes a listing on its own.
+        Connect the store once and Snaben learns from it: your product types, tags, brands and every product an invoice line can land on. It looks again before each invoice. It never changes a listing on its own.
       </p>
 
       {state.configured && !editing && (

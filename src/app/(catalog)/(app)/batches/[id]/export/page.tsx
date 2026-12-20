@@ -6,7 +6,9 @@ import { blockingErrors, hardErrors, warningList } from "@/lib/catalog/validate"
 import { offTotals } from "@/lib/catalog/totals";
 import { getSettings } from "@/lib/catalog/settings";
 import { requireUser } from "@/lib/catalog/auth";
-import { Badge, Card, LinkButton, PageHeader, cx, fmtDate, money, pct, statusTone } from "@/app/(catalog)/ui";
+import { Badge, Card, LinkButton, PageHeader, cx, fmtDate, money, pct, statusLabel, statusTone } from "@/app/(catalog)/ui";
+import { describeAction } from "@/lib/catalog/plain-actions";
+import { parseJson } from "@/lib/catalog/db";
 import { Steps } from "../Steps";
 import { NextStep } from "../NextStep";
 import { ExportPanel } from "./ExportPanel";
@@ -18,6 +20,7 @@ export default async function ExportPage(props: PageProps<"/batches/[id]/export"
   const batch = await prisma.importBatch.findUnique({ where: { id }, include: { exports: { orderBy: { partIndex: "asc" } }, feedback: { orderBy: { createdAt: "asc" } }, auditLogs: { orderBy: { createdAt: "desc" }, take: 20, include: { user: true } } } });
   if (!batch) notFound();
   const [review, settings] = await Promise.all([loadReview(id), getSettings()]);
+  const connected = Boolean(settings.shopify.storeDomain && settings.shopify.accessToken);
   // A document whose lines did not add up, not yet settled on the review page, is the first thing to check.
   const offFiles = await prisma.sourceFile.findMany({ where: { batchId: id, extractionError: { contains: "Does not add up:" } }, select: { filename: true, extractionError: true } });
   const hard = [
@@ -32,9 +35,9 @@ export default async function ExportPage(props: PageProps<"/batches/[id]/export"
 
   return (
     <>
-      <PageHeader title={<>{batch.name} <Badge tone={statusTone(batch.status)} className="align-middle">{batch.status.replace("_", " ")}</Badge></>} subtitle="Generate the Shopify CSV, or push straight to the store." actions={<LinkButton href={`/batches/${id}/review`}>← Back to review</LinkButton>} />
+      <PageHeader title={<>{batch.name} <Badge tone={statusTone(batch.status)} className="align-middle">{statusLabel(batch.status)}</Badge></>} subtitle={connected ? "The products go to your store as drafts. You publish them in Shopify when you are ready." : "The products go out as a file for Shopify to import."} actions={<LinkButton href={`/batches/${id}/review`}>← Back to the products</LinkButton>} />
       <Steps batchId={id} current="export" status={batch.status} />
-      <NextStep href="/batches/new" label="Next: Start the next batch" />
+      <NextStep href="/batches/new" label="Next: another invoice" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <ExportPanel
@@ -44,7 +47,7 @@ export default async function ExportPage(props: PageProps<"/batches/[id]/export"
             errors={errors}
             warnings={warnings}
             productCount={review.products.length}
-            shopifyConfigured={Boolean(settings.shopify.storeDomain && settings.shopify.accessToken)}
+            shopifyConfigured={connected}
             reconciled={reconciled}
             counts={{ new: review.products.filter((p) => p.reconcileStatus === "NEW").length, variantAdd: review.products.filter((p) => p.reconcileStatus === "VARIANT_ADD").length, update: review.products.filter((p) => p.reconcileStatus === "UPDATE").length, ambiguous: review.products.filter((p) => p.reconcileStatus === "AMBIGUOUS").length }}
             isAdmin={user.role === "ADMIN"}
@@ -55,25 +58,25 @@ export default async function ExportPage(props: PageProps<"/batches/[id]/export"
             aiEnabled={aiAvailable()}
             initial={batch.feedback.map((f) => ({ id: f.id, role: f.role, body: f.body, proposal: f.proposal, appliedRule: f.appliedRule, createdAt: f.createdAt.toISOString() }))}
           />
-          <Card title="Activity on this batch">
+          <Card title="What happened">
             <ul className="divide-y divide-[var(--line-soft)] text-sm">
               {batch.auditLogs.map((a) => (
-                <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2"><span><span className="font-mono text-xs text-[var(--ink-soft)]">{a.action}</span> {a.user?.name && <span className="text-xs">by {a.user.name}</span>}</span><span className="text-xs text-[var(--ink-soft)]">{fmtDate(a.createdAt)}</span></li>
+                <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{describeAction(a.action, parseJson<Record<string, unknown>>(a.details, {}))}{a.user?.name && <span className="text-xs text-[var(--ink-soft)]"> · {a.user.name}</span>}</span><span className="text-xs text-[var(--ink-soft)]">{fmtDate(a.createdAt)}</span></li>
               ))}
             </ul>
           </Card>
         </div>
-        <Card title="Batch profit summary">
+        <Card title="What this invoice is worth">
           <dl className="space-y-2 text-sm">
             <Row k="Products / variants / units" v={`${s.products} / ${s.variants} / ${s.units}`} />
-            <Row k="Total goods value (retail inc GST)" v={money(s.totalRetailIncGst)} />
+            <Row k="Retail value, inc GST" v={money(s.totalRetailIncGst)} />
             <Row k="GST collected" v={money(s.totalGst)} />
-            <Row k="Ex-GST revenue" v={money(s.totalExGstRevenue)} />
-            <Row k="Total landed cost" v={money(s.totalLandedCost)} />
-            <Row k="Net profit = Σ ex-GST revenue − Σ landed cost" v={money(s.totalNetProfit)} strong />
+            <Row k="Retail value, ex GST" v={money(s.totalExGstRevenue)} />
+            <Row k="What it cost, landed" v={money(s.totalLandedCost)} />
+            <Row k="Profit if it all sells at retail" v={money(s.totalNetProfit)} strong />
             <Row k="Average margin" v={pct(s.averageMarginPct)} />
-            <Row k="Rows below minimum margin" v={String(s.lowMarginVariants)} />
-            <Row k="Exported as" v="Drafts" />
+            <Row k="Items under your minimum margin" v={String(s.lowMarginVariants)} />
+            <Row k="Arrives in the store as" v="Drafts" />
           </dl>
         </Card>
       </div>

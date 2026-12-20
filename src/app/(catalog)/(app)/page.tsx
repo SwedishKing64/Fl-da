@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma, parseJson } from "@/lib/catalog/db";
-import { Badge, Card, Details, Empty, PageHeader, Stat, fmtDate, statusTone } from "@/app/(catalog)/ui";
+import { Badge, Card, Details, Empty, PageHeader, Stat, fmtDate, statusLabel, statusTone } from "@/app/(catalog)/ui";
 import type { ReviewSummary } from "@/lib/catalog/review-types";
 import { apiKeySource } from "@/lib/catalog/anthropic";
 import { getHouseConventions, getLearnedVocabulary, getShopProfile } from "@/lib/catalog/shop-profile";
@@ -16,12 +16,12 @@ import { NavIcon } from "./NavLinks";
 /** The one thing to do next on a batch, from where it has got to. */
 function nextStep(status: string, files: number, products: number): { text: string; href: string; done?: boolean } {
   switch (status) {
-    case "EXPORTED":
-    case "PUSHED": return { text: "Done — import the file into Shopify", href: "export", done: true };
-    case "ROLLED_BACK": return { text: "Rolled back — start again if needed", href: "" };
+    case "EXPORTED": return { text: "Done — import the file into Shopify", href: "export", done: true };
+    case "PUSHED": return { text: "Done — the products are in your store as drafts", href: "export", done: true };
+    case "ROLLED_BACK": return { text: "Sending undone — start again if needed", href: "" };
     case "FAILED": return { text: "Something went wrong — open it", href: "" };
-    case "REVIEW": return { text: products > 0 ? "Check the products, then export" : "Build the products", href: products > 0 ? "review" : "" };
-    default: return files === 0 ? { text: "Upload the invoice", href: "" } : products === 0 ? { text: "Build the products", href: "" } : { text: "Check the products", href: "review" };
+    case "REVIEW": return { text: products > 0 ? "Check the products, then send" : "Build the products", href: products > 0 ? "review" : "" };
+    default: return files === 0 ? { text: "Drop the invoice in", href: "" } : products === 0 ? { text: "Build the products", href: "" } : { text: "Check the products", href: "review" };
   }
 }
 
@@ -90,7 +90,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title={onTheGo.length > 0 ? "Carry on where you left off" : "Recent imports"} className="lg:col-span-3" actions={<Link href="/batches" className="text-[13px] font-medium text-[var(--meta)]">All imports</Link>}>
+        <Card title={onTheGo.length > 0 ? "Carry on where you left off" : "Recent invoices"} className="lg:col-span-3" actions={<Link href="/batches" className="text-[13px] font-medium text-[var(--meta)]">All invoices</Link>}>
           {recent.length === 0 ? (
             <Empty>Nothing yet. Press <strong>Add new products</strong> above and upload an invoice to begin.</Empty>
           ) : (
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge tone={statusTone(b.status)}>{b.status.replace("_", " ")}</Badge>
+                      <Badge tone={statusTone(b.status)}>{statusLabel(b.status)}</Badge>
                       <Link href={href} className={`next-step ${step.done ? "done" : ""}`}>{step.text}{!step.done && <span aria-hidden>→</span>}</Link>
                     </div>
                   </li>
@@ -117,12 +117,12 @@ export default async function DashboardPage() {
           )}
         </Card>
 
-        <Details summary="The numbers so far" hint="imports, products and units exported" className="lg:col-span-3">
+        <Details summary="The numbers so far" hint="invoices, products and units" className="lg:col-span-3">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Imports" value={batches.toLocaleString("en-AU")} sub={recent.length > 0 ? `last touched ${fmtDate(recent[0].updatedAt)}` : "none yet"} />
-            <Stat label="Products exported" value={products.toLocaleString("en-AU")} sub={`across ${exported.length} exported import${exported.length === 1 ? "" : "s"}`} />
-            <Stat label="Variants exported" value={variants.toLocaleString("en-AU")} sub={products > 0 ? `${(variants / products).toFixed(1)} per product` : "—"} />
-            <Stat label="Units" value={units.toLocaleString("en-AU")} sub="ordered across those imports" tone="gold" />
+            <Stat label="Invoices" value={batches.toLocaleString("en-AU")} sub={recent.length > 0 ? `last touched ${fmtDate(recent[0].updatedAt)}` : "none yet"} />
+            <Stat label="Products sent" value={products.toLocaleString("en-AU")} sub={`from ${exported.length} invoice${exported.length === 1 ? "" : "s"}`} />
+            <Stat label="Sizes and colours" value={variants.toLocaleString("en-AU")} sub={products > 0 ? `${(variants / products).toFixed(1)} per product` : "—"} />
+            <Stat label="Units" value={units.toLocaleString("en-AU")} sub="on those invoices" tone="gold" />
           </div>
         </Details>
 

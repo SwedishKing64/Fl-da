@@ -27,7 +27,7 @@ describe("what Snaben believes, by area", () => {
     for (const a of areas) expect(a.beliefs.length).toBeGreaterThan(0);
     const filing = areas.find((a) => a.key === "filing")!;
     expect(filing.beliefs[0].sentence).toMatch(/No product types yet/);
-    expect(filing.beliefs[0].edit).toEqual({ kind: "link", href: "#export", label: "Read an export" });
+    expect(filing.beliefs[0].edit).toEqual({ kind: "link", href: "#export", label: "Drop in your products" });
   });
 
   it("marks where each belief came from and counts the shop's against Snaben's own", () => {
@@ -39,7 +39,7 @@ describe("what Snaben believes, by area", () => {
     const filing = areas.find((a) => a.key === "filing")!;
     const by = Object.fromEntries(filing.beliefs.map((b) => [b.id, b]));
     expect(by["learned.types"].source).toBe("export");
-    expect(by["kind.calledAs.Skis"].sentence).toBe('What your export calls "Skis" is filed as "Alpine Skis".');
+    expect(by["kind.calledAs.Skis"].sentence).toBe('What your store calls "Skis" is filed as "Alpine Skis".');
     expect(by["kind.tags.Skis"].edit).toEqual({ kind: "kind", type: "Skis", field: "tags", value: "ski", label: "Tags every Alpine Skis product gets" });
     expect(by["kind.varies.Skis"].sentence).toMatch(/some are tagged mens and womens/);
     const titles = areas.find((a) => a.key === "titles")!;

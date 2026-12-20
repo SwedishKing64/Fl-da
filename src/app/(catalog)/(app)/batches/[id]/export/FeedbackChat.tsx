@@ -30,13 +30,12 @@ export function FeedbackChat({ batchId, initial, aiEnabled }: { batchId: string;
   return (
     <Card title="Something not right?">
       <p className="mb-3 text-sm text-[var(--ink-2)]">
-        Tell it what the CSV got wrong — a type, a tag, a price, a title. It is taken at face value: your correction
-        becomes a standing rule, in your words, and every import after this is built against it.
+        Say what came out wrong: a type, a tag, a price, a title. Snaben remembers it for every invoice after this.
       </p>
       {error && <Alert tone="danger">{error}</Alert>}
       <Chat
         turns={messages}
-        empty="Nothing reported on this batch yet."
+        empty="Nothing said about this one yet."
         placeholder="e.g. the Giro goggles came out as Ski Accessories — they should be Snowboard Accessories"
         notice={!aiEnabled ? <Alert tone="warning">Notes are saved. Answering them needs reading switched on, in Settings.</Alert> : null}
         onSend={async (body) => {

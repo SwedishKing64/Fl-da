@@ -15,9 +15,9 @@ import { cx } from "@/app/(catalog)/ui";
  * far the work has actually got.
  */
 const STEPS = [
-  { key: "upload", label: "Upload", path: "" },
-  { key: "review", label: "Review & price", path: "/review" },
-  { key: "export", label: "Export", path: "/export" },
+  { key: "upload", label: "The invoice", path: "" },
+  { key: "review", label: "Check the products", path: "/review" },
+  { key: "export", label: "Send to the store", path: "/export" },
 ];
 
 const BUILT = ["REVIEW", "EXPORTED", "PUSHED", "ROLLED_BACK"];

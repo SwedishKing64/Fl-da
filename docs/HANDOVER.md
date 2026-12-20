@@ -402,6 +402,36 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **Working pages, through a shop's eyes.** The owner asked for a read of Snaben as a
+  person with no code or tech knowledge, and then for seven fixes from it. Done in this order:
+  *Start* is one drop zone (`StartInvoice.tsx`, `startBatchAction`): the name comes off the
+  file, the supplier can be read off the invoice, and currency, tax and freight sit in a fold
+  "Not in your currency, or freight to add?" The old form (`NewBatchForm`) is gone. *The invoice
+  page* folds everything but the upload until the files are read; the first successful build
+  sends the person straight to the products (`UploadPanel` navigates; `BuildCheck` now sits on the
+  review page). *The last page* is one button: with a store connected, "Send N products to my
+  store as drafts" runs the check against the store first when it has not run, asks once in a
+  dialog (what already exists, what is left empty), and sends with the warnings overridden; the
+  file is a fold "Or download a file instead". Without a store: "Download the file for Shopify"
+  (one file saves in the same press) and "Then in Shopify: Products → Import → choose the file."
+  Rollback is "Undo the send". The profit box lost its sigma. *Words*: batch → invoice, export /
+  push → send, CSV → file, SKU → code, handle → web address, metafields → extra fields, flags →
+  notes, "Description (HTML)" → Description, "Option 1 name" → "The variants differ by", staff
+  note hint "shown under the description"; status badges read "to check", "file made", "sent".
+  The review toolbar keeps Look up missing details, Check against the shop and Send, and puts
+  Apply rules, Match photos, Check images, Write search text and Expand/Collapse under "More".
+  *History* and the invoice's "What happened" list are sentences from `plain-actions.ts`
+  (`describeAction`: "5 products built", "Looked for 5 products' pages, found 0"); the JSON is
+  gone from the screen. *Prices and stock, Tidy, Teach Snaben*: paragraphs cut to a line, "export"
+  → "product file", "push" → "send", "Bulk uploads" and "Import batches" (old names) gone,
+  "billed to your own key" and the belief counts gone from the subtitle; Teach's section titles
+  are "Search text" and "Before sending". *Menu*: Home, New products, Prices and stock, Tidy a
+  document, Help; then a "More" label over Price calculator, History, Teach Snaben, Settings
+  (an optgroup in the phone-width select). The setup step bar has short labels (Account, Store,
+  Shop, Reading, Invoice, Ready) and sits above the header band so its first row is never
+  clipped. Rule kept from the plain-words entry: a sentence a shop reads names nothing it would
+  have to look up; the one developer word a shop may still meet is "CSV" inside Shopify's own
+  menus, quoted as Shopify shows it.
 - 2026-12-20 **Plain words.** The owner, looking at screenshots of the setup and batch pages:
   "regular people have no idea what a token is; keep text and confusing words to a minimum;
   think of only what people need to see." So the words a shop reads were cut to one short line

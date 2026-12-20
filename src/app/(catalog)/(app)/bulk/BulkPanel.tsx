@@ -170,7 +170,7 @@ const sizesMissing = (r: Reconciliation) => r.matched.filter((m) => m.sizeMissin
  */
 function whyNothing(invoice: Invoice, against: Against): string {
   const keys = against[0]?.reconciliation.keys;
-  if (!keys) return "Load an export from Shopify above and the invoice will be matched against it.";
+  if (!keys) return "Drop in your Shopify product file above and the invoice is matched against it.";
   if (keys.invoiceBarcodes === 0 && keys.invoiceSkus === 0) {
     return `No line on ${invoice.filename} carries a barcode or an item code, so there is nothing to match on. An order form that lists only model names cannot be placed automatically.`;
   }
@@ -404,7 +404,7 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
         added.push({ name: file.name, csv, history: [], ...f });
       }
       if (added.length === 0 && misplaced.length === 0) {
-        setError(`No products found in ${rejected.join(", ") || "that file"}. These should be Shopify product exports — Products → Export in Shopify admin.`);
+        setError(`No products found in ${rejected.join(", ") || "that file"}. Snaben needs your Shopify product file: in Shopify, Products → Export.`);
         return;
       }
       if (rejected.length) setError(`Skipped ${rejected.join(", ")} — no products in ${rejected.length === 1 ? "it" : "them"}.`);
@@ -1397,11 +1397,11 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
           : undefined}
       >
         <p className="mb-3 text-sm text-[var(--ink-soft)]">
-          In Shopify: <strong>Products → Export</strong>. Add as many exports as you like — the sheet is matched against whatever is loaded, and only the changes that can touch these products are put in front of you.
+          In Shopify: <strong>Products → Export</strong>, then drop the file here. Several files are fine.
         </p>
         <div className="dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const dt = e.dataTransfer; void filesFromDrop(dt).then((files) => { if (files.length) void takeCsvs(files); }); }}>
-          <div className="text-sm font-medium text-[var(--ink)]">{busy === "files" ? "Reading…" : "Drop exports or a folder of them here, or choose files"}</div>
-          <div className="mt-1 text-xs text-[var(--ink-soft)]">Shopify export CSVs. An invoice dropped here — a spreadsheet, a PDF or a photo — is sent to the invoice reader below rather than refused.</div>
+          <div className="text-sm font-medium text-[var(--ink)]">{busy === "files" ? "Reading…" : "Drop your Shopify product file here"}</div>
+          <div className="mt-1 text-xs text-[var(--ink-soft)]">An invoice dropped here goes to the invoice box below.</div>
           <div className="mt-3">
             <Button icon="📂" size="sm" onClick={() => csvRef.current?.click()} disabled={busy !== null}>Choose files</Button>
             <Button size="sm" variant="ghost" className="ml-2" onClick={() => folderRef.current?.click()} disabled={busy !== null}>Choose a folder</Button>
@@ -1449,12 +1449,12 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
       </Card>
 
       {error && <Alert tone="danger">{error}</Alert>}
-      {saved && <Alert tone="success">Saved {saved}. Import each in Shopify admin → Products → Import, and tick <strong>Overwrite existing products</strong> so the changes apply.</Alert>}
+      {saved && <Alert tone="success">Saved {saved}. In Shopify: Products → Import → choose the file, and tick <strong>Overwrite existing products</strong>.</Alert>}
 
       {sheets.length === 0 && (
         <Card title="The buyer's sheet">
           <p className="text-sm text-[var(--ink-soft)]">
-            The sale sheet is read <em>against</em> the products in your exports — that is what tells a row about ski bindings from a row about goggles. Load the export above; a sheet given first is kept and read as soon as it is.
+            A supplier&rsquo;s sale sheet, matched against the products in your file. Drop the product file in first.
           </p>
           {sheetNote && <p className="mt-2 text-xs text-[var(--ink-soft)]">{sheetNote.source}</p>}
           <Button className="mt-3" icon="📋" size="sm" disabled={busy !== null} onClick={() => sheetRef.current?.click()}>Add the sale sheet</Button>
@@ -1632,7 +1632,7 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
 
           {setAside.length > 0 && (
             <div className="mt-4 rounded-xl border border-dashed border-[var(--line)] px-3 py-2.5 text-xs text-[var(--ink-soft)]">
-              <strong>Not for these files ({setAside.length})</strong> — nothing loaded could match {setAside.length === 1 ? "it" : "them"}. Load the export {setAside.length === 1 ? "it is" : "they are"} about and read the sheet again to bring {setAside.length === 1 ? "it" : "them"} back.
+              <strong>Not for these files ({setAside.length})</strong> — nothing loaded could match {setAside.length === 1 ? "it" : "them"}. Drop in the product file {setAside.length === 1 ? "it is" : "they are"} about and read the sheet again to bring {setAside.length === 1 ? "it" : "them"} back.
               <ul className="mt-1 list-disc pl-5">
                 {setAside.map((r) => <li key={r.id}>{r.instruction}{r.why ? <span className="italic"> — {r.why}</span> : null}</li>)}
               </ul>
@@ -1654,7 +1654,7 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
         >
           <div className="text-sm">
             <span className="font-medium">A delivery arriving, or prices that have changed?</span>
-            <span className="ml-2 text-xs text-[var(--ink-soft)]">Add the <strong>order form</strong> and the <strong>invoices</strong> for what arrived. The invoices decide what arrived and what it cost; the order form fills in what they leave out &mdash; the barcodes, sizes, colours and recommended retail. Every line is then matched to your exports by barcode, then item code, then name, and a line that fits two products is never guessed at. Either one works on its own too. A spreadsheet or CSV is read by its columns; a PDF or a photo goes to the API to be read.</span>
+            <span className="ml-2 text-xs text-[var(--ink-soft)]">Drop in the <strong>invoices</strong> for what arrived, and the <strong>order form</strong> if you have it. Snaben matches every line to your products by barcode, code, then name.</span>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <div className="rounded-xl border border-[var(--line-soft)] px-3 py-2.5 text-sm">
@@ -1718,8 +1718,8 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
                       {r.unmatched.length > 0 && (
                         <div className="mt-1 text-xs text-[var(--ink-soft)]">
                           <strong>{r.unmatched.length} {r.unmatched.length === 1 ? "line is" : "lines are"} not in this file</strong> — {buildNew
-                            ? <>so {r.unmatched.length === 1 ? "it is built" : "they are built"} as {r.unmatched.length === 1 ? "a draft product" : "draft products"} on the end of whichever export this delivery has the most to do with.</>
-                            : <>and nothing will be built, because that box is unticked. Tick it, or build {r.unmatched.length === 1 ? "it" : "them"} in <strong>Import batches</strong>.</>}
+                            ? <>so {r.unmatched.length === 1 ? "it is built" : "they are built"} as {r.unmatched.length === 1 ? "a draft product" : "draft products"} on the end of the product file this delivery has the most to do with.</>
+                            : <>and nothing will be built, because that box is unticked. Tick it, or build {r.unmatched.length === 1 ? "it" : "them"} under <strong>New products</strong>.</>}
                           <ul className="mt-1 list-disc pl-5">
                             {r.unmatched.slice(0, 4).map((u, i) => <li key={i}>{u.title || u.sku}{u.size ? ` — ${u.size}` : ""}</li>)}
                             {r.unmatched.length > 4 && <li>…and {r.unmatched.length - 4} more</li>}

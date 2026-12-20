@@ -173,37 +173,46 @@ const batchSchema = z.object({
   notes: z.string().optional(),
 });
 
-export async function createBatchAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const user = await requireUser();
-  let id: string;
-  try {
-    const raw = Object.fromEntries(formData.entries());
-    const data = batchSchema.parse(raw);
-    let supplierId = data.supplierId || null;
-    if (!supplierId && data.newSupplierName?.trim()) {
-      const supplier = await prisma.supplier.upsert({
-        where: { name: data.newSupplierName.trim() },
-        create: { name: data.newSupplierName.trim(), defaultCurrency: data.currency, defaultGstTreatment: data.gstTreatment },
-        update: {},
-      });
-      supplierId = supplier.id;
-    }
-    const settings = await getSettings();
-    const fx = data.currency === homeCurrency() ? 1 : data.fxRateToHome !== 1 ? data.fxRateToHome : settings.fxRates[data.currency] ?? 1;
-    const batch = await prisma.importBatch.create({
-      // The marker tag names whoever built the listings, so it starts as the person creating the
-      // batch and can be changed in batch settings when someone builds on another's behalf.
-      data: { name: data.name, supplierId, createdById: user.id, builtBy: initialsFrom(user.name || user.email), currency: data.currency, gstTreatment: data.gstTreatment, fxRateToHome: fx, freightTotalHome: data.freightTotalHome, freightMode: data.freightMode, splitExportBy: data.splitExportBy, notes: data.notes || null },
+/** What a batch starts from: the form's fields, or the few the drop zone knows. Everything else defaults. */
+async function makeBatch(raw: Record<string, unknown>, user: { id: string; name: string | null; email: string }): Promise<string> {
+  const data = batchSchema.parse(raw);
+  let supplierId = data.supplierId || null;
+  if (!supplierId && data.newSupplierName?.trim()) {
+    const supplier = await prisma.supplier.upsert({
+      where: { name: data.newSupplierName.trim() },
+      create: { name: data.newSupplierName.trim(), defaultCurrency: data.currency, defaultGstTreatment: data.gstTreatment },
+      update: {},
     });
-    await logAudit("batch.created", { batchId: batch.id, userId: user.id, details: { name: batch.name } });
-    id = batch.id;
+    supplierId = supplier.id;
+  }
+  const settings = await getSettings();
+  const fx = data.currency === homeCurrency() ? 1 : data.fxRateToHome !== 1 ? data.fxRateToHome : settings.fxRates[data.currency] ?? 1;
+  const batch = await prisma.importBatch.create({
+    // The marker tag names whoever built the listings, so it starts as the person creating the
+    // batch and can be changed in batch settings when someone builds on another's behalf.
+    data: { name: data.name, supplierId, createdById: user.id, builtBy: initialsFrom(user.name || user.email), currency: data.currency, gstTreatment: data.gstTreatment, fxRateToHome: fx, freightTotalHome: data.freightTotalHome, freightMode: data.freightMode, splitExportBy: data.splitExportBy, notes: data.notes || null },
+  });
+  await logAudit("batch.created", { batchId: batch.id, userId: user.id, details: { name: batch.name } });
+  return batch.id;
+}
+
+/**
+ * A batch started from the drop zone (asked 2026-12-20): the files are what the person has, so
+ * the batch is named after the first of them and everything else takes its default, unless the
+ * fold under the drop zone said otherwise. The files themselves go up to the upload route next,
+ * from the page, with the progress bar that route is used to.
+ */
+export async function startBatchAction(input: Record<string, unknown>): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  try {
+    const name = String(input.name ?? "").trim() || `Invoice ${new Date().toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`;
+    const id = await makeBatch({ ...input, name }, user);
+    return { ok: true, data: { id } };
   } catch (err) {
     return fail(err);
   }
-  redirect(`/batches/${id}`);
 }
 
-/** The tutorial's first invoice: an ordinary batch, in the shop's own currency, ready for a file. */
 export async function startFirstInvoiceAction(): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   try {

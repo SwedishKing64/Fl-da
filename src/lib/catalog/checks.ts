@@ -64,6 +64,6 @@ export function describeChecks(settings: CheckSettings = {}): Array<{ code: stri
   return CHECKS.map((c) => {
     const mode = settings[c.code] ?? c.byDefault;
     const what = c.what[0].toUpperCase() + c.what.slice(1);
-    return { code: c.code, mode, own: settings[c.code] !== undefined, sentence: mode === "block" ? `${what} stops a push until it is fixed.` : `${what} is a warning: shown, and pushed over with the override.` };
+    return { code: c.code, mode, own: settings[c.code] !== undefined, sentence: mode === "block" ? `${what} stops the send until it is fixed.` : `${what} is a warning: shown, and can be sent anyway.` };
   });
 }

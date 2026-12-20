@@ -22,7 +22,7 @@ export default async function BulkPage() {
     <>
       <PageHeader
         title="Prices and stock"
-        subtitle="Change products already in the shop: prices through the season, moves into clearance, a delivery added to stock. Export them from Shopify, say what to change in plain words, check every cell that moves, and import the file back."
+        subtitle="Change prices or stock on products already in your store. Drop in your Shopify product file, say what to change, check it, and import the file back."
       />
       <BulkPanel aiEnabled={planningAvailable()} builtBy={builtBy} bindings={bindings} />
       <div className="mt-4"><RunHistory kind="PRICES" /></div>

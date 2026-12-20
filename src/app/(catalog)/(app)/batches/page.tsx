@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma, parseJson } from "@/lib/catalog/db";
-import { Badge, Card, Empty, LinkButton, PageHeader, fmtDate, statusTone } from "@/app/(catalog)/ui";
+import { Badge, Card, Empty, LinkButton, PageHeader, fmtDate, statusLabel, statusTone } from "@/app/(catalog)/ui";
 import type { ReviewSummary } from "@/lib/catalog/review-types";
 import { supplierRecords } from "@/lib/catalog/supplier-score";
 import { recordWord } from "@/lib/catalog/supplier-record";
@@ -13,7 +13,7 @@ export default async function BatchesPage() {
   const withRecord = suppliers.filter((s) => s.share !== null);
   return (
     <>
-      <PageHeader title="New products" subtitle="Each import is one supplier invoice or order that becomes one Shopify file of new products." actions={<LinkButton href="/batches/new" variant="primary" icon="🧾">Start with an invoice</LinkButton>} />
+      <PageHeader title="New products" subtitle="Each invoice becomes a set of new products for your store." actions={<LinkButton href="/batches/new" variant="primary" icon="🧾">Start with an invoice</LinkButton>} />
       {withRecord.length > 0 && (
         <Card title="How each supplier's paperwork reads" className="mb-6">
           <p className="mb-3 text-[13px] text-[var(--ink-soft)]">The share of products somebody had to change on the review grid after reading, over each supplier&rsquo;s finished imports. The ones to watch are at the top.</p>
@@ -42,7 +42,7 @@ export default async function BatchesPage() {
                   <tr key={b.id} className="border-t border-[var(--line-soft)]">
                     <td className="py-2"><Link href={`/batches/${b.id}`} className="font-medium text-[var(--violet)]">{b.name}</Link></td>
                     <td>{b.supplier?.name ?? "–"}</td>
-                    <td><Badge tone={statusTone(b.status)}>{b.status.replace("_", " ")}</Badge></td>
+                    <td><Badge tone={statusTone(b.status)}>{statusLabel(b.status)}</Badge></td>
                     <td className="text-right">{b._count.files}</td>
                     <td className="text-right">{b._count.products}</td>
                     <td className="text-right">{s?.units ?? "–"}</td>

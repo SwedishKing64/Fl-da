@@ -187,7 +187,7 @@ function Editor({ edit: e, lists, pending, onSave, onCancel }: { edit: Exclude<E
     case "template": return <TemplateEditor template={e.template} lists={lists} pending={pending} onCancel={onCancel} onKeep={(t) => onSave(() => saveTemplateAction({ id: e.template.id || undefined, scope: e.template.scope, matchValue: e.template.matchValue, ...t }))} />;
     case "pricing": return <PricingEditor rule={e.rule} taxName={lists.taxName} pending={pending} onCancel={onCancel} onKeep={(r) => onSave(() => savePricingRuleJsonAction({ id: e.rule.id, ...r }))} />;
     case "agent-may": return <AgentMayEditor current={e.current} pending={pending} onCancel={onCancel} onKeep={(may) => onSave(() => saveSettingsAction({ agentMay: may }))} />;
-    case "check": return <ChoiceEditor label="Before a push, this check" options={[{ key: "block", title: "Stops the push", text: "Must be fixed first" }, { key: "warn", title: "Only warns", text: "Shown; pushed over with the override" }]} current={e.current} pending={pending} onCancel={onCancel} onKeep={(key) => onSave(() => saveCheckAction(e.code, key as "block" | "warn"))} />;
+    case "check": return <ChoiceEditor label="Before sending to the store, this check" options={[{ key: "block", title: "Stops the send", text: "Must be fixed first" }, { key: "warn", title: "Only warns", text: "Shown, and can be sent anyway" }]} current={e.current} pending={pending} onCancel={onCancel} onKeep={(key) => onSave(() => saveCheckAction(e.code, key as "block" | "warn"))} />;
     case "supplier": return <SupplierEditor supplier={e.supplier} taxName={lists.taxName} pending={pending} onCancel={onCancel} onKeep={(s) => onSave(() => saveSupplierDefaultsAction({ id: e.supplier.id, ...s }))} />;
   }
 }
@@ -341,7 +341,7 @@ function KindEditor({ edit: e, pending, onCancel, onKeep }: { edit: Extract<Edit
   );
 }
 
-const FIELDS: Array<[string, string]> = [["brand", "the brand"], ["productType", "the product type"], ["title", "the title"], ["category", "the category"], ["sku", "the SKU"], ["any", "anything about the product"]];
+const FIELDS: Array<[string, string]> = [["brand", "the brand"], ["productType", "the product type"], ["title", "the title"], ["category", "the category"], ["sku", "the code"], ["any", "anything about the product"]];
 
 function TagRuleEditor({ rule, pending, onCancel, onKeep }: { rule: { matchField: string; pattern: string; addTags: string; setProductType: string }; pending: boolean; onCancel: () => void; onKeep: (r: { matchField: string; pattern: string; addTags: string; setProductType: string }) => void }) {
   const [r, setR] = useState({ matchField: rule.matchField, pattern: rule.pattern, addTags: rule.addTags, setProductType: rule.setProductType });
@@ -378,13 +378,13 @@ function AgentMayEditor({ current, pending, onCancel, onKeep }: { current: Agent
   const [may, setMay] = useState<AgentMay>(current);
   return (
     <div>
-      <Label>After a build, the batch check may on its own</Label>
+      <Label>After the products are built, Snaben may on its own</Label>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px]">
         {AGENT_FIELDS.map((f) => (
           <label key={f} className="inline-flex items-center gap-1.5"><input type="checkbox" checked={may[f]} onChange={(e) => setMay({ ...may, [f]: e.target.checked })} /> {f === "drop" ? AGENT_FIELD_LABELS[f] : `change ${AGENT_FIELD_LABELS[f]}`}</label>
         ))}
       </div>
-      <p className="mt-1 text-[12.5px] text-[var(--ink-soft)]">Anything unticked is asked about in the batch chat instead, never changed.</p>
+      <p className="mt-1 text-[12.5px] text-[var(--ink-soft)]">Anything unticked is asked about instead, never changed.</p>
       <Actions pending={pending} onCancel={onCancel} onKeep={() => onKeep(may)} />
     </div>
   );

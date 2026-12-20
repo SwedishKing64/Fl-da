@@ -18,7 +18,7 @@ export function MarginFloor({ minMarginPct }: { minMarginPct: number }) {
       const lo = Number(min);
       if (!(lo >= 0 && lo < 100)) return setNote({ tone: "danger", text: "The floor is a percentage between 0 and 99." });
       const r = await saveSettingsAction({ minMarginPct: lo });
-      setNote(r.ok ? { tone: "success", text: "Saved. Every batch is checked against the new floor from now on." } : { tone: "danger", text: r.error });
+      setNote(r.ok ? { tone: "success", text: "Saved. Every invoice is checked against the new floor from now on." } : { tone: "danger", text: r.error });
     });
   return (
     <div className="space-y-3 text-sm">

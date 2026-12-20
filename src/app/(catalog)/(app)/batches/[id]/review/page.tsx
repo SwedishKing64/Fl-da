@@ -3,7 +3,7 @@ import { productTypes, typesAreKnown } from "@/lib/catalog/taxonomy";
 import { prisma } from "@/lib/catalog/db";
 import { loadReview } from "@/lib/catalog/pipeline";
 import { isPlaceholderBody } from "@/lib/catalog/extract/lookup";
-import { Alert, Badge, LinkButton, PageHeader, statusTone } from "@/app/(catalog)/ui";
+import { Alert, Badge, LinkButton, PageHeader, statusLabel, statusTone } from "@/app/(catalog)/ui";
 import { FirstInvoiceNote } from "../FirstInvoiceNote";
 import { Steps } from "../Steps";
 import { NextStep } from "../NextStep";
@@ -21,6 +21,8 @@ import { lookupEnabled } from "@/lib/catalog/enrich";
 import { guarded } from "@/app/(catalog)/page-failed";
 import { SupplierNote } from "./SupplierNote";
 import { AskBatch } from "./AskBatch";
+import { BuildCheck } from "../BuildCheck";
+import { reviewedSinceBuilt } from "@/lib/catalog/batch-agent";
 import { aiAvailable } from "@/lib/catalog/anthropic";
 import { getCurrentUser } from "@/lib/catalog/auth";
 import { firstName } from "@/lib/catalog/staff-note";
@@ -64,6 +66,8 @@ async function renderReviewPage(props: PageProps<"/batches/[id]/review">) {
   // On the shop's first two batches a person is named, not a feedback box: the moment a new
   // customer is stuck is the moment the engineer who set them up should be one click away.
   const finished = await prisma.importBatch.count({ where: { status: { in: ["EXPORTED", "PUSHED"] } } });
+  // The build check runs here now: the build brings the person straight to this page (2026-12-20).
+  const reviewed = await reviewedSinceBuilt(id);
   // A document whose lines did not add up to its own printed totals, even after a second read.
   const offFiles = (await prisma.sourceFile.findMany({ where: { batchId: id, extractionError: { contains: "Does not add up:" } }, select: { id: true, filename: true, extractionError: true } }))
     .map((f) => ({ id: f.id, filename: f.filename, said: offTotals(f.extractionError) ?? "" }))
@@ -80,22 +84,23 @@ async function renderReviewPage(props: PageProps<"/batches/[id]/review">) {
   return (
     <>
       <PageHeader
-        title={<>{batch.name} <Badge tone={statusTone(batch.status)} className="align-middle">{batch.status.replace("_", " ")}</Badge></>}
+        title={<>{batch.name} <Badge tone={statusTone(batch.status)} className="align-middle">{statusLabel(batch.status)}</Badge></>}
         subtitle={`Check every product and price. ${review.batch.currency !== homeCurrency() ? `Costs in ${review.batch.currency} × ${review.batch.fxRateToHome} → ${homeCurrency()}.` : ""} Costs are ${review.batch.gstTreatment === "INCLUSIVE" ? "GST-inclusive" : review.batch.gstTreatment === "NONE" ? "GST-free" : "ex-GST"}; retail prices include ${Math.round(review.settings.gstRate * 100)}% GST.`}
-        actions={<LinkButton href={`/batches/${id}`}>Batch settings</LinkButton>}
+        actions={<LinkButton href={`/batches/${id}`}>The invoice</LinkButton>}
       />
       <Steps batchId={id} current="review" status={batch.status} />
       <FirstInvoiceNote stage="review" batchName={batch.name} />
-      <NextStep href={`/batches/${id}/export`} label="Next: Export" disabledWhy={review.products.length === 0 ? "Nothing to export yet; upload a supplier file first." : undefined} />
+      {review.products.length > 0 && <BuildCheck batchId={id} needed={!reviewed} aiEnabled={aiAvailable()} locked={["EXPORTED", "PUSHED"].includes(batch.status)} />}
+      <NextStep href={`/batches/${id}/export`} label="Next: Send to the store" disabledWhy={review.products.length === 0 ? "No products yet." : undefined} />
       {review.products.length === 0 ? (
-        <Alert tone="warning">No products yet — upload a supplier file first.</Alert>
+        <Alert tone="warning">No products yet. Drop the invoice in first.</Alert>
       ) : (
         <>
           {finished < 2 && (
             <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[12px] border border-[var(--line)] bg-white px-4 py-2.5 text-[13.5px]">
-              <span className="font-semibold">Your first batches.</span>
+              <span className="font-semibold">Your first invoices.</span>
               <span className="text-[var(--ink-2)]">Anything look wrong? Write to us and it is looked at the same day.</span>
-              <a href={askHref} className="ml-auto font-semibold text-[var(--meta)] underline">Write about this batch →</a>
+              <a href={askHref} className="ml-auto font-semibold text-[var(--meta)] underline">Write about this invoice →</a>
             </div>
           )}
           {offFiles.length > 0 && (

@@ -402,6 +402,27 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **The store connects through Snaben, with no custom app.** A desktop copy, or a
+  shop's own hosted copy, has no Shopify app credentials, so until now its owner had to make a
+  custom app in their Shopify admin and paste an Admin API token with seven scopes: the worst
+  moment of setup. Now such a copy, once licensed, offers the same one-click install link. Its
+  `/api/shopify/install` asks the vendor (`POST /api/licence/connect`, with the licence key, the
+  store, a one-off state and the copy's own callback address) for an install ticket: the vendor
+  signs it with its app secret (`shopify-relay.ts`, ten minutes, naming the client id and never
+  the key), and the copy sends the owner to `/api/shopify/relay` on the vendor, which keeps the
+  ticket in a cookie and sends them on to their store's approval page. Shopify returns to the
+  vendor's callback, which trades the code for the token and sends the owner back to the copy's
+  callback with the token sealed to the copy's licence key (AES-256-GCM; `?relayed=`). The copy
+  checks its own state cookie, opens the seal with its key, keeps the token as an install-link
+  connection and reads the store. Refreshes go the same way (`POST /api/licence/shopify-refresh`),
+  because only the vendor holds the secret. The callback address a token may go back to is the
+  copy's own `/api/shopify/callback` on 127.0.0.1 or localhost (the desktop app) or on https.
+  The whole chain runs inside the desktop window: a server-side redirect is not a navigation the
+  window hands to the system browser, so the cookies set on 127.0.0.1 are there on the way back.
+  A copy that checks a licence but has none yet is told to sign in first; pasting a token stays as
+  the fallback. Needs `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` and `FLODA_APP_URL` on the
+  vendor, with `https://fl-da.vercel.app/api/shopify/callback` as the app's allowed redirect;
+  without them the vendor answers that the install link is not set up yet.
 - 2026-12-20 **Setup in four steps.** A commercial read of Snaben found the friction all at the
   front door: ten setup steps, two of them asking for an account, and three asking decisions a
   new shop cannot make yet. The walk-through is now the account, the store, what you sell and

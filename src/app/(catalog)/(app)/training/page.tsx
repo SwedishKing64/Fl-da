@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { installLinkAvailable } from "@/lib/catalog/licence-store";
 import { prisma, parseJson } from "@/lib/catalog/db";
 import { requireUser } from "@/lib/catalog/auth";
 import { Card, Details, PageHeader, fmtDate } from "@/app/(catalog)/ui";
@@ -13,7 +14,6 @@ import { SuppliersStep } from "@/app/(catalog)/(setup)/setup/SuppliersStep";
 import { WebsiteForm } from "./WebsiteForm";
 import { StoreForm } from "./StoreForm";
 import { storeState } from "@/lib/catalog/store-sync";
-import { oauthApp } from "@/lib/catalog/shopify-oauth";
 import { TagProposals } from "./TagProposals";
 import { Teach } from "./Teach";
 import { Sources, type SourceTile } from "./Sources";
@@ -112,7 +112,7 @@ export default async function TrainingPage() {
           </p>
           <LearnPanel learned={learned} kinds={house.kinds} shop={{ name: shopName(), taxRate: settings.gstRate, pricesIncludeTax: settings.pricesIncludeGst }} />
           <Details summary="Or connect the store" hint={store.configured ? "connected" : "read, not told"} className="!shadow-none">
-            <div id="store"><StoreForm state={store} canInstall={Boolean(oauthApp())} /></div>
+            <div id="store"><StoreForm state={store} canInstall={await installLinkAvailable()} /></div>
           </Details>
         </div>
       ),

@@ -10,6 +10,9 @@ import { SUPPORT_EMAIL } from "@/lib/catalog/support";
 import { findBlobToken } from "@/lib/catalog/blob-token";
 import { lookupLayout, recordLayout } from "@/lib/catalog/shared-layouts-store";
 import type { Mapping } from "@/lib/catalog/mapping";
+import { oauthApp, refreshToken, shopDomain } from "@/lib/catalog/shopify-oauth";
+import { backUrl, isState, signTicket, TICKET_TTL_MS } from "@/lib/catalog/shopify-relay";
+import type { ConnectAnswer, RefreshAnswer } from "@/lib/catalog/licence";
 
 export const runtime = "nodejs";
 
@@ -29,6 +32,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/licence/[ac
   if (action === "checkout") return checkout(req);
   if (action === "portal") return portal(req);
   if (action === "picture") return picture(req);
+  if (action === "connect") return connect(req);
+  if (action === "shopify-refresh") return shopifyRefresh(req);
   if (action === "layout-share" || action === "layout-find") return layouts(req, action);
   if (action !== "activate" && action !== "check") return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -76,6 +81,48 @@ async function trial(req: NextRequest) {
     data: { name: shop, email, plan: plan.id, status: "TRIAL", expiresAt, licenceKey: newLicenceKey(), aiCapCents: plan.readingCapCents, lastSeenAt: new Date(), lastVersion: String(body?.version ?? "").slice(0, 40), lastInstall: String(body?.install ?? "").slice(0, 80), checkIns: 1, notes: `Started a trial from the app (${String(body?.platform ?? "").slice(0, 40)}).` },
   });
   return NextResponse.json({ ok: true, key: client.licenceKey, client: client.name, plan: client.plan, status: "TRIAL", expiresAt: expiresAt.toISOString() } satisfies TrialAnswer);
+}
+
+/**
+ * A copy with no Shopify app of its own asking to connect its store: it gets an install ticket,
+ * signed with this deployment's app secret, naming its client, its store and where the token is
+ * to be sent back. The ticket is the install link; nothing in it is the licence key.
+ */
+async function connect(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as Partial<{ key: string; shop: string; state: string; back: string }> | null;
+  const key = normaliseKey(String(body?.key ?? ""));
+  const client = key ? await prisma.client.findUnique({ where: { licenceKey: key } }) : null;
+  const verdict = verdictFor(client);
+  if (!client || !verdict.ok) return NextResponse.json({ ok: false, why: client ? `This copy's licence cannot connect a store: ${verdict.ok ? "" : verdict.why}` : "That is not a Snaben licence key." } satisfies ConnectAnswer);
+  const app = oauthApp();
+  if (!app) return NextResponse.json({ ok: false, why: `Snaben's install link is not set up yet. Paste a token from a custom app for now, or write to ${SUPPORT_EMAIL}.` } satisfies ConnectAnswer);
+  const shop = shopDomain(String(body?.shop ?? ""));
+  const back = backUrl(String(body?.back ?? ""));
+  const state = String(body?.state ?? "");
+  if (!shop) return NextResponse.json({ ok: false, why: "That is not a store address." } satisfies ConnectAnswer);
+  if (!back || !isState(state)) return NextResponse.json({ ok: false, why: "The copy did not say where to send the token back to." } satisfies ConnectAnswer);
+  const ticket = signTicket({ client: client.id, shop, state, back, exp: Date.now() + TICKET_TTL_MS }, app.clientSecret);
+  return NextResponse.json({ ok: true, url: `${app.appUrl}/api/shopify/relay?t=${encodeURIComponent(ticket)}` } satisfies ConnectAnswer);
+}
+
+/** A copy whose store this deployment connected, asking for the store's next token. */
+async function shopifyRefresh(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as Partial<{ key: string; shop: string; refreshToken: string }> | null;
+  const key = normaliseKey(String(body?.key ?? ""));
+  const client = key ? await prisma.client.findUnique({ where: { licenceKey: key } }) : null;
+  const verdict = verdictFor(client);
+  if (!client || !verdict.ok) return NextResponse.json({ ok: false, why: client ? `This copy's licence cannot renew its store connection: ${verdict.ok ? "" : verdict.why}` : "That is not a Snaben licence key." } satisfies RefreshAnswer);
+  const app = oauthApp();
+  const shop = shopDomain(String(body?.shop ?? ""));
+  const refresh = String(body?.refreshToken ?? "");
+  if (!app) return NextResponse.json({ ok: false, why: "Snaben's install link is not set up on this deployment." } satisfies RefreshAnswer);
+  if (!shop || !refresh) return NextResponse.json({ ok: false, why: "The store and its refresh token are needed." } satisfies RefreshAnswer);
+  try {
+    const token = await refreshToken(app, shop, refresh);
+    return NextResponse.json({ ok: true, token } satisfies RefreshAnswer);
+  } catch (err) {
+    return NextResponse.json({ ok: false, why: err instanceof Error ? err.message : String(err) } satisfies RefreshAnswer);
+  }
 }
 
 /** Where the copy came in from, for Stripe to send the person back to. */

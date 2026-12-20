@@ -31,7 +31,7 @@ function Later({ step, next, text }: { step: "store" | "learn" | "menu" | "first
  * read as soon as it is connected, and what was found is shown here for a thumbs-up. A shop with
  * no Shopify store yet drops in its export instead, on the same screen.
  */
-export function StoreStep({ connected, canInstall, outcome, found, learned, kinds }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean; outcome?: string; found: { summary: string[]; read: boolean } | null; learned: LearnedVocabulary | null; kinds: KindRule[] }) {
+export function StoreStep({ connected, canInstall, outcome, found, learned, kinds }: { connected: { domain: string; by: "oauth" | "token" } | null; canInstall: boolean | "sign-in-first"; outcome?: string; found: { summary: string[]; read: boolean } | null; learned: LearnedVocabulary | null; kinds: KindRule[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState<string | null>(null);

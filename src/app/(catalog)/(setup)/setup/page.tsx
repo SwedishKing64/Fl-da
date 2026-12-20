@@ -3,7 +3,6 @@ import { getCurrentUser, usersExist } from "@/lib/catalog/auth";
 import { apiKeySource, keyTail } from "@/lib/catalog/anthropic";
 import { ensureConventions, getCorrections, getHouseConventions, getLearnedVocabulary, getShopProfile, getStoredApiKey, getWebsiteCategories } from "@/lib/catalog/shop-profile";
 import { storeState } from "@/lib/catalog/store-sync";
-import { oauthApp } from "@/lib/catalog/shopify-oauth";
 import { describeLearned } from "@/lib/catalog/learn";
 import { FirstStep, MenuStep, StoreStep } from "./TutorialSteps";
 import { fieldsInForce, productTypes } from "@/lib/catalog/taxonomy";
@@ -19,7 +18,7 @@ import { SuppliersStep } from "./SuppliersStep";
 import { SignInStep } from "./SignInStep";
 import { licenceServer } from "@/lib/catalog/licence";
 import { openMode } from "@/lib/catalog/open";
-import { currentLicence, getServerOverride, servers } from "@/lib/catalog/licence-store";
+import { currentLicence, getServerOverride, installLinkAvailable, servers } from "@/lib/catalog/licence-store";
 import { prisma } from "@/lib/catalog/db";
 import { getSettings } from "@/lib/catalog/settings";
 import { Stepper, type SetupStep } from "./Stepper";
@@ -64,6 +63,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     : needsKey && !profile.skipped.ai ? "ai"
     : !firstDone ? "first"
     : "done");
+  const canInstall = await installLinkAvailable();
   const connected = store.configured ? { domain: store.domain, by: settings.shopify.connectedBy ?? "token" } : null;
   // What the store showed, as kinds to check: the ones already told, else one per Type it found.
   const kinds = house.kinds.length ? house.kinds : (learned?.types ?? []).slice(0, 40).map((t) => ({ type: t.type, calledAs: t.type, tags: [], titleFormat: "", count: t.count }));
@@ -72,9 +72,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     <>
       <Stepper current={step} needsKey={needsKey} />
       {step === "plan" && <SignInStep email={user.email} next="/setup?step=store" site={licenceServer()} servers={await servers()} override={await getServerOverride()} />}
-      {step === "store" && <StoreStep connected={connected} canInstall={Boolean(oauthApp())} outcome={outcome} found={store.configured ? { summary: learned ? describeLearned(learned) : [], read: Boolean(learned && store.syncedAt) } : null} learned={learned} kinds={kinds} />}
+      {step === "store" && <StoreStep connected={connected} canInstall={canInstall} outcome={outcome} found={store.configured ? { summary: learned ? describeLearned(learned) : [], read: Boolean(learned && store.syncedAt) } : null} learned={learned} kinds={kinds} />}
       {step === "shop" && <ShopStep profile={profile} />}
-      {step === "learn" && (store.configured ? <StoreStep connected={connected} canInstall={Boolean(oauthApp())} outcome={outcome} found={{ summary: learned ? describeLearned(learned) : [], read: Boolean(learned && store.syncedAt) }} learned={learned} kinds={kinds} /> : <LearnStep learned={learned} kinds={house.kinds} />)}
+      {step === "learn" && (store.configured ? <StoreStep connected={connected} canInstall={canInstall} outcome={outcome} found={{ summary: learned ? describeLearned(learned) : [], read: Boolean(learned && store.syncedAt) }} learned={learned} kinds={kinds} /> : <LearnStep learned={learned} kinds={house.kinds} />)}
       {step === "house" && <HouseStep house={house} tagRules={tagRules} kinds={productTypes()} priceEnding={house.savedAt || profile.pack.split("+").includes("snow-outdoor") ? settings.defaultRoundTo : "NONE"} />}
       {step === "menu" && <MenuStep saved={website} />}
       {step === "ai" && <AiStep source={apiKeySource()} tail={keyTail(storedKey)} />}

@@ -7,7 +7,8 @@ import { randomUUID } from "node:crypto";
 import { periodStart } from "./ai-usage";
 import { onRelayCall } from "./anthropic";
 import { prisma, parseJson } from "./db";
-import { CHECK_EVERY_MS, LICENCE_KEY_SETTING, askForBilling, askForTrial, askToSignIn, askUsage, askVendor, isServerUrl, licenceFromAnswer, licenceServer, licenceServers, licenceState, reachVendor, type CheckIn, type Licence, type LicenceState } from "./licence";
+import { CHECK_EVERY_MS, LICENCE_KEY_SETTING, askForBilling, askForTrial, askToConnect, askToRefreshStore, askToSignIn, askUsage, askVendor, isServerUrl, licenceFromAnswer, licenceServer, licenceServers, licenceState, reachVendor, type CheckIn, type Licence, type LicenceState } from "./licence";
+import { oauthApp, type StoreToken } from "./shopify-oauth";
 import { refreshConventions, shopProfile } from "./shop-profile";
 import type { MonthUse } from "./plans";
 
@@ -188,4 +189,31 @@ export async function billingLink(what: "checkout" | "portal", plan?: string): P
   if (!licence) return { refused: "This copy has no licence key yet. Start the trial first; paying comes after." };
   const answer = await reachVendor(await servers(), (server) => askForBilling(server, what, { key: licence.key, ...(plan ? { plan } : {}) }));
   return answer.ok ? { url: answer.url } : { refused: answer.why };
+}
+
+/**
+ * Whether this copy can offer the install link: with Snaben's Shopify app of its own, or through
+ * the vendor once it is licensed. "sign-in-first" is a copy that checks a licence but has none yet.
+ */
+export async function installLinkAvailable(): Promise<boolean | "sign-in-first"> {
+  if (oauthApp()) return true;
+  if (!licenceServer()) return false;
+  return (await getLicence()) ? true : "sign-in-first";
+}
+
+/** Ask the vendor for an install link for this store, to send the shop owner to. */
+export async function askVendorForInstall(input: { shop: string; state: string; back: string }): Promise<{ url: string } | { refused: string }> {
+  const licence = await getLicence();
+  if (!licence) return { refused: "Sign in with your Snaben account first (Settings → Licence); the install link is given to licensed copies." };
+  const answer = await reachVendor(await servers(), (server) => askToConnect(server, { key: licence.key, ...input }));
+  return answer.ok ? { url: answer.url } : { refused: answer.why };
+}
+
+/** The store's next token, fetched by the vendor that connected it: only the vendor holds the app's secret. */
+export async function refreshStoreViaVendor(shop: string, refreshToken: string): Promise<StoreToken> {
+  const licence = await getLicence();
+  if (!licence) throw new Error("this copy has no licence to ask Snaben with");
+  const answer = await reachVendor(await servers(), (server) => askToRefreshStore(server, { key: licence.key, shop, refreshToken }));
+  if (!answer.ok) throw new Error(answer.why);
+  return answer.token;
 }

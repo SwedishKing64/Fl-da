@@ -166,10 +166,10 @@ export function LearnStep({ learned, kinds }: { learned: LearnedVocabulary | nul
       <p className="mb-4 text-[14px] text-[var(--ink-soft)]">
         Snaben learns how your shop files and tags products from the products you already sell, one export at a time: which product types you have, which tags go with each, how each shelf tag is spelled, and the conventions each brand follows. After each file, say what each kind is called, the tags every one gets, and how its titles read. New listings are then built to match.
       </p>
-      <LearnPanel learned={learned} kinds={kinds} next="/setup?step=house" />
+      <LearnPanel learned={learned} kinds={kinds} next="/setup" />
       <div className="mt-5 flex items-center justify-between border-t border-[var(--line-soft)] pt-4 text-[13px] text-[var(--ink-soft)]">
         <span>No export to hand? Snaben works without one; it just has less to go on.</span>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { await skipSetupStepAction("learn"); router.push("/setup?step=house"); })}>Skip for now</Button>
+        <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { await skipSetupStepAction("learn"); router.push("/setup"); })}>Skip for now</Button>
       </div>
     </Card>
   );

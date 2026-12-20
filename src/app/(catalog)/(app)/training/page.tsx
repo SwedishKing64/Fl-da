@@ -3,6 +3,7 @@ import { prisma, parseJson } from "@/lib/catalog/db";
 import { requireUser } from "@/lib/catalog/auth";
 import { Card, Details, PageHeader, fmtDate } from "@/app/(catalog)/ui";
 import { getHouseConventions, getLearnedVocabulary, getLessons, getRecipes, getSeasons, getShelves, getVoice, getWebsiteCategories, shopName, taxName } from "@/lib/catalog/shop-profile";
+import { voiceTaught } from "@/lib/catalog/voice";
 import { fieldsInForce, productTypes, snowTrade } from "@/lib/catalog/taxonomy";
 import { packagesForTeaching } from "@/lib/catalog/trades/snow/teach";
 import { optionPlanFor } from "@/lib/catalog/options";
@@ -187,20 +188,24 @@ export default async function TrainingPage() {
         </div>
       )}
 
+      <Details summary="More ways to teach: your voice, your shelves and seasons" hint="when the basics are done" className="mb-6" open={voiceTaught(voice) || shelves.length > 0}>
+        <p className="mb-4 text-[13.5px] text-[var(--ink-soft)]">The three tiles above and the rulebook below are enough for Snaben to list the way you do. These shape the writing and the filing further, and can wait until you have seen a few invoices through.</p>
       <div id="voice" className="mb-6 scroll-mt-6">
-        <Card title="Your voice" actions={<span className="text-[12.5px] text-[var(--ink-soft)]">The writer hears all of this on every product</span>}>
-          <VoiceCard voice={voice} types={types} brands={brands} />
-          <Details summary="Teach by correcting: a supplier's paragraph in your voice" hint="reading here is free" className="mt-4 !shadow-none">
-            <Rewriter aiEnabled={aiAvailable()} types={types} brands={brands} />
-          </Details>
-        </Card>
-      </div>
+          <Card title="Your voice" actions={<span className="text-[12.5px] text-[var(--ink-soft)]">The writer hears all of this on every product</span>}>
+            <VoiceCard voice={voice} types={types} brands={brands} />
+            <Details summary="Teach by correcting: a supplier's paragraph in your voice" hint="reading here is free" className="mt-4 !shadow-none">
+              <Rewriter aiEnabled={aiAvailable()} types={types} brands={brands} />
+            </Details>
+          </Card>
+        </div>
 
-      <div id="shelves" className="mb-6 scroll-mt-6">
-        <Card title="Your shelves and seasons">
-          <ShelvesCard shelves={shelves} seasons={seasons} known={tags} />
-        </Card>
-      </div>
+        <div id="shelves" className="mb-6 scroll-mt-6">
+          <Card title="Your shelves and seasons">
+            <ShelvesCard shelves={shelves} seasons={seasons} known={tags} />
+          </Card>
+        </div>
+
+      </Details>
 
       <div id="tags" className="mb-6 scroll-mt-6">
         {pending > 0 ? (

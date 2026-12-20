@@ -83,7 +83,7 @@ export function ShopStep({ profile }: { profile: ShopProfile }) {
   return (
     <Card title="Your shop">
       <p className="mb-4 text-[14px] text-[var(--ink-soft)]">Nothing about a shop is built into Snaben. What you say here is how it reads your paperwork and writes your listings, and you can change any of it later in Settings.</p>
-      <ShopForm profile={profile} next="/setup?step=learn" />
+      <ShopForm profile={profile} next="/setup" />
     </Card>
   );
 }

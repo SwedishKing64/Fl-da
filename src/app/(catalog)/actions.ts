@@ -3597,3 +3597,74 @@ export async function saveSeasonsAction(input: unknown): Promise<ActionResult> {
     return { ok: true };
   });
 }
+
+/**
+ * The first account on a copy that checks a licence, in one go: the website account signs this
+ * copy in (or a key licenses it), and the same email and password become the admin's sign-in
+ * here. Two screens used to ask for an account twice.
+ */
+export async function setupWithAccountAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  if (await usersExist()) return { ok: false, error: "Setup has already been completed." };
+  const { licenceServer, normaliseKey } = await import("@/lib/catalog/licence");
+  if (!licenceServer()) return { ok: false, error: "This copy is not set up to check a licence." };
+  const parsed = z.object({
+    name: z.string().trim().min(1, "Your name is needed").max(120),
+    email: z.string().trim().email("That email address does not look right").max(200),
+    password: z.string().min(8, "The password needs at least 8 characters").max(200),
+    mode: z.enum(["account", "key"]),
+    licence: z.string().max(60).optional(),
+  }).safeParse({ name: formData.get("name") ?? "", email: String(formData.get("email") ?? "").toLowerCase(), password: formData.get("password") ?? "", mode: formData.get("mode") ?? "account", licence: formData.get("licence") ?? "" });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const data = parsed.data;
+  const { signInWithAccount, activate } = await import("@/lib/catalog/licence-store");
+  let client = "";
+  try {
+    if (data.mode === "account") {
+      const outcome = await signInWithAccount({ email: data.email, password: data.password });
+      if ("refused" in outcome) return { ok: false, error: outcome.refused };
+      client = outcome.licence.client;
+    } else {
+      const key = normaliseKey(data.licence ?? "");
+      if (!key) return { ok: false, error: "That is not a Snaben licence key. It looks like FL-XXXX-XXXX-XXXX-XXXX." };
+      const licence = await activate(key);
+      if (licence.why) return { ok: false, error: `Snaben says: ${licence.why}` };
+      client = licence.client;
+    }
+  } catch (err) {
+    return { ok: false, error: `Snaben could not be reached to sign in: ${said(err)}` };
+  }
+  try {
+    const user = await prisma.user.create({ data: { name: data.name, email: data.email, passwordHash: hashPassword(data.password), role: "ADMIN" } });
+    await createSession(user.id);
+    const { saveShopProfile, getShopProfile } = await import("@/lib/catalog/shop-profile");
+    if (!(await getShopProfile()).name && client) await saveShopProfile({ name: client });
+    await logAudit("licence.signed_in", { userId: user.id, details: { client, by: data.mode, first: true } });
+  } catch (err) {
+    return fail(err);
+  }
+  redirect("/setup");
+}
+
+/**
+ * The sample invoice: a made-up supplier's CSV in a setup batch, read at once, so the first
+ * thing a shop sees is products built from an invoice rather than an empty upload box. The
+ * batch is a setup batch, so the reading its build does is not counted against the plan.
+ */
+export async function startSampleInvoiceAction(): Promise<ActionResult<{ id: string }>> {
+  const user = await requireUser();
+  try {
+    const { SAMPLE_INVOICE, SAMPLE_SUPPLIER, sampleInvoiceBuffer } = await import("@/lib/catalog/sample-invoice");
+    const { storeFile, extractStoredFile } = await import("@/lib/catalog/pipeline");
+    const batch = await prisma.importBatch.create({ data: { name: `Setup: sample invoice from ${SAMPLE_SUPPLIER}`, createdById: user.id, builtBy: initialsFrom(user.name || user.email), currency: homeCurrency() } });
+    await logAudit("batch.created", { batchId: batch.id, userId: user.id, details: { name: batch.name, sample: true } });
+    const { id: fileId } = await storeFile(batch.id, { filename: SAMPLE_INVOICE.filename, mimeType: SAMPLE_INVOICE.mimeType, buffer: sampleInvoiceBuffer(), kind: "INVOICE" });
+    try {
+      await extractStoredFile(fileId);
+    } catch (err) {
+      await prisma.sourceFile.update({ where: { id: fileId }, data: { extractionStatus: "FAILED", extractionError: err instanceof Error ? err.message : String(err) } }).catch(() => undefined);
+    }
+    return { ok: true, data: { id: batch.id } };
+  } catch (err) {
+    return fail(err);
+  }
+}

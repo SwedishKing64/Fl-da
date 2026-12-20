@@ -1,31 +1,34 @@
 export type SetupStep = "account" | "plan" | "store" | "shop" | "learn" | "house" | "menu" | "ai" | "suppliers" | "first" | "done";
 
 /**
- * The tutorial, in the order the shop meets it: connect the store, say what it sells, confirm what
- * the store showed, say how it lists, check its menu, then read its first invoice together.
+ * The walk-through, in the order the shop meets it: the account, the store, what it sells, and
+ * the first invoice read together. "Reading documents" appears only on a copy that needs a key
+ * of its own; a shop on a plan never sees it. How the shop lists, its menu and each supplier's
+ * layout are learned from the first invoices and taught on Teach Snaben, so they are no longer
+ * steps, though every old step can still be opened by its address.
  */
 export const STEPS: Array<{ key: SetupStep; label: string }> = [
   { key: "account", label: "Your account" },
-  { key: "plan", label: "Your Snaben account" },
   { key: "store", label: "Your store" },
   { key: "shop", label: "What you sell" },
-  { key: "learn", label: "What we found" },
-  { key: "house", label: "How you list" },
-  { key: "menu", label: "Your menu" },
   { key: "ai", label: "Reading documents" },
   { key: "first", label: "First invoice" },
   { key: "done", label: "Ready" },
 ];
 
+/** Which of the row's steps a page stands for; the deferred ones have no place on it. */
+const STANDS_FOR: Partial<Record<SetupStep, SetupStep>> = { plan: "account", learn: "store", suppliers: "first" };
+
 /**
  * Where you are in setup, as a row of numbered steps. It sits on its own white panel: the page
  * is pulled up over the header's wave, the way the sign-in card is, and the steps were being
- * drawn across the graphic.
+ * drawn across the graphic. A deferred step (how you list, the menu) shows no row at all.
  */
-export function Stepper({ current, hidePlan = false }: { current: SetupStep; hidePlan?: boolean }) {
-  const steps = hidePlan ? STEPS.filter((s) => s.key !== "plan") : STEPS;
-  // Teaching a supplier's layout by hand is the first invoice's step, reached from it.
-  const at = steps.findIndex((s) => s.key === (current === "suppliers" ? "first" : current));
+export function Stepper({ current, needsKey = false }: { current: SetupStep; needsKey?: boolean }) {
+  const steps = needsKey ? STEPS : STEPS.filter((s) => s.key !== "ai");
+  const shown = STANDS_FOR[current] ?? current;
+  const at = steps.findIndex((s) => s.key === shown);
+  if (at < 0) return null;
   return (
     <ol className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[var(--line)] bg-white px-4 py-3 text-[13px] shadow-[var(--shadow-sm)]" aria-label="Setup steps">
       {steps.map((s, i) => {

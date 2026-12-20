@@ -423,6 +423,22 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
   the fallback. Needs `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` and `FLODA_APP_URL` on the
   vendor, with `https://fl-da.vercel.app/api/shopify/callback` as the app's allowed redirect;
   without them the vendor answers that the install link is not set up yet.
+- 2026-12-20 **Setup in four steps.** A commercial read of Snaben found the friction all at the
+  front door: ten setup steps, two of them asking for an account, and three asking decisions a
+  new shop cannot make yet. The walk-through is now the account, the store, what you sell and
+  the first invoice (`setup/Stepper.tsx`; "Reading documents" appears only on a copy with no
+  key of its own, so a shop on a plan never sees it). On a copy that checks a licence the first
+  screen is one form (`FirstAccountStep.tsx`, `setupWithAccountAction`): the website account
+  signs the copy in, or a key licenses it, and the same email and password become the admin's
+  sign-in here. The store step shows what was found as soon as the store is read, with the
+  product-type check folded away as optional, and takes the Shopify export in a fold for a shop
+  with no store. How you list, the menu and a supplier's layout are no longer steps: they are
+  reachable by `?step=`, from the Ready screen's "When you like" list, from Home's checklist
+  (which now only waits on the shop, the catalogue, the key where needed, and a first invoice)
+  and on Teach Snaben. The first-invoice step also offers a sample (`sample-invoice.ts`): a
+  made-up supplier's CSV in a `Setup:` batch, read at once, so a shop sees products built before
+  it uploads anything of its own; nothing on it is a real cost. On Teach Snaben the voice and
+  shelves cards sit in a "More ways to teach" fold until either is taught.
 - 2026-11-20 **Titles by example; shelves; seasons.** Under Titles, Add a rule now takes three
   titles typed the shop's way and reads the conventions they share (`title-grammar.ts`): brand
   in front, year at the end, gender first, capitals; Keep writes `house.naming` and, where the

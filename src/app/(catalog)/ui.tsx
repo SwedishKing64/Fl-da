@@ -135,9 +135,9 @@ export function Empty({ children }: { children: ReactNode }) {
  * Something a page needs but almost nobody opens — batch currency, an audit trail, a long list of
  * defaults. Folding it away is the difference between a page you scan and a page you wade through.
  */
-export function Details({ summary, hint, children, className }: { summary: string; hint?: string; children: ReactNode; className?: string }) {
+export function Details({ summary, hint, children, className, open }: { summary: string; hint?: string; children: ReactNode; className?: string; open?: boolean }) {
   return (
-    <details className={cx("group card", className)}>
+    <details className={cx("group card", className)} open={open}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-[15px] font-semibold transition hover:bg-[var(--meta-tint)]">
         <span>
           {summary}

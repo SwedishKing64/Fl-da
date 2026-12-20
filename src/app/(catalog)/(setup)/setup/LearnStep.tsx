@@ -75,7 +75,7 @@ export function LearnPanel({ learned: before, kinds: saved = [], next, onDone, s
         // Beyond types and tags: the shape of the SEO titles, each brand's margin, how descriptions read.
         const more: string[] = [];
         try {
-          setProgress("Reading the shape of your SEO titles, margins and descriptions…");
+          setProgress("Reading how your titles and descriptions read…");
           const rows = exportRows(text);
           const pattern = seoPatternFromRows(rows, shop?.name ?? "");
           const margins = marginsFromRows(rows, shop?.taxRate ?? 0, shop?.pricesIncludeTax ?? true);
@@ -164,11 +164,11 @@ export function LearnStep({ learned, kinds }: { learned: LearnedVocabulary | nul
   return (
     <Card title="Teach Snaben your catalogue">
       <p className="mb-4 text-[14px] text-[var(--ink-soft)]">
-        Snaben learns how your shop files and tags products from the products you already sell, one export at a time: which product types you have, which tags go with each, how each shelf tag is spelled, and the conventions each brand follows. After each file, say what each kind is called, the tags every one gets, and how its titles read. New listings are then built to match.
+        Drop in your Shopify product export and Snaben learns how you name, type and tag things. New products are then built to match.
       </p>
       <LearnPanel learned={learned} kinds={kinds} next="/setup" />
       <div className="mt-5 flex items-center justify-between border-t border-[var(--line-soft)] pt-4 text-[13px] text-[var(--ink-soft)]">
-        <span>No export to hand? Snaben works without one; it just has less to go on.</span>
+        <span>No export to hand? Snaben works without one.</span>
         <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { await skipSetupStepAction("learn"); router.push("/setup"); })}>Skip for now</Button>
       </div>
     </Card>

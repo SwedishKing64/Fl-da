@@ -50,15 +50,14 @@ export function InstructionChat({
   return (
     <Card title="About this invoice">
       <p className="mb-3 text-sm text-[var(--ink-2)]">
-        Anything true of the whole invoice that it cannot read off the page — the brand, a tag every product needs, a
-        closeout discount. Said here, it is applied to every product in the batch.
+        Anything about the whole invoice: the brand, a tag they all need, a discount.
       </p>
 
       <label className="mb-3 flex cursor-pointer items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={allNew} disabled={pending || locked} onChange={(e) => toggleAllNew(e.target.checked)} />
         <span>
           <span className="font-medium">All new products</span>
-          <span className="block text-xs text-[var(--ink-soft)]">Nothing on this invoice is in the shop yet, so build without matching the lines against what it already sells. Quicker: that match is where lines go to the model to be placed. Leave it off for a reorder, where a line the shop has becomes a stock update on its listing.</span>
+          <span className="block text-xs text-[var(--ink-soft)]">Tick if none of these is in your shop yet. Leave off for a reorder.</span>
           {allNewNote && <span className="block text-xs text-[var(--ink)]">{allNewNote}</span>}
         </span>
       </label>
@@ -86,7 +85,7 @@ export function InstructionChat({
         empty="Nothing said about this invoice yet."
         placeholder="e.g. this is an Oakley closeout — everything needs the 2998 tag and is 30% off"
         disabled={locked}
-        notice={!aiEnabled ? <Alert tone="warning">Notes are saved, but ANTHROPIC_API_KEY is not set, so nothing will act on them.</Alert> : null}
+        notice={!aiEnabled ? <Alert tone="warning">Notes are saved. Acting on them needs reading switched on, in Settings.</Alert> : null}
         onSend={async (body) => {
           const r = await sendInstructionAction(batchId, body);
           if (!r.ok) return r.error;

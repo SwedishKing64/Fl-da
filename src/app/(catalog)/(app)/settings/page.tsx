@@ -77,7 +77,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="grid gap-6">
           <Card title="Teach Snaben">
-            <p className="text-[14px] text-[var(--ink-soft)]">What Snaben is taught lives on its own page: your website&apos;s categories as the product types, each supplier&apos;s paperwork, your Shopify export, and the rules for every listing. <Link href="/training" className="font-semibold text-[var(--meta)]">Open Teach Snaben →</Link></p>
+            <p className="text-[14px] text-[var(--ink-soft)]">Your product types, each supplier&apos;s paperwork, your store export and the rules for every listing. <Link href="/training" className="font-semibold text-[var(--meta)]">Open Teach Snaben →</Link></p>
           </Card>
           <div id="shopify">
             <Card title="Your Shopify store">
@@ -99,7 +99,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Staff accounts">
-          <p className="mb-3 text-[13.5px] text-[var(--ink-soft)]">Everyone signs in on this same copy: the batches, suppliers and what Snaben has learned live here, so staff use Snaben on this machine (or a hosted copy you run), not each on an install of their own.</p>
+          <p className="mb-3 text-[13.5px] text-[var(--ink-soft)]">Everyone signs in as themselves, on this same copy.</p>
           <table className="mb-4 w-full text-sm">
             <thead className="text-left text-xs text-[var(--ink-soft)]"><tr><th className="py-1">Name</th><th>Email</th><th>Role</th><th>Added</th><th /></tr></thead>
             <tbody>{users.map((u) => <tr key={u.id} className="border-t border-[var(--line-soft)]"><td className="py-1.5">{u.name}</td><td>{u.email}</td><td>{u.role}</td><td className="text-xs text-[var(--ink-soft)]">{fmtDate(u.createdAt)}</td><td className="text-right">{u.id !== me.id && <DeleteUserButton id={u.id} />}</td></tr>)}</tbody>
@@ -113,7 +113,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-[var(--ink-soft)]">This copy&apos;s database is a server (Postgres), which keeps its own backups and point-in-time restore; nothing to do here.</p>
           )}
         </Card>
-        <Card title="How this deployment is doing">
+        <Card title="How this copy is doing">
           <Status
             aiConfigured={apiKeySource() !== "none"}
             storage={usingBlob() ? "blob" : process.env.VERCEL ? "ephemeral" : "disk"}

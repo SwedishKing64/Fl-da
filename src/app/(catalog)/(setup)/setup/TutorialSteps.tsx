@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { skipSetupStepAction, startFirstInvoiceAction, startSampleInvoiceAction, syncStoreAction } from "@/app/(catalog)/actions";
 import { Alert, Button, Card, Details } from "@/app/(catalog)/ui";
 import { ShopifyConnect } from "@/app/(catalog)/(app)/settings/ShopifyConnect";
@@ -44,7 +43,7 @@ export function StoreStep({ connected, canInstall, outcome, found, learned, kind
   return (
     <Card title={connected ? "Your store" : "Connect your store"}>
       <p className="mb-4 text-[14px] text-[var(--ink-soft)]">
-        Snaben reads your Shopify store to learn how you already sell: your product types, your tags and how you spell them, your brands and how each is listed, and your prices. It reads, and later puts new products into your store as drafts for you to check. It never publishes or changes a listing on its own.
+        Connect your store and Snaben learns how you already list. It only ever adds drafts for you to check.
       </p>
       <ShopifyConnect connected={connected} canInstall={canInstall} outcome={outcome} next="/setup?step=store" intro={false} />
       {connected && found && (
@@ -54,13 +53,13 @@ export function StoreStep({ connected, canInstall, outcome, found, learned, kind
             <ul className="mb-3 list-disc space-y-1 pl-5 text-[14px]">{found.summary.map((line) => <li key={line}>{line}</li>)}</ul>
           ) : (
             <div className="mb-3 space-y-3">
-              <p className="text-[14px] text-[var(--ink-soft)]">Your store is being read. It takes a minute or two on a large store; you can carry on and it finishes behind you.</p>
+              <p className="text-[14px] text-[var(--ink-soft)]">Reading your store. A minute or two; you can carry on.</p>
               <Button size="sm" disabled={pending} onClick={readNow}>{pending ? "Reading your store…" : "Read it now"}</Button>
               {note && <Alert tone="warning">{note}</Alert>}
             </div>
           )}
           {found.read && kinds.length > 0 && (
-            <Details summary="Check your product types" hint="optional: what each is called and tagged" className="!shadow-none">
+            <Details summary="Check your product types" hint="optional" className="!shadow-none">
               <KindsEditor kinds={kinds} title="Your product types" blurb="What you call each, the tags every one of them gets, and how their titles read. Leave any you are happy with as they are; Snaben asks again the first time one matters on an invoice." onSaved={() => router.push("/setup?step=shop")} />
             </Details>
           )}
@@ -72,11 +71,11 @@ export function StoreStep({ connected, canInstall, outcome, found, learned, kind
         </div>
       )}
       {!connected && (
-        <Details summary="No Shopify store yet? Drop in your Shopify export instead" hint="same lesson, one file at a time" className="mt-4 !shadow-none">
+        <Details summary="Or drop in your Shopify export" className="mt-4 !shadow-none">
           <LearnPanel learned={learned} kinds={kinds} next="/setup?step=shop" />
         </Details>
       )}
-      {!connected && <Later step="store" next="/setup?step=shop" text="Nothing to connect or drop in yet? Snaben starts from your supplier's paperwork alone and learns as you go." />}
+      {!connected && <Later step="store" next="/setup?step=shop" text="No store yet? Start from your supplier's paperwork." />}
     </Card>
   );
 }
@@ -107,29 +106,26 @@ export function FirstStep() {
   return (
     <Card title="Your first invoice, together">
       <p className="mb-3 text-[14px] text-[var(--ink-soft)]">
-        Drop in one real invoice or order form from a supplier. Snaben reads it, builds the products, and shows you each one: its name, its sizes and colours, its price, its product type and its picture.
+        Drop in one supplier invoice. Snaben builds the products and shows you each one.
       </p>
-      <p className="mb-4 rounded-[12px] bg-[var(--meta-tint)] px-3 py-2.5 text-[13.5px]">
-        <strong>Every fix you make is kept.</strong> Rename an option, change a product type or correct a line, and Snaben does it that way from then on, for that supplier and that product type. The second invoice needs fewer fixes than the first, and the third fewer again.
-      </p>
+      <p className="mb-4 text-[13.5px]"><strong>Every fix you make is remembered</strong> for next time.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" icon="📄" disabled={pending} onClick={() => start(async () => {
           setError(null);
           const r = await startFirstInvoiceAction();
           if (!r.ok) { setError(r.error); return; }
           router.push(`/batches/${r.data!.id}`);
-        })}>{pending ? "Starting…" : "Start my first invoice"}</Button>
+        })}>{pending ? "Starting…" : "Start with my invoice"}</Button>
         <Button icon="🧪" disabled={pending} onClick={() => start(async () => {
           setError(null);
           const r = await startSampleInvoiceAction();
           if (!r.ok) { setError(r.error); return; }
           router.push(`/batches/${r.data!.id}`);
-        })}>{pending ? "Starting…" : "Try a sample invoice first"}</Button>
+        })}>{pending ? "Starting…" : "Try a sample first"}</Button>
       </div>
-      <p className="mt-2 text-[12.5px] text-[var(--ink-soft)]">The sample is {SAMPLE_LINES} lines from a made-up supplier, {SAMPLE_SUPPLIER}: jackets, fleeces, packs and bottles. Nothing on it goes to your store unless you send it, and what it reads is not counted against your plan.</p>
+      <p className="mt-2 text-[12.5px] text-[var(--ink-soft)]">The sample is a made-up invoice from {SAMPLE_SUPPLIER}, {SAMPLE_LINES} lines. Nothing goes to your store.</p>
       {error && <div className="mt-3"><Alert tone="danger">{error}</Alert></div>}
-      <p className="mt-4 text-[13px] text-[var(--ink-soft)]">A supplier whose spreadsheet columns you would rather map by hand first? <Link href="/setup?step=suppliers" className="font-semibold text-[var(--meta)]">Teach a supplier&rsquo;s layout</Link>.</p>
-      <Later step="first" next="/setup?step=done" text="You can start your first invoice from Home at any time." />
+      <Later step="first" next="/setup?step=done" text="Or start one from Home later." />
     </Card>
   );
 }

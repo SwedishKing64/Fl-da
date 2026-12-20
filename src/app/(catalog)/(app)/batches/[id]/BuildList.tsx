@@ -40,7 +40,7 @@ export function BuildList({ batchId, built, skipped, locked }: { batchId: string
         <Button size="sm" onClick={() => setOpen(!open)}>{open ? "Hide" : "Show"}</Button>
       </>}
     >
-      <p className="mb-3 text-xs text-[var(--ink-soft)]">Untick a product and it is left out of this batch; tick it again and it is built back in. The choice is kept with the batch, so building again keeps it.</p>
+      <p className="mb-3 text-xs text-[var(--ink-soft)]">Untick a product to leave it out.</p>
       {said && <Alert tone={said.tone} className="mb-3">{said.text}</Alert>}
       {open && (
         <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">

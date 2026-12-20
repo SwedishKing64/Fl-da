@@ -81,7 +81,7 @@ export function LookupPanel({ batchId, outstanding, enabled, states }: Props) {
   }, [enabled, outstanding, run]);
 
   if (!enabled) {
-    return <Alert tone="warning" className="mb-3">No API key is set, so descriptions and recommended retail prices cannot be looked up. Add <strong>ANTHROPIC_API_KEY</strong> in Settings.</Alert>;
+    return <Alert tone="warning" className="mb-3">Looking up descriptions and prices needs reading switched on, in Settings.</Alert>;
   }
   if (outstanding === 0 && !progress) return null;
 

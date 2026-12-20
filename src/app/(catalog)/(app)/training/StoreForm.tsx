@@ -102,14 +102,14 @@ export function StoreForm({ state, canInstall = false }: { state: StoreState; ca
 
       {editing && !canInstall && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Store domain" hint="Your Shopify admin's address, such as alpine-sports.myshopify.com.">
+          <Field label="Store address" hint="Such as alpine-sports.myshopify.com.">
             <input className={INPUT} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="your-shop.myshopify.com" autoComplete="off" />
           </Field>
-          <Field label="Admin API access token" hint={state.tokenTail ? `A token ending ${state.tokenTail} is kept; leave this empty to keep it.` : "From a custom app in Shopify admin (Settings → Apps → Develop apps) with read_products, write_products, read_inventory, read_files and write_files (the files scopes keep your pictures in your store's Files)."}>
+          <Field label="Access code" hint={state.tokenTail ? `One ending ${state.tokenTail} is kept; leave this empty to keep it.` : "How to get one: Settings → Shopify → How to get an access code."}>
             <input className={INPUT} type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="shpat_…" autoComplete="off" />
           </Field>
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <Button variant="primary" disabled={pending || !domain.trim() || (!token.trim() && !state.tokenTail)} onClick={connect}>{pending ? "Reading the store…" : "Connect and read the store"}</Button>
+            <Button variant="primary" disabled={pending || !domain.trim() || (!token.trim() && !state.tokenTail)} onClick={connect}>{pending ? "Reading the store…" : "Connect"}</Button>
             {state.configured && <Button variant="ghost" disabled={pending} onClick={() => { setEditing(false); setToken(""); setDomain(state.domain); }}>Cancel</Button>}
           </div>
         </div>

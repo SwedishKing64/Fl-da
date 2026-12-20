@@ -105,7 +105,7 @@ export function TidyPanel({ aiEnabled }: { aiEnabled: boolean }) {
 
   return (
     <div className="space-y-4">
-      {!aiEnabled && <Alert tone="warning">No API key is set, so a document cannot be read. Add <strong>ANTHROPIC_API_KEY</strong> in Settings.</Alert>}
+      {!aiEnabled && <Alert tone="warning">Reading a document needs reading switched on, in Settings.</Alert>}
       <Card title="The document">
         <p className="mb-3 text-xs text-[var(--ink-soft)]">
           A photo or a scan: JPEG, PNG, an iPhone HEIC, or a PDF. Several photos are the pages of one document and are read together. The pen counts: a price in the margin is read as the recommended retail, a percentage as the discount, a year as the season, and everything else written against a line is kept as a note on it. A ski with its binding bracketed beneath it comes out as one package.

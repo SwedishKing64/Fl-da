@@ -41,17 +41,17 @@ export function SignInStep({ email, next, site, servers, override }: { email: st
           {signed && (signed.ok ? <Alert tone="success">{signed.message}</Alert> : <Alert tone="danger">{signed.error}</Alert>)}
           <Button type="submit" variant="primary" icon="🪪" disabled={signing}>{signing ? "Signing in…" : "Sign in"}</Button>
           {signed && !signed.ok && /could not be reached/.test(signed.error) && <LicenceServerForm servers={servers} override={override} />}
-          <p className="text-[12.5px] text-[var(--ink-soft)]">Your plan, your key, your reading this fortnight and your billing are on <a href={`${site}/account`} target="_blank" rel="noreferrer" className="underline">your account page</a>.</p>
+          <p className="text-[12.5px] text-[var(--ink-soft)]">Your plan and billing are on <a href={`${site}/account`} target="_blank" rel="noreferrer" className="underline">your account page</a>.</p>
         </ActionForm>
       )}
 
       {mode === "key" && (
         <ActionForm action={enterKey} state={keyed} className="space-y-3">
-          <Field label="Licence key" hint="On your account page on the website.">
+          <Field label="Code" hint="On your account page on the website.">
             <input name="licence" className={INPUT} placeholder="FL-XXXX-XXXX-XXXX-XXXX" autoComplete="off" />
           </Field>
           {keyed && (keyed.ok ? <Alert tone="success">{keyed.message}</Alert> : <Alert tone="danger">{keyed.error}</Alert>)}
-          <Button type="submit" variant="primary" icon="🪪" disabled={entering}>{entering ? "Asking Snaben…" : "Use this key"}</Button>
+          <Button type="submit" variant="primary" icon="🪪" disabled={entering}>{entering ? "Checking…" : "Use this code"}</Button>
         </ActionForm>
       )}
     </Card>

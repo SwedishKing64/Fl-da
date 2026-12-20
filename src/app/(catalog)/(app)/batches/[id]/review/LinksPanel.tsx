@@ -238,7 +238,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
       className="mb-4"
       title={<>Product pages <span className="font-normal text-[var(--ink-soft)]">· {linked.length} of {own.length} new product{own.length === 1 ? "" : "s"} have a link{updates > 0 ? ` · ${updates} quantity update${updates === 1 ? "" : "s"} keep the page they have` : ""}</span></>}
       actions={<>
-        {unlinked.length > 0 && <Button size="sm" variant={linked.length === 0 ? "primary" : "secondary"} disabled={locked || finding || progress !== null} onClick={() => void findAll()} title="Snaben looks for each product's page itself: the brand's usual address first, then a search; a page is kept only when it is titled like the product">
+        {unlinked.length > 0 && <Button size="sm" variant={linked.length === 0 ? "primary" : "secondary"} disabled={locked || finding || progress !== null} onClick={() => void findAll()} title="Snaben looks for each product's page on the brand's website">
           {finding ? `Finding ${unlinked.length} page${unlinked.length === 1 ? "" : "s"}…` : `Find ${unlinked.length} page${unlinked.length === 1 ? "" : "s"}`}
         </Button>}
         <Button size="sm" variant="primary" icon="🔗" disabled={locked || progress !== null || linked.length === 0} onClick={() => void readAll()}>
@@ -250,15 +250,14 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
       <p className="mb-3 text-xs text-[var(--ink-soft)]">
         {own.length === 0
           ? <>Every product here is one the shop already lists, so each keeps the page it has. Nothing to link.</>
-          : <>Under each new product&rsquo;s name there is a box for its page on the brand&rsquo;s website, and a box for each picture you want. Paste the page and its description, details and pictures are taken from it; paste a picture&rsquo;s own link and that picture is kept as well. <strong>Where a product comes in more than one colour, paste a separate page for each colour</strong> in that colour&rsquo;s box &mdash; open the brand&rsquo;s page with that colour selected and copy that link &mdash; so each colour gets its own pictures. Snaben looks for each page itself when this opens, and each colour&rsquo;s too where the brand has one. A product with no link is left exactly as it is.</>}
+          : <>Paste each product&rsquo;s page from the brand&rsquo;s website for its description and pictures, or any picture by its own link. A product in several colours has a box per colour. Snaben looks for the pages itself first.</>}
         {read > 0 && <> {read} read so far.</>}
-        {own.length > 0 && <> Or let Snaben find them: it tries each brand&rsquo;s usual address first, learned from the links pasted before, then searches, and keeps a page only when it is titled like the product.</>}
         {found && <> <strong>{found}</strong></>}
       </p>
       {open && own.length > 1 && !locked && (
         <details className="mb-3 rounded-lg border border-[var(--line-soft)] p-3">
           <summary className="cursor-pointer text-sm font-medium">Paste several links at once</summary>
-          <p className="mt-1 text-xs text-[var(--ink-soft)]">One per line. A link whose address names the product goes to that product; the rest go, in order, to the products without a link. What went where is said under each product.</p>
+          <p className="mt-1 text-xs text-[var(--ink-soft)]">One per line. Each goes to the product it names, the rest in order.</p>
           <textarea rows={4} value={bulk} onChange={(e) => setBulk(e.target.value)} className="mt-2 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 font-mono text-xs" placeholder={"https://brand.com/products/merino-crew-sweater\nhttps://brand.com/products/trail-runner-2"} />
           <div className="mt-2 flex items-center gap-3"><Button size="sm" onClick={() => void placeBulk()} disabled={!bulk.trim()}>Place the links</Button>{bulkSaid && <span className="text-xs text-[var(--ink-soft)]">{bulkSaid}</span>}</div>
         </details>
@@ -277,7 +276,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
                   inputMode="url"
                   value={urls[p.id] ?? ""}
                   disabled={locked || reading === p.id}
-                  placeholder={coloursOf(p).length > 1 ? "https://… the product's page, for the description (or leave it to the colours' pages below)" : coloursOf(p).length === 1 ? `https://… the ${coloursOf(p)[0]} page, opened with ${coloursOf(p)[0]} selected` : "https://… the product's page"}
+                  placeholder={coloursOf(p).length === 1 ? `https://… the ${coloursOf(p)[0]} page` : "https://… the product's page"}
                   onChange={(e) => setUrls((u) => ({ ...u, [p.id]: e.target.value }))}
                   onPaste={(e) => { const link = pastedLink(e); if (!link || locked) return; e.preventDefault(); setUrls((u) => ({ ...u, [p.id]: link })); void readOne(p, () => save(p.id, link)); }}
                   onBlur={() => void save(p.id)}
@@ -287,7 +286,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
                 {coloursOf(p).length > 1 && (
                   <div className="mt-1">
                     <button type="button" className="text-xs font-medium text-[var(--violet)] underline-offset-2 hover:underline" onClick={() => setPerColour((c) => ({ ...c, [p.id]: !c[p.id] }))}>
-                      {perColour[p.id] ? `${coloursOf(p).length} colours — paste a separate page for each (hide)` : `Show the ${coloursOf(p).length} colours' boxes — a separate page for each colour`}
+                      {perColour[p.id] ? `${coloursOf(p).length} colours, a page each (hide)` : `${coloursOf(p).length} colours, a page each (show)`}
                     </button>
                     {perColour[p.id] && (
                       <ul className="mt-1 space-y-1.5 border-l-2 border-[var(--line-soft)] pl-3">
@@ -300,7 +299,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
                               inputMode="url"
                               value={colourUrls[ck(p.id, c)] ?? ""}
                               disabled={locked || reading === p.id}
-                              placeholder={`The ${c} page — opened with ${c} selected`}
+                              placeholder={`https://… the ${c} page`}
                               onChange={(e) => setColourUrls((u) => ({ ...u, [ck(p.id, c)]: e.target.value }))}
                               onPaste={(e) => { const link = pastedLink(e); if (!link || locked) return; e.preventDefault(); setColourUrls((u) => ({ ...u, [ck(p.id, c)]: link })); void readOne(p, () => saveColour(p.id, c, link)); }}
                               onBlur={() => void saveColour(p.id, c)}
@@ -309,14 +308,14 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
                             />
                           </li>
                         ))}
-                        <li className="text-xs text-[var(--ink-soft)]">Each colour&rsquo;s page gives that colour its pictures. The description comes from the product&rsquo;s own link above, or from the first colour&rsquo;s page when there is none.</li>
+                        <li className="text-xs text-[var(--ink-soft)]">Open the brand&rsquo;s page with that colour selected and copy the link.</li>
                       </ul>
                     )}
                   </div>
                 )}
                 {reading === p.id && <div className="mt-1 text-xs text-[var(--ink-soft)]">Reading the page…</div>}
                 {reading !== p.id && note?.text && <div className={note.tone === "bad" ? "mt-1 text-xs text-red-700" : note.tone === "warn" ? "mt-1 text-xs text-amber-800" : "mt-1 text-xs text-[var(--ink-soft)]"}>{note.text}</div>}
-                {reading !== p.id && !note?.text && stand[p.id] === "failed" && <div className="mt-1 text-xs text-red-700">The link could not be read last time. Check it, or paste the description in by hand.</div>}
+                {reading !== p.id && !note?.text && stand[p.id] === "failed" && <div className="mt-1 text-xs text-red-700">That page could not be read. Check the link.</div>}
                 {reading !== p.id && !note?.text && stand[p.id] === "read" && <div className="mt-1 text-xs text-[var(--ink-soft)]">Read.</div>}
                 <PictureBoxes productId={p.id} pictures={p.pictures ?? []} colours={coloursOf(p)} locked={locked} onChanged={() => router.refresh()} />
               </li>
@@ -324,7 +323,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
           })}
         </ul>
       )}
-      {linked.length === 0 && <Alert tone="info" className="mt-3">Nothing to read yet — products without a link go ahead as they are.</Alert>}
+      {linked.length === 0 && <Alert tone="info" className="mt-3">No pages yet. Products without one go ahead as they are.</Alert>}
     </Card>
   );
 }

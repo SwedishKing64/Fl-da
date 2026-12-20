@@ -5,7 +5,6 @@ import { ReviewCards } from "./ReviewCards";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import {
-  addImageUrlAction,
   applyRulesAction,
   lookupProductsAction,
   attachPhotoAction,
@@ -35,6 +34,9 @@ import { Alert, Badge, Button, INPUT, INPUT_INLINE, cx, money, pct } from "@/app
 import type { ReviewData } from "@/lib/catalog/pipeline";
 import type { ReviewProduct, ReviewVariant } from "@/lib/catalog/review-types";
 import { priceVariant } from "@/lib/catalog/pricing";
+import { PictureBoxes } from "./PictureBoxes";
+import { pictureRows } from "@/lib/catalog/picture-links";
+import { coloursOfProduct } from "@/lib/catalog/page-types";
 import { type GstTreatment, type RowFlag } from "@/lib/catalog/types";
 
 type VariantField = "sku" | "barcode" | "option1Value" | "option2Value" | "option3Value" | "quantity" | "costPrice" | "gstTreatment" | "freightPerUnitHome" | "retailOverride" | "compareAtPrice" | "grams";
@@ -687,7 +689,6 @@ function lookupMessage(d: { attempted: number; found: number; descriptions: numb
 
 function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, onClose, refresh, setMessage, metafieldColumns = [], signedAs = "" }: { metafieldColumns?: string[]; signedAs?: string; batchId: string; product: ReviewProduct; unassigned: Array<{ id: string; filename: string; url: string; hint: string }>; locked: boolean; publicBaseUrl: string; onClose: () => void; refresh: () => Promise<void>; setMessage: (m: { tone: "info" | "success" | "warning" | "danger"; text: string } | null) => void }) {
   const [tab, setTab] = useState<"images" | "details">("images");
-  const [url, setUrl] = useState("");
   const [variantForUrl, setVariantForUrl] = useState("");
   const [dragging, setDragging] = useState(false);
   const [pending, start] = useTransition();
@@ -733,11 +734,8 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
                   <div className="mt-2 flex items-center justify-center gap-2"><Button size="sm" onClick={() => inputRef.current?.click()}>Choose files</Button><input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && upload(e.target.files)} /></div>
                   {!publicBaseUrl && <div className="mt-2 text-[11px] text-amber-700">Set a public base URL in Settings so uploaded images get public HTTPS links for Shopify.</div>}
                 </div>
-                <div className="flex gap-2">
-                  <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… image URL" className={INPUT} />
-                  <Button size="sm" disabled={!url || pending} onClick={() => start(async () => { const r = await addImageUrlAction(product.id, url, variantForUrl || null); setMessage(r.ok ? (r.data?.validated ? { tone: "success", text: "Image added." } : { tone: "warning", text: `Image added but could not be verified (${r.data?.reason}).` }) : { tone: "danger", text: r.error }); setUrl(""); await refresh(); })}>Add</Button>
-                </div>
-                <label className="block text-xs text-[var(--ink-soft)]">Attach new images to:
+                <PictureBoxes key={product.images.map((i) => i.id).join("|")} productId={product.id} pictures={pictureRows(product, product.images)} colours={coloursOfProduct(product)} locked={locked} onChanged={refresh} pageBoxAbove={false} />
+                <label className="block text-xs text-[var(--ink-soft)]">Attach dropped files to:
                   <select value={variantForUrl} onChange={(e) => setVariantForUrl(e.target.value)} className={`${INPUT} mt-1`}><option value="">Whole product</option>{product.variants.map((v) => <option key={v.id} value={v.id}>{variantLabel(v.id)} {v.sku && `(${v.sku})`}</option>)}</select>
                 </label>
               </>

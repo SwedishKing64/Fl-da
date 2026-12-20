@@ -69,7 +69,7 @@ export function ShopForm({ profile, next }: { profile: ShopProfile; next?: strin
         Snaben learns your product types from your store, your website or your Shopify export, your supplier formats from their invoices, and how you list from the rules you set, all on <strong>Teach Snaben</strong>. A trade to start from only fills the gaps until it has; nothing from any other shop carries over.
       </p>
 
-      <Field label="Marker tag" hint="Optional. A tag written on everything Snaben builds, with the builder's initials on the end (abc → abc-jd), so you can find its work in Shopify. Leave empty for none." className="sm:col-span-2">
+      <Field label="A tag to find Snaben's work by" hint="Optional. A short word Snaben adds as a tag to every product it builds, with the builder's initials on the end (abc → abc-jd), so you can search for them in Shopify and see who built what. Leave empty for none." className="sm:col-span-2">
         <input name="marker" defaultValue={profile.marker} maxLength={12} className={INPUT} placeholder="floda" />
       </Field>
 

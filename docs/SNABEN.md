@@ -416,6 +416,13 @@ supplier's sample for a shop that wants to see it work first. "Reading documents
 on a copy that needs a key of its own. Everything else a shop was once asked in setup is learned
 from its first invoices or taught on Teach Snaben, and reachable by its old `?step=` address.
 
+Beside every Connect form a step-by-step guide follows Shopify's own screens (where the store's
+name is, which login may install apps, what the approval shows, the token path click by click),
+and a Help page in the menu holds the first ten minutes, that guide, where pages and pictures
+go, and what Snaben never does. On the batch page each new product has a box for its page on
+the brand's website and a box for each picture the shop wants, one link each, with a colour to
+mark it as (2026-12-20).
+
 ## What is next
 
 1. The first outside shop on the desktop app, with their own export and their own paperwork.

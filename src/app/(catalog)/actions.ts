@@ -13,6 +13,7 @@ import { logAudit } from "@/lib/catalog/audit";
 import { saveRun } from "@/lib/catalog/work-runs";
 import { getSettings, saveSettings } from "@/lib/catalog/settings";
 import { checkImageUrl, recordLibraryImages } from "@/lib/catalog/images";
+import { cleanPictureUrl, variantForColour } from "@/lib/catalog/picture-links";
 import { backupNow, restoreBackup } from "@/lib/catalog/backup";
 import { catalogueKnown, decideMatch, pushBatch, reconcileBatch, refreshCatalogueIfStale, rollbackBatch, ShopifyError, type ReconcileCounts } from "@/lib/catalog/shopify";
 import { enrichBatchSeo } from "@/lib/catalog/seo";
@@ -3667,4 +3668,29 @@ export async function startSampleInvoiceAction(): Promise<ActionResult<{ id: str
   } catch (err) {
     return fail(err);
   }
+}
+
+/**
+ * One picture, by its link, beside a product's page (asked 2026-12-20). A box for each picture
+ * the shop wants, and one for the page: the page gives its pictures when read, and a picture
+ * pasted here is kept as well, for one colour where a colour is named. A page's address in a
+ * picture box is the usual slip, and is sent back to the page box rather than kept as a picture
+ * Shopify could never show.
+ */
+export async function addPictureLinkAction(productId: string, raw: string, colour = ""): Promise<ActionResult<{ id: string; url: string; validated: boolean; reason?: string; colour: string }>> {
+  return safely(async () => {
+    await requireUser();
+    const cleaned = cleanPictureUrl(raw);
+    if ("error" in cleaned) return { ok: false, error: cleaned.error || "Paste the picture's link first." };
+    const product = await prisma.product.findUnique({ where: { id: productId }, select: { option1Name: true, option2Name: true, option3Name: true, variants: { select: { id: true, option1Value: true, option2Value: true, option3Value: true }, orderBy: { sortOrder: "asc" } } } });
+    if (!product) return { ok: false, error: "Product not found" };
+    const check = await checkImageUrl(cleaned.url);
+    if (!check.ok && check.reason?.startsWith("Not an image")) return { ok: false, error: "That link is a page, not a picture. Paste it in the page box above and Snaben takes the pictures from it; a picture's own link usually ends in .jpg, .png or .webp." };
+    const existing = await prisma.productImage.findFirst({ where: { productId, url: cleaned.url }, select: { id: true } });
+    if (existing) return { ok: false, error: "That picture is already on this product." };
+    const variantId = variantForColour(product, colour);
+    const count = await prisma.productImage.count({ where: { productId } });
+    const made = await prisma.productImage.create({ data: { productId, variantId, url: cleaned.url, position: count + 1, source: "MANUAL", validated: check.ok } });
+    return { ok: true, data: { id: made.id, url: made.url, validated: check.ok, reason: check.reason, colour: variantId ? colour : "" } };
+  });
 }

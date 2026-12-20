@@ -88,10 +88,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <ApiKeyForm source={apiKeySource()} tail={keyTail(storedKey)} />
           </Card>
           {licenceServer() && (
-            <Card title="Licence">
-              <LicenceForm state={await currentLicence()} use={await monthUse()} reading={await readingUsage()} servers={await servers()} override={await getServerOverride()} />
-              <ShareLayouts on={settings.shareLayouts !== false} />
-            </Card>
+            <div id="licence">
+              <Card title="Licence">
+                <LicenceForm state={await currentLicence()} use={await monthUse()} reading={await readingUsage()} servers={await servers()} override={await getServerOverride()} />
+                <ShareLayouts on={settings.shareLayouts !== false} />
+              </Card>
+            </div>
           )}
         </div>
       </div>

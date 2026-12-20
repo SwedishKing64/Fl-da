@@ -402,6 +402,26 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-20 **A box for each picture, beside the page's box; a Shopify guide; Help.** Under each
+  new product on the batch and review pages there are now two kinds of box (asked 2026-12-20):
+  the product's page on the brand's website, labelled as such (and one per colour, as before),
+  and *Pictures, one link each*: a picture's own address, kept as soon as it is pasted, another
+  empty box always waiting and "Another picture" for more, each box with a colour to mark the
+  picture as (tied to that colour's first variant; the export spreads it to the colour's
+  variants). The same boxes replace the single "image URL" field in the review drawer; dropped
+  files stay there. A page's address pasted in a picture box is refused and sent to the page box
+  (`addPictureLinkAction`; `picture-links.ts` cleans the address, keeps a CDN's query, refuses
+  files and private hosts). *Prices and stock* still asks pages only: its products are not built
+  until the delivery is applied. Beside every Connect form (setup, Settings, Teach Snaben) sits
+  "How to connect, step by step" (`ShopifyGuide.tsx`): where the store's name is read off the
+  admin's address bar, the login that may install apps, what Shopify's screen shows, what
+  happens after; the custom-app token path click by click with the seven scopes; what Snaben does
+  with the connection and never does; the usual failures. A `/help` page for every role (the
+  first ten minutes, the guide, pages and pictures, what Snaben never does, who to write to) is
+  in the menu. Smaller trips: the first screen says what comes next and that it takes about ten
+  minutes; the marker tag is explained in plain words; Settings' licence card has an anchor the
+  sign-in-first notice links to.
+
 - 2026-12-20 **The front door, the rest of it.** A forgotten website password now gets a
   reset link (`/account/forgot`, `/account/reset?token=`; `reset-token.ts`, `ClientReset` holds
   the token's hash for an hour, used once, every other session ended on reset). Email goes
@@ -741,7 +761,7 @@ Open at handover:
 | Bindings and mount charge | `src/lib/catalog/mount.ts`, `adjust.ts` (`setMountPrice`), `adjust-plan.ts` (the chat's plan) |
 | Delivery to an export | `src/lib/catalog/delivery.ts`, `reconcile.ts`, `reference-match.ts`, `specs.ts` |
 | Kinds of product | `src/lib/catalog/kinds.ts`, `instructions.ts` (`types`, `typesSeen`), `narrow-export.ts` |
-| Pages and pictures | `src/lib/catalog/extract/page.ts`, `shopify-store.ts`, `pictures.ts`, `colour-match.ts` |
+| Pages and pictures | `src/lib/catalog/extract/page.ts`, `shopify-store.ts`, `pictures.ts`, `colour-match.ts`, `picture-links.ts` (a box per picture; `review/PictureBoxes.tsx`) |
 | Categorising and tagging | `src/lib/catalog/grouping.ts`, `categorize.ts`, `accessories.ts`, `packs.ts`, `product-tags.ts`, `tagging.ts`, `taxonomy.ts` (the vocabulary in force), `tag-spelling.ts`, `learn.ts` (from the shop's export), `shop-profile.ts` |
 | Setup, clients, licences, desktop | `src/app/(catalog)/(setup)/setup/`, `(app)/clients/`, `src/lib/catalog/licence.ts`, `licence-store.ts`, `desktop/`, `scripts/desktop-build.mjs` |
 | Supplier layouts | `src/lib/catalog/mapping.ts`, `layout.ts`, `shared-layouts.ts` (shared between shops) |

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { findProductPagesAction, readProductLinkAction, setColourLinkAction, setProductLinkAction } from "@/app/(catalog)/actions";
 import { Alert, Button, Card } from "@/app/(catalog)/ui";
 import { flatHandleOf, type ColourLink } from "@/lib/catalog/page-types";
+import { PictureBoxes } from "./PictureBoxes";
+import type { PictureRow } from "@/lib/catalog/picture-links";
 
 /**
  * A box for the product's own web page under every product's name.
@@ -18,8 +20,11 @@ import { flatHandleOf, type ColourLink } from "@/lib/catalog/page-types";
  * A product in more than one colour can be given a page for each colour as well (asked
  * 2026-10-19): each colour's page gives that colour its pictures, and the first of them becomes the
  * picture of that colour's variants.
+ *
+ * Under the page's box sit the picture boxes (asked 2026-12-20): one link per picture the shop
+ * wants, beside the page that brings the rest. See PictureBoxes.
  */
-interface Row { id: string; title: string; handle: string; url: string; status: string; inShop: boolean; colours?: string[]; colourLinks?: ColourLink[] }
+interface Row { id: string; title: string; handle: string; url: string; status: string; inShop: boolean; colours?: string[]; colourLinks?: ColourLink[]; pictures?: PictureRow[] }
 
 const ck = (id: string, colour: string) => `${id}|${colour.toLowerCase()}`;
 
@@ -245,7 +250,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
       <p className="mb-3 text-xs text-[var(--ink-soft)]">
         {own.length === 0
           ? <>Every product here is one the shop already lists, so each keeps the page it has. Nothing to link.</>
-          : <>Paste each new product&rsquo;s own page under its name and its description, details and pictures are taken from it. <strong>Where a product comes in more than one colour, paste a separate page for each colour</strong> in that colour&rsquo;s box &mdash; open the brand&rsquo;s page with that colour selected and copy that link &mdash; so each colour gets its own pictures. Snaben looks for each page itself when this opens, and each colour&rsquo;s too where the brand has one. A product with no link is left exactly as it is.</>}
+          : <>Under each new product&rsquo;s name there is a box for its page on the brand&rsquo;s website, and a box for each picture you want. Paste the page and its description, details and pictures are taken from it; paste a picture&rsquo;s own link and that picture is kept as well. <strong>Where a product comes in more than one colour, paste a separate page for each colour</strong> in that colour&rsquo;s box &mdash; open the brand&rsquo;s page with that colour selected and copy that link &mdash; so each colour gets its own pictures. Snaben looks for each page itself when this opens, and each colour&rsquo;s too where the brand has one. A product with no link is left exactly as it is.</>}
         {read > 0 && <> {read} read so far.</>}
         {own.length > 0 && <> Or let Snaben find them: it tries each brand&rsquo;s usual address first, learned from the links pasted before, then searches, and keeps a page only when it is titled like the product.</>}
         {found && <> <strong>{found}</strong></>}
@@ -265,18 +270,19 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
             return (
               <li key={p.id}>
                 <div className="text-sm font-medium">{p.title}</div>
+                <label htmlFor={`link-${p.id}`} className="mt-1 block text-xs text-[var(--ink-soft)]">Its page on the brand&rsquo;s website</label>
                 <input
                   id={`link-${p.id}`}
                   type="url"
                   inputMode="url"
                   value={urls[p.id] ?? ""}
                   disabled={locked || reading === p.id}
-                  placeholder={coloursOf(p).length > 1 ? "This product's page, for the description (or leave it to the colours' pages below)" : coloursOf(p).length === 1 ? `Link to the ${coloursOf(p)[0]} page — opened with ${coloursOf(p)[0]} selected` : "Link to this product's page"}
+                  placeholder={coloursOf(p).length > 1 ? "https://… the product's page, for the description (or leave it to the colours' pages below)" : coloursOf(p).length === 1 ? `https://… the ${coloursOf(p)[0]} page, opened with ${coloursOf(p)[0]} selected` : "https://… the product's page"}
                   onChange={(e) => setUrls((u) => ({ ...u, [p.id]: e.target.value }))}
                   onPaste={(e) => { const link = pastedLink(e); if (!link || locked) return; e.preventDefault(); setUrls((u) => ({ ...u, [p.id]: link })); void readOne(p, () => save(p.id, link)); }}
                   onBlur={() => void save(p.id)}
                   onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-                  className="mt-1 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-sm outline-none focus:border-[var(--violet)] focus:ring-2 focus:ring-[var(--violet-soft)] disabled:bg-neutral-50"
+                  className="mt-0.5 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-sm outline-none focus:border-[var(--violet)] focus:ring-2 focus:ring-[var(--violet-soft)] disabled:bg-neutral-50"
                 />
                 {coloursOf(p).length > 1 && (
                   <div className="mt-1">
@@ -312,6 +318,7 @@ export function LinksPanel({ batchId, products, locked }: { batchId: string; pro
                 {reading !== p.id && note?.text && <div className={note.tone === "bad" ? "mt-1 text-xs text-red-700" : note.tone === "warn" ? "mt-1 text-xs text-amber-800" : "mt-1 text-xs text-[var(--ink-soft)]"}>{note.text}</div>}
                 {reading !== p.id && !note?.text && stand[p.id] === "failed" && <div className="mt-1 text-xs text-red-700">The link could not be read last time. Check it, or paste the description in by hand.</div>}
                 {reading !== p.id && !note?.text && stand[p.id] === "read" && <div className="mt-1 text-xs text-[var(--ink-soft)]">Read.</div>}
+                <PictureBoxes productId={p.id} pictures={p.pictures ?? []} colours={coloursOf(p)} locked={locked} onChanged={() => router.refresh()} />
               </li>
             );
           })}

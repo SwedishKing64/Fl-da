@@ -47,6 +47,7 @@ export function DoneStep({ shopName, learned, aiReady, skipped, store = "", corr
           <li><strong className="text-[var(--ink)]">Tidy a document</strong>: a photo of scribbled-on paperwork becomes a table you can check and save as a CSV the other two take.</li>
           <li><strong className="text-[var(--ink)]">Settings</strong>: staff accounts, the shop, the store, the key.</li>
         </ol>
+        <p className="mt-2 text-[var(--ink-soft)]"><Link href="/help" className="font-semibold text-[var(--meta)]">Help</Link> has all of this again, with the Shopify steps, whenever you need it.</p>
       </div>
       <div className="mt-5">
         <Button variant="primary" icon="🏠" disabled={pending} onClick={() => start(() => finishSetupAction())}>{pending ? "Opening…" : "Go to Snaben"}</Button>

@@ -39,6 +39,7 @@ export function FirstAccountStep({ site, servers, override }: { site: string; se
         {state && !state.ok && /could not be reached/.test(state.error) && <LicenceServerForm servers={servers} override={override} />}
         <Button type="submit" variant="primary" icon="👤" className="w-full" disabled={pending}>{pending ? (mode === "account" ? "Signing in…" : "Checking the key…") : "Sign in and continue"}</Button>
       </ActionForm>
+      <p className="mt-4 text-[13px] text-[var(--ink-soft)]"><strong className="text-[var(--ink)]">What comes next:</strong> your Shopify store (one click, with a step-by-step guide beside it), a few words about your shop, and a first invoice read together. About ten minutes, and each step can be left for later.</p>
     </Card>
   );
 }

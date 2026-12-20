@@ -98,7 +98,7 @@ export interface TeachingInput {
   seasons?: SeasonVocabulary;
 }
 
-export const SOURCE_LABELS: Record<Source, string> = { export: "from your export", website: "from your website", you: "you set this", floda: "Snaben's own", supplier: "from paperwork" };
+export const SOURCE_LABELS: Record<Source, string> = { export: "from your products", website: "from your website", you: "you set this", floda: "Snaben's own", supplier: "from paperwork" };
 
 const quote = (s: string) => `"${s}"`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -120,15 +120,15 @@ function filing(input: TeachingInput): Belief[] {
   if (website && website.categories.length) {
     out.push({ id: "website.types", source: "website", sentence: `Your website's ${plural(website.categories.length, "product type")} are the types a product can be filed under; one outside them is flagged, never invented.`, edit: { kind: "link", href: "#website", label: "Read the website again" } });
   } else if (learned && learned.types.length) {
-    out.push({ id: "learned.types", source: "export", sentence: `Your export taught ${plural(learned.types.length, "product type")}: ${andList(types.slice(0, 8))}${types.length > 8 ? ` and ${types.length - 8} more` : ""}. A Type outside them is flagged.`, edit: { kind: "link", href: "#export", label: "Read another export" } });
+    out.push({ id: "learned.types", source: "export", sentence: `Your product file taught ${plural(learned.types.length, "product type")}: ${andList(types.slice(0, 8))}${types.length > 8 ? ` and ${types.length - 8} more` : ""}. A Type outside them is flagged.`, edit: { kind: "link", href: "#export", label: "Read another export" } });
   } else {
-    out.push({ id: "types.none", source: "floda", sentence: "No product types yet. Read your website or your catalogue export, and every listing's Type is picked from that list.", edit: { kind: "link", href: "#export", label: "Read an export" } });
+    out.push({ id: "types.none", source: "floda", sentence: "No product types yet. Drop in your product file or read your website, and every listing's type is picked from that list.", edit: { kind: "link", href: "#export", label: "Drop in your products" } });
   }
   if (learned?.sections.length) out.push({ id: "learned.sections", source: "export", sentence: `Menu tags that run across types: ${andList(learned.sections)}. A product gets its type's menu tag as well as its own.` });
   if (learned?.optionTags?.length) out.push({ id: "learned.optionTags", source: "export", sentence: `Your tags carry each product's variants, ${describeOptionTags(learned.optionTags)}. Snaben writes those from the variants of every new product; nobody adds them by hand.` });
   for (const k of house.kinds) {
     const name = k.calledAs || k.type;
-    if (k.calledAs && k.calledAs !== k.type) out.push({ id: `kind.calledAs.${k.type}`, source: "export", sentence: `What your export calls ${quote(k.type)} is filed as ${quote(k.calledAs)}.`, edit: { kind: "kind", type: k.type, field: "calledAs", value: k.calledAs, label: `${k.type} is filed as` } });
+    if (k.calledAs && k.calledAs !== k.type) out.push({ id: `kind.calledAs.${k.type}`, source: "export", sentence: `What your store calls ${quote(k.type)} is filed as ${quote(k.calledAs)}.`, edit: { kind: "kind", type: k.type, field: "calledAs", value: k.calledAs, label: `${k.type} is filed as` } });
     out.push({ id: `kind.tags.${k.type}`, source: k.tags.length ? "export" : "floda", sentence: k.tags.length ? `${name}: every one is tagged ${andList(k.tags)}.` : `${name}: no tag every one gets.`, edit: { kind: "kind", type: k.type, field: "tags", value: k.tags.join(", "), label: `Tags every ${name} product gets` } });
     if (k.variesTags?.length) out.push({ id: `kind.varies.${k.type}`, source: "export", sentence: `${name}: some are tagged ${andList(k.variesTags.slice(0, 6))}${k.variesTags.length > 6 ? ` (${k.variesTags.length - 6} more)` : ""}, picked for each product by what it is.`, edit: { kind: "kind", type: k.type, field: "variesTags", value: k.variesTags.join(", "), label: `Tags some ${name} products get` } });
   }
@@ -147,7 +147,7 @@ function filing(input: TeachingInput): Belief[] {
   }
   if (input.shelves) {
     if (input.shelves.length) describeShelves(input.shelves).forEach((sentence, i) => out.push({ id: `shelf:${i}`, source: "you", sentence, edit: { kind: "link", href: "#shelves", label: "Your shelves" } }));
-    else out.push({ id: "shelves.none", source: "floda", sentence: "Tags and collections are written as your export and website have them: nothing renamed, merged or nested yet.", edit: { kind: "link", href: "#shelves", label: "Your shelves" } });
+    else out.push({ id: "shelves.none", source: "floda", sentence: "Tags and collections are written as your store and website have them: nothing renamed, merged or nested yet.", edit: { kind: "link", href: "#shelves", label: "Your shelves" } });
   }
   if (input.seasons) out.push({ id: "seasons", source: input.seasons.seasons.length ? "you" : "floda", sentence: describeSeasons(input.seasons), edit: { kind: "link", href: "#shelves", label: "Your seasons" } });
   out.push({ id: "floda.tags.closed", source: "floda", sentence: "Tags are matched, never invented: a tag your shop has never used is taken off the product and proposed to you here; approved, it is one of yours." });
@@ -208,10 +208,10 @@ function variants(input: TeachingInput): Belief[] {
     out.push({ id: `plan:${type}`, source: "floda", sentence: `${type}: sold by ${andList(plan)} where the lines vary that way.`, edit: { kind: "template", template: { id: "", scope: "PRODUCT_TYPE", matchValue: type, optionNames: plan, tags: [], productType: "", notes: "", active: true } } });
   }
   if (planned.length > 30) out.push({ id: "plan:more", source: "floda", sentence: `${planned.length - 30} more product types are sold by what their trade sells them by; say otherwise for any of them with Add a rule.` });
-  if (!shopTypes.length && !said.size) out.push({ id: "plan:none", source: "floda", sentence: "Each product type is sold by what its trade sells it by: size and colour, a length, a capacity. Read your export and each of your types is listed here with its options.", edit: { kind: "link", href: "#export", label: "Read an export" } });
+  if (!shopTypes.length && !said.size) out.push({ id: "plan:none", source: "floda", sentence: "Each product type is sold by what its trade sells it by: size and colour, a length, a capacity. Drop in your product file and each of your types is listed here with its options.", edit: { kind: "link", href: "#export", label: "Drop in your products" } });
   const id = input.house.identifiers;
   const own: Source = input.house.savedAt ? "you" : "floda";
-  out.push({ id: "house.identifiers.sku", source: own, sentence: id.sku === "supplier" ? "The SKU is the supplier's code for the variant." : id.sku === "barcode" ? "The barcode is written as the SKU." : "SKUs are left empty.", edit: { kind: "house-choice", path: "identifiers.sku", label: "The SKU column", options: [{ key: "supplier", title: "Supplier's code", text: "V2610112.172" }, { key: "barcode", title: "The barcode", text: "4045251234567" }, { key: "none", title: "Empty", text: "Never written" }], current: id.sku } });
+  out.push({ id: "house.identifiers.sku", source: own, sentence: id.sku === "supplier" ? "The product code is the supplier's code." : id.sku === "barcode" ? "The barcode is used as the product code." : "Product codes are left empty.", edit: { kind: "house-choice", path: "identifiers.sku", label: "The product code", options: [{ key: "supplier", title: "Supplier's code", text: "V2610112.172" }, { key: "barcode", title: "The barcode", text: "4045251234567" }, { key: "none", title: "Empty", text: "Never written" }], current: id.sku } });
   out.push({ id: "house.identifiers.barcode", source: own, sentence: id.barcode === "required" ? "Every variant needs a barcode; one without is flagged." : id.barcode === "keep" ? "A barcode is kept when the paperwork has it, and its check digit is checked." : "Barcodes are never written.", edit: { kind: "house-choice", path: "identifiers.barcode", label: "Barcodes", options: [{ key: "keep", title: "Kept when given", text: "From the paperwork" }, { key: "required", title: "Required", text: "Flagged when missing" }, { key: "none", title: "Never", text: "Left empty" }], current: id.barcode } });
   const w = input.house.weights;
   out.push({ id: "house.weights", source: w.mode === "none" ? "floda" : "you", sentence: w.mode === "none" ? "No shipping weight is written." : w.mode === "fixed" ? `Every variant weighs ${fromGrams(w.fixedGrams, w.unit)} ${w.unit}.` : `Weight by type: ${andList(w.byKind.filter((k) => k.type.trim()).map((k) => `${k.type} ${fromGrams(k.grams, w.unit)} ${w.unit}`)) || "none set yet"}.`, edit: { kind: "weights", weights: w } });
@@ -254,7 +254,7 @@ function checks(input: TeachingInput): Belief[] {
   const out: Belief[] = describeChecks(input.checks ?? {}).map((c) => ({ id: `check:${c.code}`, source: c.own ? "you" : "floda", sentence: c.sentence, edit: { kind: "check", code: c.code, current: c.mode } }));
   if (input.settings.newProductStatus) out.push({ id: "setting.newProductStatus", source: input.settings.newProductStatus === "draft" ? "floda" : "you", sentence: describeNewProductStatus(input.settings.newProductStatus), edit: { kind: "setting-choice", key: "newProductStatus", label: "A new product starts as", options: [{ key: "draft", title: "A draft", text: "Published on the store by a person" }, { key: "active", title: "Live", text: "On the store the moment it is pushed" }], current: input.settings.newProductStatus } });
   if (input.settings.agentMay) out.push({ id: "setting.agentMay", source: Object.values(input.settings.agentMay).every(Boolean) ? "floda" : "you", sentence: describeAgentMay(input.settings.agentMay), edit: { kind: "agent-may", current: input.settings.agentMay } });
-  out.push({ id: "floda.checks.hard", source: "floda", sentence: "A duplicate handle, two variants with the same options, a missing title or a product that could be two in the shop always stops a push: Shopify would refuse it or the wrong product would change." });
+  out.push({ id: "floda.checks.hard", source: "floda", sentence: "A duplicate handle, two variants with the same options, a missing title or a product that could be two in the shop always stops a send: Shopify would refuse it or the wrong product would change." });
   return out;
 }
 
@@ -281,9 +281,9 @@ export const AREAS: Array<{ key: AreaKey; title: string; blurb: string }> = [
   { key: "descriptions", title: "Descriptions", blurb: "How the description is laid out and written." },
   { key: "variants", title: "Variants", blurb: "What a product is sold by, and what each variant carries." },
   { key: "pricing", title: "Pricing", blurb: "How a retail price is set from the cost." },
-  { key: "seo", title: "SEO titles and descriptions", blurb: "The search text written on every product." },
+  { key: "seo", title: "Search text", blurb: "The title and description Google shows for every product." },
   { key: "suppliers", title: "Suppliers' invoices", blurb: "How each supplier's paperwork reads." },
-  { key: "checks", title: "Before a push", blurb: "Which checks stop a push to Shopify, and which only warn. The CSV export never stops." },
+  { key: "checks", title: "Before sending", blurb: "Which checks stop a send to the store, and which only warn. The file is never stopped." },
 ];
 
 export function buildAreas(input: TeachingInput): Area[] {

@@ -8,11 +8,11 @@ export type SetupStep = "account" | "plan" | "store" | "shop" | "learn" | "house
  * steps, though every old step can still be opened by its address.
  */
 export const STEPS: Array<{ key: SetupStep; label: string }> = [
-  { key: "account", label: "Your account" },
-  { key: "store", label: "Your store" },
-  { key: "shop", label: "What you sell" },
-  { key: "ai", label: "Reading documents" },
-  { key: "first", label: "First invoice" },
+  { key: "account", label: "Account" },
+  { key: "store", label: "Store" },
+  { key: "shop", label: "Shop" },
+  { key: "ai", label: "Reading" },
+  { key: "first", label: "Invoice" },
   { key: "done", label: "Ready" },
 ];
 

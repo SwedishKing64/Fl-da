@@ -20,7 +20,7 @@ export async function RunHistory({ kind }: { kind: RunKind }) {
   return (
     <Card title="History">
       <p className="mb-3 text-xs text-[var(--ink-soft)]">
-        Each time the {kind === "PRICES" ? "updated files are" : "bills sheet is"} downloaded it is kept here — who, when, what was done and from which documents — with the file{kind === "PRICES" ? "s" : ""} to download again. The newest {RUNS_WITH_FILES} keep their files; older ones keep what they did.
+        Every file you downloaded, with who made it and when. The newest {RUNS_WITH_FILES} can be downloaded again.
       </p>
       {runs === null ? <Empty>The history could not be read just now.</Empty> : runs.length === 0 ? <Empty>Nothing downloaded yet.</Empty> : (
         <ul className="divide-y divide-[var(--line-soft)]">

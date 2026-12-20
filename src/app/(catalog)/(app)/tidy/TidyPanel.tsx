@@ -28,8 +28,8 @@ type NumberKey = "quantity" | "unitPrice" | "bindingUnitPrice" | "discountPercen
 type TextKey = "sku" | "bindingSku" | "description" | "colour" | "size" | "season" | "gender" | "notes";
 
 const COLUMNS: Array<{ key: TextKey | NumberKey; label: string; width: string; number?: boolean }> = [
-  { key: "sku", label: "SKU", width: "w-24" },
-  { key: "bindingSku", label: "Binding SKU", width: "w-24" },
+  { key: "sku", label: "Code", width: "w-24" },
+  { key: "bindingSku", label: "Binding code", width: "w-24" },
   { key: "description", label: "Description", width: "min-w-[18rem]" },
   { key: "colour", label: "Colour", width: "w-20" },
   { key: "size", label: "Size", width: "w-16" },
@@ -108,15 +108,15 @@ export function TidyPanel({ aiEnabled }: { aiEnabled: boolean }) {
       {!aiEnabled && <Alert tone="warning">Reading a document needs reading switched on, in Settings.</Alert>}
       <Card title="The document">
         <p className="mb-3 text-xs text-[var(--ink-soft)]">
-          A photo or a scan: JPEG, PNG, an iPhone HEIC, or a PDF. Several photos are the pages of one document and are read together. The pen counts: a price in the margin is read as the recommended retail, a percentage as the discount, a year as the season, and everything else written against a line is kept as a note on it. A ski with its binding bracketed beneath it comes out as one package.
+          A photo, a scan or a PDF. Several photos are read as the pages of one document. Handwriting counts: a price in the margin, a discount, a note against a line.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button icon="📷" size="sm" disabled={busy} onClick={() => fileRef.current?.click()}>{files.length > 0 ? "Choose different pages" : "Choose the photo or PDF"}</Button>
           <input ref={fileRef} type="file" multiple accept="image/*,.heic,.heif,.pdf,application/pdf" className="hidden" onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
           {files.length > 0 && <span className="text-sm text-[var(--ink-soft)]">{files.map((f) => f.name).join(", ")}</span>}
         </div>
-        <label className="mt-3 block text-xs font-medium text-[var(--ink-soft)]" htmlFor="tidy-hint">What the handwriting means, if it needs saying</label>
-        <input id="tidy-hint" className={cx(INPUT, "mt-1")} value={hint} disabled={busy} onChange={(e) => setHint(e.target.value)} placeholder="e.g. the red numbers are the package RRPs; 2998 means closeout; the right-hand column is our cost after freight" />
+        <label className="mt-3 block text-xs font-medium text-[var(--ink-soft)]" htmlFor="tidy-hint">Anything to explain about the handwriting?</label>
+        <input id="tidy-hint" className={cx(INPUT, "mt-1")} value={hint} disabled={busy} onChange={(e) => setHint(e.target.value)} placeholder="e.g. the red numbers are the retail prices" />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button variant="primary" icon="✨" disabled={busy || files.length === 0 || !aiEnabled} onClick={() => void readDocument()}>{busy ? progress || "Reading…" : "Read it into a table"}</Button>
           {busy && <span className="text-xs text-[var(--ink-soft)]">A page takes a minute or two.</span>}
@@ -129,7 +129,7 @@ export function TidyPanel({ aiEnabled }: { aiEnabled: boolean }) {
           title={<>{transcript.supplier || "Document"}{transcript.reference ? <span className="font-normal text-[var(--ink-soft)]"> · {transcript.reference}</span> : ""}{transcript.date ? <span className="font-normal text-[var(--ink-soft)]"> · {transcript.date}</span> : ""}</>}
           actions={<>
             <Button icon="➕" size="sm" onClick={() => setTranscript((t) => (t ? { ...t, rows: [...t.rows, blank()] } : t))}>Add a row</Button>
-            <Button size="sm" variant="primary" icon="⬇️" onClick={download}>Download the CSV</Button>
+            <Button size="sm" variant="primary" icon="⬇️" onClick={download}>Save the table</Button>
           </>}
         >
           {transcript.remarks && <p className="mb-2 text-sm"><span className="font-medium">Written on the page:</span> {transcript.remarks}</p>}
@@ -175,7 +175,7 @@ export function TidyPanel({ aiEnabled }: { aiEnabled: boolean }) {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-[var(--ink-soft)]">The CSV has these columns: {CSV_COLUMNS.join(", ")}. On Bulk uploads, load your export, then add this CSV with &ldquo;Add the invoice&rdquo;.</p>
+          <p className="mt-2 text-xs text-[var(--ink-soft)]">Columns: {CSV_COLUMNS.join(", ")}. The saved file can be dropped in as an invoice under New products or Prices and stock.</p>
         </Card>
       )}
     </div>

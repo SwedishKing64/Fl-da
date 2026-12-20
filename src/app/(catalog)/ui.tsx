@@ -68,6 +68,18 @@ export function Badge({ tone = "neutral", children, className }: { tone?: keyof 
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide", BADGE[tone], className)}>{children}</span>;
 }
 
+/** A batch's status in the shop's words: what is left to do with it, not the state machine's name. */
+export function statusLabel(status: string): string {
+  switch (status) {
+    case "DRAFT": return "reading";
+    case "REVIEW": return "to check";
+    case "EXPORTED": return "file made";
+    case "PUSHED": return "sent";
+    case "ROLLED_BACK": return "sending undone";
+    default: return status.replace(/_/g, " ").toLowerCase();
+  }
+}
+
 export function statusTone(status: string): keyof typeof BADGE {
   switch (status) {
     case "REVIEW": return "info";

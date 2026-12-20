@@ -23,7 +23,7 @@ export function ApiKeyForm({ source, tail, next }: { source: KeySource; tail: st
     <ActionForm action={action} state={state} className="space-y-3">
       {source === "settings" && <Alert tone="success">Reading is on (key ending {tail}). Paste another to replace it.</Alert>}
       {source === "floda" && <Alert tone="success">Reading is included in your plan. Nothing to set up.</Alert>}
-      <Field label="Reading key" hint="From console.anthropic.com. Kept on this computer only.">
+      <Field label="Reading key" hint="Write to us and we set it up, or paste a key from console.anthropic.com. Kept on this computer only.">
         <input name="key" type="password" className={INPUT} placeholder="sk-ant-…" autoComplete="off" />
       </Field>
       {state && (state.ok ? <Alert tone="success">{state.message}</Alert> : <Alert tone="danger">{state.error}</Alert>)}

@@ -28,7 +28,7 @@ import { RecipesCard } from "./RecipesCard";
 import { ShelvesCard } from "./ShelvesCard";
 import { lessonKey, lessonOutcome, lessonSentence, ripeLessons } from "@/lib/catalog/lessons";
 import { aiAvailable, apiKeySource } from "@/lib/catalog/anthropic";
-import { buildAreas, countBeliefs } from "@/lib/catalog/teaching";
+import { buildAreas } from "@/lib/catalog/teaching";
 import { getSettings } from "@/lib/catalog/settings";
 import { supplierRecords } from "@/lib/catalog/supplier-score";
 
@@ -93,7 +93,6 @@ export default async function TrainingPage() {
     shelves,
     seasons,
   });
-  const counts = countBeliefs(areas);
   const tags = [...new Set([...(learned?.sections ?? []), ...house.kinds.flatMap((k) => [...k.tags, ...(k.variesTags ?? [])]), ...templateRows.flatMap((t) => t.tags), ...tagRules.flatMap((r) => list(r.addTags))])].sort((a, b) => a.localeCompare(b));
   const brands = [...new Set([...(learned?.vendors ?? []).map((v) => v.name), ...suppliers.map((s) => s.defaultBrand ?? "").filter(Boolean)])].sort((a, b) => a.localeCompare(b));
   const pending = proposals.filter((p) => p.status === "PENDING").length;
@@ -101,14 +100,14 @@ export default async function TrainingPage() {
   const tiles: SourceTile[] = [
     {
       id: "export",
-      title: "Your catalogue export",
+      title: "Your products",
       teaches: "Types, tags, titles, variants, prices, descriptions: how you already list.",
       status: learned ? `${plural(learned.products, "product")} and ${plural(learned.types.length, "product type")} from ${learned.file || "your export"}` : store.configured ? "Read from your store" : "Nothing yet",
       taught: Boolean(learned) || store.configured,
       panel: (
         <div className="space-y-4">
           <p className="text-[14px] text-[var(--ink-soft)]">
-            In Shopify, export your products as a CSV (one product group at a time is fine) and drop it here. Snaben reads it on your computer and learns which product types you have, the tags that go with each, how titles are written, what each type is sold by, each brand&rsquo;s margin, the shape of your SEO titles and the way your descriptions are laid out. Then it lays the product types out for you to say what each is called and tagged.
+            In Shopify: Products → Export, then drop the file here. Snaben learns how you already list: your product types, tags, titles, sizes, prices and descriptions.
           </p>
           <LearnPanel learned={learned} kinds={house.kinds} shop={{ name: shopName(), taxRate: settings.gstRate, pricesIncludeTax: settings.pricesIncludeGst }} />
           <Details summary="Or connect the store" hint={store.configured ? "connected" : "read, not told"} className="!shadow-none">
@@ -125,7 +124,7 @@ export default async function TrainingPage() {
       taught: Boolean(website),
       panel: (
         <div className="space-y-4">
-          <p className="text-[14px] text-[var(--ink-soft)]">Snaben reads your site for its product categories. Tick the ones that are a product type, add any it missed, and every listing&rsquo;s Type is picked from that list; each type can then be given its tags and instructions below.</p>
+          <p className="text-[14px] text-[var(--ink-soft)]">Snaben reads your site for your product types. Tick the ones that are right.</p>
           <WebsiteForm saved={website} />
         </div>
       ),
@@ -138,7 +137,7 @@ export default async function TrainingPage() {
       taught: layouts.length > 0,
       panel: (
         <div className="space-y-4">
-          <p className="text-[14px] text-[var(--ink-soft)]">Drop in one invoice, order confirmation or order form from a supplier. Snaben reads it now, shows what it took every column for, and remembers the corrected layout for that supplier, so their next file reads the way this one was left.</p>
+          <p className="text-[14px] text-[var(--ink-soft)]">Drop in one invoice from a supplier. Fix anything Snaben got wrong and it remembers for next time.</p>
           {layouts.length > 0 && (
             <div className="overflow-auto rounded-[12px] border border-[var(--line)] bg-white">
               <table className="w-full text-[13.5px]">
@@ -170,7 +169,7 @@ export default async function TrainingPage() {
     <>
       <PageHeader
         title="Teach Snaben"
-        subtitle={<>What Snaben believes about how you list, in plain sentences, and where to teach it more. <strong>{n(counts.taught)}</strong> of these it learned from your shop; <strong>{n(counts.floda)}</strong> are its own defaults until you change them.</>}
+        subtitle="How Snaben lists for you, in plain sentences. Change any sentence that is not how you do it."
         actions={<><RulesHistory /><RulesFile /></>}
       />
 
@@ -188,8 +187,8 @@ export default async function TrainingPage() {
         </div>
       )}
 
-      <Details summary="More ways to teach: your voice, your shelves and seasons" hint="when the basics are done" className="mb-6" open={voiceTaught(voice) || shelves.length > 0}>
-        <p className="mb-4 text-[13.5px] text-[var(--ink-soft)]">The three tiles above and the rulebook below are enough for Snaben to list the way you do. These shape the writing and the filing further, and can wait until you have seen a few invoices through.</p>
+      <Details summary="More: your voice, shelves and seasons" hint="when the basics are done" className="mb-6" open={voiceTaught(voice) || shelves.length > 0}>
+        <p className="mb-4 text-[13.5px] text-[var(--ink-soft)]">These can wait until a few invoices have gone through.</p>
       <div id="voice" className="mb-6 scroll-mt-6">
           <Card title="Your voice" actions={<span className="text-[12.5px] text-[var(--ink-soft)]">The writer hears all of this on every product</span>}>
             <VoiceCard voice={voice} types={types} brands={brands} />
@@ -223,7 +222,7 @@ export default async function TrainingPage() {
         <Teach areas={areas} lists={{ types, tags, brands, taxName: taxName(), houseRules: settings.houseRules, houseNotes: house.notes }} />
       </div>
 
-      <p className="mt-6 text-[13px] text-[var(--ink-soft)]">The shop&apos;s name, country and tax, the reading key and staff accounts are on <Link href="/settings" className="font-semibold text-[var(--meta)]">Settings</Link>. The pricing rules are also on <Link href="/pricing" className="font-semibold text-[var(--meta)]">Pricing</Link>, with a calculator.</p>
+      <p className="mt-6 text-[13px] text-[var(--ink-soft)]">Your shop&apos;s details and staff are on <Link href="/settings" className="font-semibold text-[var(--meta)]">Settings</Link>. Prices have their own <Link href="/pricing" className="font-semibold text-[var(--meta)]">calculator</Link>.</p>
     </>
   );
 }

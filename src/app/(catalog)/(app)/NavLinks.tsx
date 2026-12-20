@@ -18,17 +18,21 @@ const ICONS: Record<string, React.ReactNode> = {
   clients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4.5-6.2" /></>,
 };
 
+/**
+ * The three jobs and Help first; the rest under "More" (asked 2026-12-20: a new shop needs
+ * Home, New products and Help, and nine equal items hid them).
+ */
 const LINKS = [
   { href: "/", label: "Home", icon: "dashboard", exact: true },
   { href: "/batches", label: "New products", icon: "batches" },
   { href: "/bulk", label: "Prices and stock", icon: "bulk" },
   { href: "/tidy", label: "Tidy a document", icon: "tidy" },
-  { href: "/pricing", label: "Price calculator", icon: "pricing" },
-  { href: "/history", label: "History", icon: "history" },
   { href: "/help", label: "Help", icon: "help" },
-  { href: "/training", label: "Teach Snaben", icon: "training", admin: true },
-  { href: "/settings", label: "Settings", icon: "settings", admin: true },
-  { href: "/clients", label: "Clients", icon: "clients", admin: true, vendor: true },
+  { href: "/pricing", label: "Price calculator", icon: "pricing", more: true },
+  { href: "/history", label: "History", icon: "history", more: true },
+  { href: "/training", label: "Teach Snaben", icon: "training", admin: true, more: true },
+  { href: "/settings", label: "Settings", icon: "settings", admin: true, more: true },
+  { href: "/clients", label: "Clients", icon: "clients", admin: true, vendor: true, more: true },
 ];
 
 export function NavIcon({ name, className }: { name: string; className?: string }) {
@@ -45,19 +49,24 @@ export function NavLinks({ isAdmin, vendor, compact }: { isAdmin: boolean; vendo
   if (compact) {
     return (
       <select className="rounded-[10px] border border-[var(--line)] bg-white px-2.5 py-1.5 text-sm font-medium" value={links.find((l) => (l.exact ? pathname === l.href : pathname.startsWith(l.href)))?.href ?? "/"} onChange={(e) => (window.location.href = e.target.value)}>
-        {links.map((l) => <option key={l.href} value={l.href}>{l.label}</option>)}
+        {links.filter((l) => !l.more).map((l) => <option key={l.href} value={l.href}>{l.label}</option>)}
+        <optgroup label="More">{links.filter((l) => l.more).map((l) => <option key={l.href} value={l.href}>{l.label}</option>)}</optgroup>
       </select>
     );
   }
   return (
     <nav className="flex flex-col gap-1 px-3 py-2">
-      {links.map((l) => {
+      {links.map((l, i) => {
         const active = l.exact ? pathname === l.href : pathname.startsWith(l.href);
+        const firstMore = l.more && !links[i - 1]?.more;
         return (
-          <Link key={l.href} href={l.href} className={cx("nav-link", active && "on")} aria-current={active ? "page" : undefined}>
-            <span className="nav-ico"><NavIcon name={l.icon} /></span>
-            {l.label}
-          </Link>
+          <span key={l.href} className="contents">
+            {firstMore && <span className="mt-3 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-white/45">More</span>}
+            <Link href={l.href} className={cx("nav-link", active && "on", l.more && "nav-more")} aria-current={active ? "page" : undefined}>
+              <span className="nav-ico"><NavIcon name={l.icon} /></span>
+              {l.label}
+            </Link>
+          </span>
         );
       })}
     </nav>

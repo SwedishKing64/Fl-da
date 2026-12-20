@@ -56,9 +56,9 @@ export function ReviewCards({ products, kinds, locked, busy, exportHref, commitP
       )}
       {needLook.length === 0 ? (
         <div className="rounded-[12px] border border-[var(--line)] bg-white px-5 py-6 text-center">
-          <div className="text-[17px] font-semibold">Every product is ready to import.</div>
-          <p className="mt-1 text-[13.5px] text-[var(--ink-soft)]">Nothing here needs a person. Switch to the full table if you want to see everything anyway.</p>
-          <Link href={exportHref} className="btn-primary mt-3 inline-flex items-center rounded-[12px] px-4 py-2 text-[14px] font-semibold">Next: Export →</Link>
+          <div className="text-[17px] font-semibold">Every product is ready.</div>
+          <p className="mt-1 text-[13.5px] text-[var(--ink-soft)]">Nothing needs a look. The full table shows everything anyway.</p>
+          <Link href={exportHref} className="btn-primary mt-3 inline-flex items-center rounded-[12px] px-4 py-2 text-[14px] font-semibold">Next: Send to the store →</Link>
         </div>
       ) : (
         <ol className="space-y-3" data-cards>
@@ -68,7 +68,7 @@ export function ReviewCards({ products, kinds, locked, busy, exportHref, commitP
       {ready.length > 0 && (
         <div className="rounded-[12px] border border-[var(--line)] bg-white px-4 py-3 text-[13.5px]">
           <button type="button" className="font-semibold text-[var(--meta)]" onClick={() => setShowReady((s) => !s)} aria-expanded={showReady}>
-            {ready.length} ready to import {showReady ? "▾" : "▸"}
+            {ready.length} ready to send {showReady ? "▾" : "▸"}
           </button>
           <span className="ml-2 text-[var(--ink-soft)]">Title, tags, picture and price all well founded; nobody needs to look at these.</span>
           {showReady && (

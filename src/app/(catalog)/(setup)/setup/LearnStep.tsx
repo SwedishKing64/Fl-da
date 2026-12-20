@@ -119,8 +119,8 @@ export function LearnPanel({ learned: before, kinds: saved = [], next, onDone, s
       )}
       <label className={`block cursor-pointer rounded-[12px] border-2 border-dashed p-6 text-center ${pending ? "border-[var(--line)] bg-neutral-50" : "border-[var(--meta)] bg-[var(--meta-tint)] hover:bg-[var(--meta-tint-2)]"}`}>
         <input type="file" accept=".csv,text/csv" className="sr-only" disabled={pending} onChange={(e) => { const file = e.target.files?.[0]; if (file) void choose(file); e.target.value = ""; }} />
-        <span className="block text-[15px] font-semibold">{pending ? progress || "Working…" : outcome || before ? "Choose another export (one product group at a time)" : "Choose a Shopify product export (CSV)"}</span>
-        {!pending && <span className="mt-1 block text-[13px] text-[var(--ink-soft)]">In Shopify: Products → filter to one product group → Export → CSV for Excel, Numbers or other. One file at a time; each adds to what the last one taught. The whole file is read here on your computer; only what was learned is kept.</span>}
+        <span className="block text-[15px] font-semibold">{pending ? progress || "Working…" : outcome || before ? "Choose another product file" : "Choose your Shopify product file"}</span>
+        {!pending && <span className="mt-1 block text-[13px] text-[var(--ink-soft)]">In Shopify: Products → Export. The file is read here on your computer.</span>}
       </label>
       {chosen && !pending && (
         <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--line)] bg-white px-4 py-3 text-[14px]">

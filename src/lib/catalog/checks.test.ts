@@ -17,7 +17,7 @@ describe("what stops a push", () => {
   });
   it("says each check as a sentence", () => {
     const lines = describeChecks({ MISSING_BARCODE: "block" });
-    expect(lines.find((l) => l.code === "MISSING_BARCODE")).toEqual({ code: "MISSING_BARCODE", mode: "block", own: true, sentence: "A variant with no barcode stops a push until it is fixed." });
-    expect(lines.find((l) => l.code === "NO_IMAGE")?.sentence).toBe("A product with no picture is a warning: shown, and pushed over with the override.");
+    expect(lines.find((l) => l.code === "MISSING_BARCODE")).toEqual({ code: "MISSING_BARCODE", mode: "block", own: true, sentence: "A variant with no barcode stops the send until it is fixed." });
+    expect(lines.find((l) => l.code === "NO_IMAGE")?.sentence).toBe("A product with no picture is a warning: shown, and can be sent anyway.");
   });
 });

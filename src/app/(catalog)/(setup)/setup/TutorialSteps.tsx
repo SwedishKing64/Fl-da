@@ -71,7 +71,7 @@ export function StoreStep({ connected, canInstall, outcome, found, learned, kind
         </div>
       )}
       {!connected && (
-        <Details summary="Or drop in your Shopify export" className="mt-4 !shadow-none">
+        <Details summary="Or drop in your Shopify product file" className="mt-4 !shadow-none">
           <LearnPanel learned={learned} kinds={kinds} next="/setup?step=shop" />
         </Details>
       )}

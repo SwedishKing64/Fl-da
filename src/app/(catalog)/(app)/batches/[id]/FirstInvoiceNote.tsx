@@ -15,7 +15,7 @@ export async function FirstInvoiceNote({ stage, batchName = "" }: { stage: "uplo
         <div className="font-semibold">The sample invoice</div>
         <div className="text-[13.5px]">
           {stage === "upload"
-            ? "A made-up supplier's invoice is already in and read. Press Review & price to see the products Snaben built from it: names, sizes and colours, prices and product types. Nothing here goes to your store unless you send it; delete the batch when you are done with it."
+            ? "A made-up supplier's invoice is in and read. Press Check the products to see what Snaben built. Nothing goes to your store unless you send it."
             : "These products came from the sample. Change anything to see how fixing works: rename an option or change a product type, and Snaben keeps it for next time. Your own first invoice starts from Home."}
         </div>
       </Alert>
@@ -26,7 +26,7 @@ export async function FirstInvoiceNote({ stage, batchName = "" }: { stage: "uplo
       <div className="font-semibold">Your first invoice, together</div>
       <div className="text-[13.5px]">
         {stage === "upload"
-          ? "Drop in the supplier's invoice or order form, then build. Snaben reads every line and shows you what it made of each."
+          ? "Drop in the supplier's invoice. Snaben reads every line and builds the products."
           : "Check each product: its name, sizes and colours, price and product type. Every fix you make is kept: rename an option or change a product type, and the next invoice from this supplier is built that way on its own."}
       </div>
     </Alert>

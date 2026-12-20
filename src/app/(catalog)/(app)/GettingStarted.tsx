@@ -9,9 +9,9 @@ import type { ShopProfile } from "@/lib/catalog/shop";
 export function GettingStarted({ profile, learned, houseDone, aiReady, suppliersDone, staff, imports }: { profile: ShopProfile; learned: boolean; houseDone: boolean; aiReady: boolean; suppliersDone: boolean; staff: number; imports: number }) {
   const needed: Array<{ done: boolean; title: string; text: string; href: string; go: string }> = [
     { done: Boolean(profile.name), title: "Your shop", text: "Name, country, currency and what you sell.", href: "/setup?step=shop", go: "Set up the shop" },
-    { done: learned, title: "Your catalogue", text: "Connect your store, or drop in your Shopify export.", href: "/setup?step=store", go: "Connect or drop in the export" },
+    { done: learned, title: "Your catalogue", text: "Connect your store, or drop in your Shopify product file.", href: "/setup?step=store", go: "Connect or drop in your products" },
     { done: aiReady, title: "Reading documents", text: "Needed for PDFs and photos.", href: "/setup?step=ai", go: "Switch it on" },
-    { done: imports > 0, title: "Your first invoice", text: "Drop in an invoice, or try the sample.", href: "/setup?step=first", go: "Start an import" },
+    { done: imports > 0, title: "Your first invoice", text: "Drop in an invoice, or try the sample.", href: "/setup?step=first", go: "Start with an invoice" },
   ];
   const later: Array<{ done: boolean; title: string; text: string; href: string; go: string }> = [
     { done: houseDone, title: "How you list", text: "Titles, tags and the small conventions.", href: "/setup?step=house", go: "Set the conventions" },

@@ -12,7 +12,7 @@ export default async function TidyPage() {
     <>
       <PageHeader
         title="Tidy a document"
-        subtitle="A photo of an order confirmation or invoice, pen and all, read into a table you can check and download as a CSV. The CSV goes into Bulk uploads as the invoice."
+        subtitle="Photograph a handwritten order or invoice. Snaben reads it into a table you can check and save."
       />
       <TidyPanel aiEnabled={aiAvailable()} />
     </>

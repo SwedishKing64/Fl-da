@@ -110,12 +110,12 @@ function writeView(v: "look" | "table") {
 
 const FLAG_LABELS: Record<string, string> = {
   SUPPLIER_CHECK: "Supplier: always check",
-  MISSING_TITLE: "Missing title", MISSING_PRICE: "Missing price", MISSING_COST: "Missing cost", MISSING_SKU: "Missing SKU", MISSING_BARCODE: "Missing barcode",
-  DUPLICATE_SKU_BATCH: "Duplicate SKU (batch)", DUPLICATE_SKU_SHOPIFY: "SKU exists in Shopify", DUPLICATE_HANDLE: "Duplicate handle",
-  INVALID_HANDLE: "Invalid handle", DUPLICATE_OPTIONS: "Duplicate option values", MISSING_OPTION_VALUE: "Missing option value",
+  MISSING_TITLE: "Missing title", MISSING_PRICE: "Missing price", MISSING_COST: "Missing cost", MISSING_SKU: "Missing code", MISSING_BARCODE: "Missing barcode",
+  DUPLICATE_SKU_BATCH: "Same code twice on this invoice", DUPLICATE_SKU_SHOPIFY: "Code already in the store", DUPLICATE_HANDLE: "Two products with the same web address",
+  INVALID_HANDLE: "Web address will not work", DUPLICATE_OPTIONS: "Duplicate option values", MISSING_OPTION_VALUE: "Missing option value",
   NO_IMAGE: "No image", INVALID_IMAGE_URL: "Bad image URL", LOW_MARGIN: "Low margin", NEGATIVE_PROFIT: "Negative profit",
-  MISSING_VENDOR: "No vendor", MISSING_TYPE: "No product type", UNKNOWN_TYPE: "Not one of your product types", UPDATE_EXISTING: "Updates existing Shopify product",
-  INVALID_BARCODE: "Barcode fails its check digit", ODD_BARCODE: "Barcode of an odd length", SWAPPED_CODES: "SKU and barcode swapped", AMBIGUOUS_MATCH: "Fits several shop products",
+  MISSING_VENDOR: "No brand", MISSING_TYPE: "No product type", UNKNOWN_TYPE: "Not one of your product types", UPDATE_EXISTING: "Updates a product in the store",
+  INVALID_BARCODE: "Barcode fails its check digit", ODD_BARCODE: "Barcode of an odd length", SWAPPED_CODES: "Code and barcode swapped", AMBIGUOUS_MATCH: "Fits several shop products",
 };
 
 function fmt(v: ReviewVariant, key: Col["key"]): string {
@@ -407,15 +407,15 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
           <button type="button" role="tab" aria-selected={view === "table"} className={cx("rounded-[8px] px-3 py-1", view === "table" ? "bg-[var(--ink)] text-white" : "text-[var(--ink-2)]")} onClick={() => setView("table")} title="Every product and every column">Full table</button>
         </div>
         {view === "table" && <>
-        <input value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} placeholder="Search title, SKU, handle…" className={`${INPUT_INLINE} w-56`} />
+        <input value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} placeholder="Search by name or code…" className={`${INPUT_INLINE} w-56`} />
         <select value={filter.brand} onChange={(e) => setFilter({ ...filter, brand: e.target.value })} className={`${INPUT_INLINE} w-40`}><option value="">All brands</option>{brands.map((b) => <option key={b}>{b}</option>)}</select>
         <select value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value })} className={`${INPUT_INLINE} w-40`}><option value="">All categories</option>{categoryChoices.map((c) => <option key={c} value={c}>{c}</option>)}</select>
         <select value={filter.flags} onChange={(e) => setFilter({ ...filter, flags: e.target.value })} className={`${INPUT_INLINE} w-48`}>
-          <option value="">All rows</option><option value="errors">Errors only</option><option value="warnings">Warnings only</option><option value="any">Any flag</option>
+          <option value="">All products</option><option value="errors">Must fix</option><option value="warnings">Worth a look</option><option value="any">Any note</option>
           {Object.entries(FLAG_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select value={filter.reconcile} onChange={(e) => setFilter({ ...filter, reconcile: e.target.value })} className={`${INPUT_INLINE} w-44`}>
-          <option value="">Any Shopify status</option><option value="NEW">New product</option><option value="VARIANT_ADD">Adds variants</option><option value="UPDATE">Updates existing</option><option value="AMBIGUOUS">Could be several</option><option value="UNKNOWN">Not checked</option>
+          <option value="">New or in the store</option><option value="NEW">New to the store</option><option value="VARIANT_ADD">Adds to a product in the store</option><option value="UPDATE">Updates a product in the store</option><option value="AMBIGUOUS">Could be several</option><option value="UNKNOWN">Not checked</option>
         </select>
         <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as "none" | "brand" | "type")} className={`${INPUT_INLINE} w-44`} title="Group products">
           <option value="brand">Group by brand</option><option value="type">Group by product type</option><option value="none">No grouping</option>
@@ -423,23 +423,29 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
         <span className="text-xs text-[var(--ink-soft)]">{visible.length} of {data.products.length} products{data.unassignedImages.length ? ` · ${data.unassignedImages.length} unattached photo${data.unassignedImages.length === 1 ? "" : "s"}` : ""}</span>
         </>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {view === "table" && <Button size="sm" onClick={() => setExpanded(expanded.size ? new Set() : new Set(data.products.map((p) => p.id)))}>{expanded.size ? "Collapse all" : "Expand all"}</Button>}
-          <Button size="sm" disabled={pending || locked} title="Re-run the tag, collection, type and metafield rules" onClick={() => start(async () => { const r = await applyRulesAction(batchId); setMessage(r.ok ? { tone: "success", text: `Rules applied: ${r.data!.matched} of ${r.data!.products} products matched a rule.` } : { tone: "danger", text: r.error }); await refresh(); })}>Apply rules</Button>
+          {/* The two buttons a shop presses live here; the rest sit in one menu (asked 2026-12-20: six buttons and no idea which to press first). */}
           <Button size="sm" disabled={pending || locked} title="Search the brand's website for the recommended retail and description of anything the invoice did not carry" onClick={() => start(async () => { const r = await lookupProductsAction(batchId, { retry: true }); setMessage(r.ok ? lookupMessage(r.data!) : { tone: "danger", text: r.error }); await refresh(); })}>Look up missing details</Button>
-          {data.unassignedImages.length > 0 && !locked && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await autoAttachPhotosAction(batchId); setMessage(r.ok ? { tone: "info", text: `${r.data!.attached} photo${r.data!.attached === 1 ? "" : "s"} matched by name/SKU. Open a product's Details to attach the rest.` } : { tone: "danger", text: r.error }); await refresh(); })}>Match photos</Button>}
-          <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await verifyImagesAction(batchId); setMessage(r.ok ? { tone: r.data!.failed ? "warning" : "success", text: `Checked ${r.data!.checked} image URLs, ${r.data!.failed} unreachable.` } : { tone: "danger", text: r.error }); await refresh(); })}>Check images</Button>
-          <Button size="sm" disabled={pending || locked} onClick={() => start(async () => { const r = await enrichSeoAction(batchId, true); setMessage(r.ok ? { tone: "success", text: `Search text written for ${r.data!.updated} products (${r.data!.source === "AI" ? "AI" : r.data!.source === "TEMPLATE" ? "from a template; switch reading on in Settings for written copy" : "AI + template"}).` } : { tone: "danger", text: r.error }); await refresh(); })}>Write search text</Button>
           <Button size="sm" disabled={pending || !data.settings.catalogueKnown} title={!data.settings.catalogueKnown ? "Connect Shopify in Settings, or teach Snaben your catalogue from an export, first" : pending ? "Working…" : "Match this batch against what the shop already sells"} onClick={() => start(async () => { const r = await reconcileAction(batchId); setMessage(r.ok ? { tone: r.data!.ambiguous ? "warning" : "info", text: `Checked against the shop: ${r.data!.new} new, ${r.data!.variantAdd} add variants, ${r.data!.update} update existing${r.data!.ambiguous ? `, ${r.data!.ambiguous} could be one of several — open each and say which` : ""}.` } : { tone: "danger", text: r.error }); await refresh(); })}>Check against the shop</Button>
+          <details className="relative" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) e.currentTarget.removeAttribute("open"); }}>
+            <summary className="inline-flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line)] bg-white px-3 py-1.5 text-[13px] font-semibold text-[var(--ink)] transition-all hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">More ▾</summary>
+            <div className="absolute right-0 z-30 mt-1 flex w-56 flex-col gap-1 rounded-[12px] border border-[var(--line)] bg-white p-1.5 shadow-xl">
+            {view === "table" && <Button size="sm" className="w-full justify-start" onClick={() => setExpanded(expanded.size ? new Set() : new Set(data.products.map((p) => p.id)))}>{expanded.size ? "Collapse all" : "Expand all"}</Button>}
+            <Button size="sm" className="w-full justify-start" disabled={pending || locked} title="Re-run the tag, collection, type and metafield rules" onClick={() => start(async () => { const r = await applyRulesAction(batchId); setMessage(r.ok ? { tone: "success", text: `Rules applied: ${r.data!.matched} of ${r.data!.products} products matched a rule.` } : { tone: "danger", text: r.error }); await refresh(); })}>Apply rules</Button>
+            {data.unassignedImages.length > 0 && !locked && <Button size="sm" className="w-full justify-start" disabled={pending} onClick={() => start(async () => { const r = await autoAttachPhotosAction(batchId); setMessage(r.ok ? { tone: "info", text: `${r.data!.attached} photo${r.data!.attached === 1 ? "" : "s"} matched by name/SKU. Open a product's Details to attach the rest.` } : { tone: "danger", text: r.error }); await refresh(); })}>Match photos</Button>}
+            <Button size="sm" className="w-full justify-start" disabled={pending} onClick={() => start(async () => { const r = await verifyImagesAction(batchId); setMessage(r.ok ? { tone: r.data!.failed ? "warning" : "success", text: `Checked ${r.data!.checked} image URLs, ${r.data!.failed} unreachable.` } : { tone: "danger", text: r.error }); await refresh(); })}>Check images</Button>
+            <Button size="sm" className="w-full justify-start" disabled={pending || locked} onClick={() => start(async () => { const r = await enrichSeoAction(batchId, true); setMessage(r.ok ? { tone: "success", text: `Search text written for ${r.data!.updated} products (${r.data!.source === "AI" ? "AI" : r.data!.source === "TEMPLATE" ? "from a template; switch reading on in Settings for written copy" : "AI + template"}).` } : { tone: "danger", text: r.error }); await refresh(); })}>Write search text</Button>
+            </div>
+          </details>
           {summary.errors ? (
-            <button type="button" style={{ color: "#fff" }} className={cx("inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium", filter.flags === "errors" ? "bg-[var(--detractor)]" : "bg-neutral-500 hover:bg-[var(--detractor)]")} title="Show only the rows with errors" onClick={() => { setView("table"); setFilter((f) => ({ ...f, flags: f.flags === "errors" ? "" : "errors" })); setExpanded(new Set(data.products.map((p) => p.id))); }}>{summary.errors} error{summary.errors === 1 ? "" : "s"} block export{filter.flags === "errors" ? " · showing" : " · show"}</button>
+            <button type="button" style={{ color: "#fff" }} className={cx("inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium", filter.flags === "errors" ? "bg-[var(--detractor)]" : "bg-neutral-500 hover:bg-[var(--detractor)]")} title="Show only the rows with errors" onClick={() => { setView("table"); setFilter((f) => ({ ...f, flags: f.flags === "errors" ? "" : "errors" })); setExpanded(new Set(data.products.map((p) => p.id))); }}>{summary.errors} error{summary.errors === 1 ? "" : "s"} to fix before sending{filter.flags === "errors" ? " · showing" : " · show"}</button>
           ) : (
-            <Link href={`/batches/${batchId}/export`} style={{ color: "#fff" }} className="inline-flex items-center rounded-lg bg-[var(--ink)] px-3 py-1.5 text-xs font-medium hover:bg-black">Export →</Link>
+            <Link href={`/batches/${batchId}/export`} style={{ color: "#fff" }} className="inline-flex items-center rounded-lg bg-[var(--ink)] px-3 py-1.5 text-xs font-medium hover:bg-black">Send →</Link>
           )}
         </div>
       </div>
 
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-[var(--line)] bg-white px-3 py-2 text-[13px]" aria-label="How much of the batch needs a look">
-        <span className="font-semibold">{summary.ready ?? 0} ready to import</span>
+        <span className="font-semibold">{summary.ready ?? 0} ready to send</span>
         <span className="text-[var(--ink-soft)]">·</span>
         <span className={cx((summary.needLook ?? 0) > 0 ? "font-semibold text-[#8a5a0b]" : "text-[var(--ink-soft)]")}>{summary.needLook ?? 0} need a quick look</span>
         <span className="text-[12px] text-[var(--ink-soft)]">{view === "look" ? "Each card is a product to check, with what to look at and its fix." : "The number on a row is how sure Snaben is of its title, tags, picture and price."}</span>
@@ -510,8 +516,8 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
             <tr>
               <th style={{ width: 28 }} className="pin pin-0"><input type="checkbox" checked={selected.size > 0 && visible.every((p) => selected.has(p.id))} onChange={(e) => toggleAll(e.target.checked)} /></th>
               <th style={{ width: 24 }} className="pin pin-1" />
-              <th style={{ width: 60 }} className="pin pin-2">Flags</th>
-              <th style={{ width: 40 }} className="pin pin-3">Img</th>
+              <th style={{ width: 60 }} className="pin pin-2">Notes</th>
+              <th style={{ width: 40 }} className="pin pin-3">Pic</th>
               {VARIANT_COLS.map((c, ci) => <th key={c.key} style={{ minWidth: c.width }} className={cx(c.num && "text-right", c.band && "band-start", !c.editable && "calculated", ci === 0 && "pin pin-4 pin-end")} title={c.editable ? "Double-click a cell in this column to edit it" : "Calculated — not editable"}>{c.label}</th>)}
               <th />
             </tr>
@@ -618,10 +624,10 @@ export function ReviewGrid({ initial, batchId, kinds = [], categories = [], sign
         <div><div className="k">GST collected</div><div className="v">{money(summary.totalGst)}</div></div>
         <div><div className="k">Ex-GST revenue</div><div className="v">{money(summary.totalExGstRevenue)}</div></div>
         <div><div className="k">Landed cost</div><div className="v">{money(summary.totalLandedCost)}</div></div>
-        <div><div className="k">Net profit (ex GST)</div><div className={cx("v", summary.totalNetProfit < 0 && "text-red-600")}>{money(summary.totalNetProfit)}</div></div>
+        <div><div className="k">Profit at retail (ex GST)</div><div className={cx("v", summary.totalNetProfit < 0 && "text-red-600")}>{money(summary.totalNetProfit)}</div></div>
         <div><div className="k">Avg margin</div><div className={cx("v", summary.averageMarginPct < data.settings.minMarginPct && "text-amber-700")}>{pct(summary.averageMarginPct)}</div></div>
-        <div><div className="k">Low margin rows</div><div className="v">{summary.lowMarginVariants}</div></div>
-        <div><div className="k">Errors / warnings</div><div className="v"><span className={summary.errors ? "text-red-600" : ""}>{summary.errors}</span> / <span className={summary.warnings ? "text-amber-700" : ""}>{summary.warnings}</span></div></div>
+        <div><div className="k">Under minimum margin</div><div className="v">{summary.lowMarginVariants}</div></div>
+        <div><div className="k">Must fix / worth a look</div><div className="v"><span className={summary.errors ? "text-red-600" : ""}>{summary.errors}</span> / <span className={summary.warnings ? "text-amber-700" : ""}>{summary.warnings}</span></div></div>
         <div className="self-center text-[11px] text-[var(--ink-soft)]">{pending ? "Saving…" : "Double-click or Enter to edit · arrows to move · paste a column from Excel"}</div>
       </div>
       </>}
@@ -716,7 +722,7 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
   return (
     <div className="fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col border-l border-[var(--line)] bg-white shadow-2xl">
       <header className="flex items-center justify-between border-b border-[var(--line-soft)] px-4 py-3">
-        <div className="min-w-0"><div className="truncate text-sm font-semibold">{product.title}</div><div className="truncate font-mono text-[11px] text-[var(--ink-soft)]">{product.handle}</div></div>
+        <div className="min-w-0"><div className="truncate text-sm font-semibold">{product.title}</div></div>
         <button onClick={onClose} className="text-sm text-[var(--ink-soft)]">Close ✕</button>
       </header>
       <div className="flex border-b border-[var(--line-soft)] text-sm">
@@ -788,10 +794,10 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
             )}
             <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Title in Google <span className="text-[var(--ink-soft)]">({details.seoTitle.length}/60)</span></span><input value={details.seoTitle} disabled={locked} onChange={(e) => setDetails({ ...details, seoTitle: e.target.value })} className={INPUT} /></label>
             <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Description in Google <span className="text-[var(--ink-soft)]">({details.seoDescription.length}/155)</span></span><textarea rows={3} value={details.seoDescription} disabled={locked} onChange={(e) => setDetails({ ...details, seoDescription: e.target.value })} className={INPUT} /></label>
-            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Description (HTML)</span><textarea rows={6} value={details.bodyHtml} disabled={locked} onChange={(e) => setDetails({ ...details, bodyHtml: e.target.value })} className={`${INPUT} font-mono text-xs`} /></label>
+            <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Description</span><textarea rows={6} value={details.bodyHtml} disabled={locked} onChange={(e) => setDetails({ ...details, bodyHtml: e.target.value })} className={`${INPUT} font-mono text-xs`} /></label>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
-              <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Staff note <span className="text-[var(--ink-soft)]">(one line, quoted after the copy at export)</span></span><input value={details.staffNote} maxLength={280} disabled={locked} onChange={(e) => setDetails({ ...details, staffNote: e.target.value })} className={INPUT} placeholder="Runs small, but worth it for the hood." /></label>
-              <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Signed <span className="text-[var(--ink-soft)]">(blank for none)</span></span><input value={details.staffName} maxLength={40} disabled={locked} onChange={(e) => setDetails({ ...details, staffName: e.target.value })} className={INPUT} placeholder="Emma" /></label>
+              <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Staff note <span className="text-[var(--ink-soft)]">(shown under the description)</span></span><input value={details.staffNote} maxLength={280} disabled={locked} onChange={(e) => setDetails({ ...details, staffNote: e.target.value })} className={INPUT} placeholder="Runs small, but worth it for the hood." /></label>
+              <label className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Signed by</span><input value={details.staffName} maxLength={40} disabled={locked} onChange={(e) => setDetails({ ...details, staffName: e.target.value })} className={INPUT} placeholder="Emma" /></label>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-soft)]">
               <span>{LOOKUP_SAID[product.lookupStatus] ?? "Not looked up yet."}</span>
@@ -799,10 +805,10 @@ function ProductDrawer({ batchId, product, unassigned, locked, publicBaseUrl, on
               {!locked && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await lookupProductsAction(batchId, { productIds: [product.id] }); setMessage(r.ok ? lookupMessage(r.data!) : { tone: "danger", text: r.error }); await refresh(); })}>Look this one up</Button>}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {(["option1Name", "option2Name", "option3Name"] as const).map((k, i) => <label key={k} className="block"><span className="text-xs font-medium text-[var(--ink-2)]">Option {i + 1} name</span><input value={details[k]} disabled={locked} onChange={(e) => setDetails({ ...details, [k]: e.target.value })} className={INPUT} /></label>)}
+              {(["option1Name", "option2Name", "option3Name"] as const).map((k, i) => <label key={k} className="block"><span className="text-xs font-medium text-[var(--ink-2)]">{i === 0 ? "The variants differ by" : `and by (${i + 1})`}</span><input placeholder={["Colour", "Size", ""][i]} value={details[k]} disabled={locked} onChange={(e) => setDetails({ ...details, [k]: e.target.value })} className={INPUT} /></label>)}
             </div>
             <div>
-              <div className="mb-1 text-xs font-medium text-[var(--ink-2)]">Metafields</div>
+              <div className="mb-1 text-xs font-medium text-[var(--ink-2)]">Extra fields</div>
               <div className="grid grid-cols-2 gap-2">
                 {/* The shop's own metafields, from its pack: a ski's for the ski shop, the trade-neutral ones elsewhere. */}
                 {metafieldColumns.map((c) => /\(product\.metafields\.[^.]+\.(\w+)\)$/.exec(c)?.[1]).filter((k): k is string => Boolean(k)).map((k) => (

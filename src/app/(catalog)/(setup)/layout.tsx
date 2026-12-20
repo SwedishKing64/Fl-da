@@ -14,7 +14,7 @@ export default async function SetupLayout({ children }: { children: React.ReactN
           <p className="mt-3 text-[13px] font-medium tracking-wide text-white/70">Setting up</p>
         </div>
       </header>
-      <div className="rise rise-1 mx-auto -mt-10 w-full max-w-2xl px-4 pb-16">{children}</div>
+      <div className="rise rise-1 relative z-20 mx-auto -mt-10 w-full max-w-2xl px-4 pb-16">{children}</div>
     </main>
   );
 }

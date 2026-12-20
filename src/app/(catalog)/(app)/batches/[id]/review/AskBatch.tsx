@@ -47,7 +47,7 @@ export function AskBatch({ batchId, titles, aiEnabled, locked }: { batchId: stri
   const idsOf = (s: Step) => (s.op.kind === "retitle" ? [s.op.productId] : s.op.productIds);
 
   return (
-    <Details summary="Ask about this batch" hint={aiEnabled ? "a question, or a change to make" : "needs a reading key"} className="mb-4">
+    <Details summary="Ask about this invoice" hint={aiEnabled ? "a question, or a change to make" : "needs a reading key"} className="mb-4">
       <div className="space-y-3">
         <p className="text-[13.5px] text-[var(--ink-soft)]">&ldquo;Which of these have no picture?&rdquo; &ldquo;Tag every Osprey pack Hiking.&rdquo; &ldquo;Set the jackets to draft.&rdquo; A question is answered with the products it is about; a change comes back as steps, and nothing changes until you apply one.</p>
         {turns.length > 0 && (

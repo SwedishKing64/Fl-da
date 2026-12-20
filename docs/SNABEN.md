@@ -427,6 +427,19 @@ Every sentence a shop reads is short and in its own words (2026-12-20): an *acce
 token; *reading*, not an API key; a *code*, not a licence key; never a scope, a variable name or
 a timing. Expert detail sits behind a fold or in the handover, not on the screen.
 
+The working pages follow the same rule (2026-12-20). A new invoice starts from one drop zone,
+with the name read off the file and currency, tax and freight behind a fold. Once the products
+are built the page takes the shop straight to them; the invoice page keeps its files, chat and
+settings folded. The last page is one button: *Send N products to my store as drafts* with the
+store connected (the check against the store runs first by itself, one dialog asks), or
+*Download the file for Shopify* and the three words of what to do in Shopify without one. The
+review toolbar keeps two buttons and a *More* menu; the drawer says *Description*, *Staff note*,
+*The variants differ by*, *Extra fields*. History and the invoice's activity are sentences
+(`plain-actions.ts`), never action codes or JSON. The menu shows Home, New products, Prices and
+stock, Tidy a document and Help; Price calculator, History, Teach Snaben and Settings sit under
+*More*. Prices and stock, Tidy and Teach Snaben say *product file* for an export and *send* for
+a push, and lost their paragraphs.
+
 ## What is next
 
 1. The first outside shop on the desktop app, with their own export and their own paperwork.

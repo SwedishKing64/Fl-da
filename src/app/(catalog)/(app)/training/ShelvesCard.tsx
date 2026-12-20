@@ -45,7 +45,7 @@ export function ShelvesCard({ shelves, seasons, known }: { shelves: Shelf[]; sea
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[14px] text-[var(--ink-soft)]">Your tags and collections as your export and website have them. Say what any is now called or merged into, what it sits under (a product on it carries the parent too), and which are seasonal. Everything else stays as it is.</p>
+        <p className="text-[14px] text-[var(--ink-soft)]">Your tags and collections as your store and website have them. Say what any is now called, what it sits under, and which are seasonal.</p>
         {rows.length > 0 && (
           <div className="mt-3 overflow-auto rounded-[12px] border border-[var(--line)] bg-white">
             <table className="w-full text-[13.5px]">

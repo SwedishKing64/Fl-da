@@ -116,17 +116,19 @@ describe("warnings never stop the export", () => {
   });
 
   it("does not grey the button out on the client when a batch has warnings", () => {
-    const button = panel.slice(panel.indexOf("Generate Shopify CSV") - 200, panel.indexOf("Generate Shopify CSV"));
+    const at = panel.lastIndexOf("Download the file for Shopify");
+    const button = panel.slice(at - 300, at);
     expect(button).toContain("disabled={pending || blocked}");
     expect(button).not.toContain("Override");
     expect(button).not.toContain("warnings");
   });
 
-  it("keeps the live-store push behind its own confirmation", () => {
-    // The CSV is a file on the operator's machine; the push writes to the real shop. Only one of
-    // those needs a checkbox, and it is not this one.
-    expect(panel).toContain("I understand this writes to the live store");
-    expect(panel).toMatch(/pushNeedsOverride/);
+  it("keeps the send to the live store behind its own confirmation", () => {
+    // The file is saved on the operator's machine; the send writes to the real shop. Only the
+    // send asks first, and it asks once, in a dialog, naming what is left empty (2026-12-20).
+    expect(panel).toContain("to your store as drafts?");
+    expect(panel).toMatch(/if \(!confirm\(lines\.join/);
+    expect(panel).toContain("left empty, to fill in later");
   });
 
   it("lets a download fail loudly instead of being disabled by unrelated work", () => {

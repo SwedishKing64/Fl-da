@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { disconnectShopifyAction, saveShopifyTokenAction } from "@/app/(catalog)/actions";
 import { Alert, Button, Field, INPUT } from "@/app/(catalog)/ui";
+import { ShopifyGuide } from "./ShopifyGuide";
 
 /** What came back from Shopify, as the person reads it. */
 const OUTCOMES: Record<string, { tone: "success" | "warning"; text: string }> = {
@@ -15,6 +16,7 @@ const OUTCOMES: Record<string, { tone: "success" | "warning"; text: string }> = 
   failed: { tone: "warning", text: "Shopify approved, but did not hand over the access token. Start again; if it keeps happening, check the app's client ID and secret." },
   "signed-out": { tone: "warning", text: "You were signed out while on Shopify. Sign in and connect again." },
   "no-licence": { tone: "warning", text: "Sign in with your Snaben account first (Settings → Licence); the install link is given to licensed copies." },
+  "bad-shop-name": { tone: "warning", text: "That is not a store address. Use the name before .myshopify.com, as it shows in your Shopify admin." },
   sealed: { tone: "warning", text: "The token came back sealed for a different copy or licence, so it was not kept. Start again." },
 };
 
@@ -60,9 +62,9 @@ export function ShopifyConnect({ connected, canInstall, outcome, next = "/settin
       ) : (
         <div className="space-y-3">
           {canInstall === "sign-in-first" ? (
-            <Alert tone="info">Sign in with your Snaben account first, under <a href="/settings" className="font-semibold underline">Settings → Licence</a>. Then connecting is one click: you name your store, approve Snaben on it, and come back connected. No custom app, no token.</Alert>
+            <Alert tone="info">Sign in with your Snaben account first, under <a href="/settings#licence" className="font-semibold underline">Settings → Licence</a>. Then connecting is one click: you name your store, approve Snaben on it, and come back connected. No custom app, no token.</Alert>
           ) : (
-            <p className="text-[13px] text-[var(--ink-soft)]">This copy has no Shopify app set up, so it connects with an Admin API token from a custom app on your store (Settings → Apps → Develop apps). Give the app read_products, write_products, read_inventory, write_inventory, read_locations, read_files and write_files: the last two let your pictures be kept in your store&apos;s Files, where Shopify can always fetch them.</p>
+            <p className="text-[13px] text-[var(--ink-soft)]">This copy connects with an Admin API token from a custom app on your store. Making one takes about five minutes in your Shopify admin; the steps are below the form.</p>
           )}
           <p className="text-[12.5px] text-[var(--ink-soft)]">{canInstall === "sign-in-first" ? "Or, for now, paste an Admin API token from a custom app on your store (Settings → Apps → Develop apps), with the read_products, write_products, read_inventory, write_inventory, read_locations, read_files and write_files scopes." : ""}</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -78,6 +80,7 @@ export function ShopifyConnect({ connected, canInstall, outcome, next = "/settin
           {note && <Alert tone={note.ok ? "success" : "warning"}>{note.text}</Alert>}
         </div>
       )}
+      <ShopifyGuide path={canInstall === true ? "install" : canInstall === "sign-in-first" ? "sign-in-first" : "token"} open={!connected && !intro} />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { LinksPanel } from "./LinksPanel";
 import { TotalsQuestion } from "./TotalsQuestion";
 import { offTotals } from "@/lib/catalog/totals";
 import { colourLinksOf, coloursOfProduct } from "@/lib/catalog/page-types";
+import { pictureRows } from "@/lib/catalog/picture-links";
 import { parseDirectives } from "@/lib/catalog/instructions";
 import { LookupPanel } from "./LookupPanel";
 import { PackagesPanel } from "./PackagesPanel";
@@ -108,7 +109,7 @@ async function renderReviewPage(props: PageProps<"/batches/[id]/review">) {
           <LinksPanel
             batchId={id}
             locked={["EXPORTED", "PUSHED"].includes(batch.status)}
-            products={review.products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, url: ["LINKED", "RELINKED", "LINK_FAILED", "PAGE", "PAGE_UNSURE"].includes(p.lookupStatus) ? p.lookupSource : "", status: p.lookupStatus, inShop: inShop.has(p.handle), colours: coloursOfProduct(p), colourLinks: colourLinksOf(p.colourLinks) }))}
+            products={review.products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, url: ["LINKED", "RELINKED", "LINK_FAILED", "PAGE", "PAGE_UNSURE"].includes(p.lookupStatus) ? p.lookupSource : "", status: p.lookupStatus, inShop: inShop.has(p.handle), colours: coloursOfProduct(p), colourLinks: colourLinksOf(p.colourLinks), pictures: pictureRows(p, p.images) }))}
           />
           <PackagesPanel batchId={id} locked={["EXPORTED", "PUSHED"].includes(batch.status)} skis={skis} bindings={bindings} />
           <LookupPanel batchId={id} outstanding={outstanding} enabled={lookupEnabled()} states={states} />

@@ -19,6 +19,7 @@ import { LinksPanel } from "./review/LinksPanel";
 import { PackagesPanel } from "./review/PackagesPanel";
 import { packageSkisOf } from "@/lib/catalog/trades/snow/package-skis";
 import { colourLinksOf, coloursOfProduct } from "@/lib/catalog/page-types";
+import { pictureRows } from "@/lib/catalog/picture-links";
 import { BuildList } from "./BuildList";
 import { TypeList } from "./TypeList";
 import { guarded } from "@/app/(catalog)/page-failed";
@@ -56,7 +57,7 @@ async function renderBatchPage(props: PageProps<"/batches/[id]">) {
   // The products, for their page links: asked for here, right after the build, where the person
   // is — the review page asks too, but a step on another page was a step nobody saw.
   const products = batch._count.products > 0
-    ? await prisma.product.findMany({ where: { batchId: id }, select: { id: true, title: true, handle: true, productType: true, tags: true, lookupStatus: true, lookupSource: true, colourLinks: true, option1Name: true, option2Name: true, option3Name: true, variants: { select: { option1Value: true, option2Value: true, option3Value: true } } }, orderBy: { sortOrder: "asc" } })
+    ? await prisma.product.findMany({ where: { batchId: id }, select: { id: true, title: true, handle: true, productType: true, tags: true, lookupStatus: true, lookupSource: true, colourLinks: true, option1Name: true, option2Name: true, option3Name: true, variants: { select: { id: true, option1Value: true, option2Value: true, option3Value: true }, orderBy: { sortOrder: "asc" } }, images: { select: { id: true, url: true, source: true, validated: true, variantId: true }, orderBy: { position: "asc" } } }, orderBy: { sortOrder: "asc" } })
     : [];
   // A product the shop already lists keeps the page it has — unless every product here is new,
   // which the person has said, and a handle that happens to match is not a listing.
@@ -135,7 +136,7 @@ async function renderBatchPage(props: PageProps<"/batches/[id]">) {
             <LinksPanel
               batchId={id}
               locked={locked}
-              products={products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, url: ["LINKED", "RELINKED", "LINK_FAILED", "PAGE", "PAGE_UNSURE"].includes(p.lookupStatus) ? p.lookupSource : "", status: p.lookupStatus, inShop: inShop.has(p.handle), colours: coloursOfProduct(p), colourLinks: colourLinksOf(p.colourLinks) }))}
+              products={products.map((p) => ({ id: p.id, title: p.title, handle: p.handle, url: ["LINKED", "RELINKED", "LINK_FAILED", "PAGE", "PAGE_UNSURE"].includes(p.lookupStatus) ? p.lookupSource : "", status: p.lookupStatus, inShop: inShop.has(p.handle), colours: coloursOfProduct(p), colourLinks: colourLinksOf(p.colourLinks), pictures: pictureRows(p, p.images) }))}
             />
           )}
           {packaging.skis.length > 0 && <PackagesPanel batchId={id} locked={locked} skis={packaging.skis} bindings={packaging.bindings} />}

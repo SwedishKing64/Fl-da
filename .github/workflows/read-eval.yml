@@ -25,7 +25,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,7 +36,7 @@ jobs:
         run: npx tsx scripts/corpus.ts --baseline samples/corpus/baseline.json --verbose | tee synthetic.txt
       - name: Private corpus
         if: ${{ vars.CORPUS_REPO != '' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ vars.CORPUS_REPO }}
           token: ${{ secrets.CORPUS_REPO_TOKEN }}

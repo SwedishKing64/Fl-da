@@ -33,6 +33,7 @@ const PAGES: PaletteItem[] = [
   { id: "p-history", label: "History", group: "Pages", href: "/history" },
   { id: "p-training", label: "Teach Snaben", hint: "your catalogue, website, suppliers and every rule", group: "Pages", href: "/training" },
   { id: "p-settings", label: "Settings", group: "Pages", href: "/settings" },
+  { id: "p-account", label: "Your account and password", group: "Pages", href: "/password" },
   { id: "p-setup", label: "Setup", hint: "the shop, its catalogue, the key", group: "Pages", href: "/setup" },
 ];
 
@@ -96,10 +97,10 @@ export default async function CatalogLayout({ children }: { children: React.Reac
           </div>
           <div className="flex items-center gap-3 rounded-[14px] bg-white/[0.07] p-3 ring-1 ring-inset ring-white/10">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[var(--sky)] to-[var(--meta)] text-[13px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.6)]" aria-hidden>{user.name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
-            <div className="min-w-0 flex-1">
+            <Link href="/password" className="min-w-0 flex-1 rounded-[8px] transition hover:bg-white/10" title="Your account and password">
               <div className="truncate text-[13px] font-semibold text-white">{user.name}</div>
               <div className="text-white/55">{user.role === "ADMIN" ? "Admin" : "Staff"}</div>
-            </div>
+            </Link>
             {!openMode() && (
               <form action={logoutAction}>
                 <button className="rounded-[8px] px-2 py-1 text-[12px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white">Sign out</button>

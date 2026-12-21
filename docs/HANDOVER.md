@@ -402,6 +402,19 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-21 **Password change, and the privacy page says what leaves.** Anyone signed in changes
+  their own password at `/password` (reached from their name at the bottom of the menu, or the
+  palette): the current one, the new one twice, at least eight characters; every other sign-in of
+  theirs ends (`changePasswordAction`). An admin sets a new password for a staff member who has
+  forgotten theirs from the Staff accounts card ("New password"), which ends all that person's
+  sign-ins (`resetUserPasswordAction`). Both are history lines. The privacy page's "Reading by AI"
+  now lists exactly what goes to the reading service — the invoice whole with its costs, a
+  photograph shrunk, the store export when teaching, a description when rewriting, a brand page's
+  words, the shop's name — and what never does (customers and orders, staff accounts, the store
+  connection, sales), in place of the sentence that said prices and the catalogue were not sent,
+  which was untrue. It also says invoices are kept behind a sign-in and the store connection is
+  encrypted. Dated 21 December 2026.
+
 - 2026-12-21 **Confidential pass: invoices private, the review's findings fixed.** A read-only
   review of the whole codebase (seven earlier concerns verified, then a general sweep) came back
   with the list the owner asked to have fixed: *invoices must be held private, fix the timezone

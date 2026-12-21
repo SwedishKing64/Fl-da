@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import { createUserAction, deleteUserAction } from "@/app/(catalog)/actions";
+import { createUserAction, deleteUserAction, resetUserPasswordAction } from "@/app/(catalog)/actions";
 import { Alert, Button, Field, INPUT } from "@/app/(catalog)/ui";
 import { ActionForm } from "@/app/(catalog)/ActionForm";
 
@@ -63,6 +63,18 @@ export function UserForm() {
       {state && <div className="sm:col-span-2">{state.ok ? <Alert tone="success">{state.message}</Alert> : <Alert tone="danger">{state.error}</Alert>}</div>}
       <div><Button type="submit" variant="primary" icon="👤" disabled={pending}>Add account</Button></div>
     </ActionForm>
+  );
+}
+
+/** A new password for a staff member who has forgotten theirs; their sign-ins end. */
+export function ResetPasswordButton({ id, email }: { id: string; email: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <Button size="sm" variant="ghost" disabled={pending} onClick={() => {
+      const password = prompt(`A new password for ${email} (at least 8 characters). They are signed out everywhere and sign in with it.`);
+      if (password === null) return;
+      start(async () => { const r = await resetUserPasswordAction(id, password); alert(r.ok ? r.message : r.error); });
+    }}>New password</Button>
   );
 }
 

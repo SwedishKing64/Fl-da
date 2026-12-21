@@ -53,6 +53,8 @@ const SAID: Record<string, string> = {
   "store.disconnected": "Store disconnected",
   "store.forgotten": "Store forgotten",
   "settings.updated": "Settings changed",
+  "user.password_changed": "Password changed",
+  "user.password_reset": "A staff password reset",
   "licence.entered": "Code entered",
   "licence.signed_in": "Signed in",
   "licence.server": "Licence server changed",

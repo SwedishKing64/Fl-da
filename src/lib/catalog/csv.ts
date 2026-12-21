@@ -138,11 +138,28 @@ export function straightenQuotes(value: string): string {
     .replace(/\r\n?/g, "\n");
 }
 
-/** RFC 4180 quoting with straight quotes only. */
+/**
+ * A cell a spreadsheet would run as a formula: one starting with "=", a tab or a carriage return,
+ * or with "+", "-" or "@" followed by what only a formula has — a call, a DDE pipe or a sheet
+ * reference. A price of "-5", a title beginning "+1" and a brand written "@brand" are none of
+ * those and go through as they are, so a Shopify import reads exactly what the shop wrote.
+ */
+export function looksLikeFormula(s: string): boolean {
+  if (/^[=\t\r]/.test(s)) return true;
+  return /^[+\-@]/.test(s) && /[(|!]/.test(s);
+}
+
+/**
+ * RFC 4180 quoting with straight quotes only. A cell that would run as a formula when the file
+ * is opened in Excel or Sheets is written with an apostrophe in front, as a spreadsheet itself
+ * does to keep text as text: a title a supplier's document or a brand page put there must not be
+ * able to run anything on the shop's computer.
+ */
 export function escapeCsvField(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) return "";
-  const s = straightenQuotes(String(value));
+  let s = straightenQuotes(String(value));
   if (s === "") return "";
+  if (typeof value === "string" && looksLikeFormula(s)) s = `'${s}`;
   if (/[",\n]/.test(s) || /^\s|\s$/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }

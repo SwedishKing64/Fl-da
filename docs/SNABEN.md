@@ -379,6 +379,13 @@ has been folded into the marketplace, so there is no second choice to weigh. Fil
 pictures, exports, backups) go to Vercel Blob on the vendor and hosted copies, with
 `BLOB_READ_WRITE_TOKEN` set by the store, and to a folder on the desktop.
 
+**The Blob store of a hosted copy must be private** (Storage → Create → Blob → *Private*; decided
+2026-12-21). Invoices and exports carry the shop's costs, so Snaben writes them with private access
+only and refuses to keep them on a store that would make them public; Settings says so in red, and
+an upload says so in words. Pictures are served from the private store by the app itself, at an
+address Shopify can fetch. The vendor's own store holds pictures and support backups and may stay
+public; a vendor deployment that also reads invoices needs a private store like any other copy.
+
 **Secrets never go in the repository.** Not in a file, not in a workflow, not in a commit message
 or a pull request. Each lives in exactly one place and the code reads it from the environment:
 

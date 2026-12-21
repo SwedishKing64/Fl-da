@@ -402,6 +402,49 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-21 **Confidential pass: invoices private, the review's findings fixed.** A read-only
+  review of the whole codebase (seven earlier concerns verified, then a general sweep) came back
+  with the list the owner asked to have fixed: *invoices must be held private, fix the timezone
+  error, fix the defensive findings, fix the functional bugs.* What changed. **Invoices and
+  exports are private, always.** `saveFile` writes them to Blob with private access whatever the
+  store is, and a store that will only hold them publicly is refused with words that say what to
+  do (`PUBLIC_STORE_MESSAGE`: make a private Blob store in Vercel); Settings shows the same in red
+  (`blobStoreAccess`, a tiny private save that is removed again). Pictures still go public where
+  the store allows it, since Shopify fetches them. Files already kept at public addresses by an
+  earlier release stay where they are; a hosted copy that had one moves them by hand or re-uploads.
+  **The timezone message**: the limit-reached line names the day *and the hour* in the shop's zone
+  (`SHOP_TIME_ZONE`, Sydney), so it reads the same on a server in any zone; the test runs under
+  another zone too. **Defensive findings**: the open desktop build takes only
+  `FLODA_ANTHROPIC_API_KEY` (no fallback to the website's key) and no store token at all — an
+  installer is public; a CSV cell a spreadsheet would run (`=`, tab, CR, or `+ - @` followed by a
+  call, a DDE pipe or a sheet reference) is written with an apostrophe in front, while "-5",
+  "+1 Carbon" and "@brand" go through as they are (`looksLikeFormula`); every place a store domain
+  is kept goes through `shopDomain()` and `graphql()` itself refuses to post the token anywhere
+  but `*.myshopify.com`; the error page's lookup matches the digest exactly and gives the place
+  only to an admin; `houseTagRules` needs a sign-in; the sign-in failure names the database state
+  only outside production; a password reset answers the same for every address (mail not set up
+  is said before the address is looked up; a send that fails is logged, not told); pictures are
+  judged by their bytes on both image routes (`imageTypeOf`), and the vendor's picture store,
+  support uploads and the landing-page form are throttled (`picturesPerKey`, `supportPerKey`,
+  `leadsPerAddress`); a website sign-in with an email on two rows picks the row whose password it
+  is; dismissing a support backup deletes the file from the store. **Functional bugs**: the
+  rebuild gathers everything slow first and then deletes and recreates in one interactive
+  transaction (`REBUILD_TIMEOUT_MS`), so a failed build no longer leaves half a batch;
+  `SourceFile.contentHash` (SHA-256) refuses the same file twice in one batch and warns when it
+  was read in another, and the Prices and stock page's invoice read returns a `fingerprint` the
+  run keeps (`RunSummary.fingerprints`) so a delivery applied before is named when it comes again;
+  reading is metered to a hundredth of a cent (`aiCents` is now a Float; `costCents` no longer
+  rounds, `dollars` does) and a priced row is believed down to nothing spent, the old single-rate
+  fallback applying only to rows with calls and no cents; the cents rounding leaves over on
+  freight go back on the lines with the fewest units (`settleFreight`); the package mirror reads
+  a stock cell the way Prices and stock does (`heldStock`: empty is zero, a note is refused with
+  a warning); and a direct push adds arriving stock onto a product the store already has
+  (`inventoryAdjustQuantities`, reason "received") instead of overwriting the shelf count, while
+  a new product still gets what arrived. Rollback restores price only, as before. Not done here,
+  still for a person: rotate the Anthropic key and the Blob token on the assumption the public
+  `-open` builds carried them; the privacy page's sentence about what is sent to the reading
+  service; a password change for staff; MFA for the vendor's admins.
+
 - 2026-12-21 **Consumer-ready pass: a second pair of eyes, conventions on Settings, the upgrades.**
   The owner asked for the rest of the list before a stranger uses it, and for advice on the
   database and where the secrets go (answered in `docs/SNABEN.md`, "Where the data and the

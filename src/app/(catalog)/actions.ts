@@ -3,6 +3,7 @@
 import { redirect, unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
 import { headers } from "next/headers";
+import { createHash } from "node:crypto";
 import type { ExportResult } from "@/lib/catalog/pipeline";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -137,7 +138,8 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
       // Which database the site is reading, so an account that "should be there" can be looked for
       // in the right place. See databaseStatus.
       const status = await databaseStatus();
-      const where = status.state === "ok" ? "" : ` The site is reading ${status.source ?? "no database"} (${status.state}).`;
+      // Named to a developer only: in production a stranger at the door learns nothing about the database.
+      const where = status.state === "ok" || process.env.NODE_ENV === "production" ? "" : ` The site is reading ${status.source ?? "no database"} (${status.state}).`;
       // The same words whether the email or the password is wrong, so nobody can learn which addresses have accounts here.
       return { ok: false, error: `Email or password is incorrect.${where}` };
     }
@@ -862,6 +864,13 @@ export async function deletePricingRuleAction(id: string): Promise<ActionResult>
 export async function saveSettingsAction(patch: Partial<AppSettings>): Promise<ActionResult> {
   const user = await requireUser("ADMIN");
   try {
+    // A store address is a *.myshopify.com name or nothing: the token is posted to whatever is kept here.
+    if (patch.shopify?.storeDomain) {
+      const { shopDomain } = await import("@/lib/catalog/shopify-oauth");
+      const domain = shopDomain(patch.shopify.storeDomain);
+      if (!domain) return { ok: false, error: "That is not a store address. It reads like your-shop.myshopify.com." };
+      patch = { ...patch, shopify: { ...patch.shopify, storeDomain: domain } };
+    }
     if (["seoTone", "seoTitlePattern", "houseRules", "defaultRoundTo", "minMarginPct", "packages", "newProductStatus", "agentMay"].some((k) => k in patch)) await snapshotRules("Before a writer, pricing or batch setting changed");
     const schema = z.object({
       gstRate: z.number().min(0).max(1).optional(),
@@ -929,8 +938,9 @@ export async function saveStoreAction(input: { domain: string; token: string }):
   return safely(async () => {
     const { getSettings, saveSettings } = await import("@/lib/catalog/settings");
     const current = await getSettings();
-    const domain = String(input.domain ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-    if (!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return { ok: false, error: "That does not look like a store domain. It reads like your-shop.myshopify.com." };
+    const { shopDomain } = await import("@/lib/catalog/shopify-oauth");
+    const domain = shopDomain(String(input.domain ?? ""));
+    if (!domain) return { ok: false, error: "That does not look like a store domain. It reads like your-shop.myshopify.com." };
     const token = String(input.token ?? "").trim() || current.shopify.accessToken;
     if (!token) return { ok: false, error: "The Admin API access token is needed to read the store." };
     const before = { ...current.shopify };
@@ -1072,14 +1082,18 @@ export async function readProductLinkAction(productId: string): Promise<ActionRe
  */
 export async function explainErrorAction(digest: string): Promise<ActionResult<{ message: string; where: string; when: string }>> {
   return safely(async () => {
-    await requireUser();
+    const user = await requireUser();
     const clean = digest.trim();
-    if (!clean) return { ok: false, error: "No digest." };
-    const rows = await prisma.auditLog.findMany({ where: { action: "error", details: { contains: clean } }, orderBy: { createdAt: "desc" }, take: 1 });
+    // The digest exactly as instrumentation.ts wrote it, never a word from inside a message: the
+    // error page asks about the one error it was shown, not about anything else that went wrong.
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(clean)) return { ok: false, error: "No digest." };
+    const rows = await prisma.auditLog.findMany({ where: { action: "error", details: { contains: `"digest":${JSON.stringify(clean)}` } }, orderBy: { createdAt: "desc" }, take: 1 });
     const row = rows[0];
     if (!row) return { ok: false, error: "Nothing recorded for this digest yet." };
     const d = parseJson<{ message?: string; path?: string; routeType?: string; routePath?: string }>(row.details, {});
-    return { ok: true, data: { message: d.message ?? "", where: `${d.routeType ?? ""} ${d.path ?? d.routePath ?? ""}`.trim(), when: row.createdAt.toISOString() } };
+    // Where it happened is for an admin; a staff member reads what went wrong.
+    const where = user.role === "ADMIN" ? `${d.routeType ?? ""} ${d.path ?? d.routePath ?? ""}`.trim() : "";
+    return { ok: true, data: { message: d.message ?? "", where, when: row.createdAt.toISOString() } };
   });
 }
 
@@ -1513,6 +1527,19 @@ export async function saveBatchPicksAction(batchId: string, picks: Record<string
 }
 
 export async function readInvoiceAction(file: { name: string; type: string; base64: string }): Promise<ActionResult<InvoiceRead & { source: string }>> {
+  const read = await readInvoiceFile(file);
+  if (!read.ok || !read.data) return read;
+  // The same bytes applied before, in a run the page kept: adding its stock again would count the
+  // delivery twice. The page only remembered this in the browser until now (2026-12-21).
+  const fingerprint = createHash("sha256").update(Buffer.from(file.base64, "base64")).digest("hex").slice(0, 32);
+  const before = await prisma.workRun.findFirst({ where: { kind: "PRICES", summary: { contains: fingerprint } }, orderBy: { createdAt: "desc" }, select: { title: true, createdAt: true } }).catch(() => null);
+  const warnings = before
+    ? [`${file.name} was already applied on ${before.createdAt.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })} (${before.title.slice(0, 80)}). Adding its stock again would count this delivery twice: set the stock instead of adding to it, or leave this file out.`, ...read.data.warnings]
+    : read.data.warnings;
+  return { ...read, data: { ...read.data, warnings, fingerprint } };
+}
+
+async function readInvoiceFile(file: { name: string; type: string; base64: string }): Promise<ActionResult<InvoiceRead & { source: string }>> {
   return safely(async () => {
     await requireUser();
 
@@ -2428,6 +2455,7 @@ const HOUSE_RULE_PREFIX = "house: ";
 
 /** The rules the form wrote before, in its own shape. */
 export async function houseTagRules(): Promise<import("@/lib/catalog/house").TagRuleInput[]> {
+  await requireUser();
   const rows = await prisma.tagRule.findMany({ where: { name: { startsWith: HOUSE_RULE_PREFIX } }, orderBy: { createdAt: "asc" } });
   return rows.map((r) => ({ id: r.id, field: (["any", "title", "brand", "productType"].includes(r.matchField) ? r.matchField : "any") as import("@/lib/catalog/house").TagRuleInput["field"], pattern: r.pattern, addTags: r.addTags }));
 }
@@ -2757,7 +2785,7 @@ export async function decideTagProposalAction(id: string, approve: boolean): Pro
 const runInput = z.object({
   kind: z.enum(["PRICES", "BILLS"]),
   title: z.string().max(2000),
-  summary: z.object({ lines: z.array(z.string()), documents: z.array(z.string()), counts: z.record(z.string(), z.number()) }),
+  summary: z.object({ lines: z.array(z.string()), documents: z.array(z.string()), counts: z.record(z.string(), z.number()), fingerprints: z.array(z.string().regex(/^[0-9a-f]{32}$/)).max(40).optional() }),
   files: z.array(z.object({ filename: z.string().min(1).max(500), gzipBase64: z.string(), sizeBytes: z.number().nonnegative() })).max(20),
   tooLarge: z.boolean().optional(),
 });
@@ -3138,7 +3166,15 @@ export async function dismissSupportBackupAction(at: string): Promise<ActionResu
     await requireVendorAdmin();
     const { SUPPORT_KEY } = await import("@/lib/catalog/support-box");
     const row = await prisma.appSetting.findUnique({ where: { key: SUPPORT_KEY } });
-    const rows = parseJson<Array<{ at: string }>>(row?.value, []);
+    const rows = parseJson<Array<{ at: string; pathname?: string; url?: string }>>(row?.value, []);
+    // The file goes with the row: a shop's whole database is not left in the store once nobody is looking at it.
+    const { findBlobToken } = await import("@/lib/catalog/blob-token");
+    const blob = findBlobToken();
+    for (const gone of rows.filter((r) => r.at === at && r.pathname)) {
+      if (!blob) break;
+      const { del } = await import("@vercel/blob");
+      await del(gone.url || gone.pathname!, { token: blob.token }).catch((err) => console.warn("[support] the backup file was not removed:", err instanceof Error ? err.message : err));
+    }
     await prisma.appSetting.upsert({ where: { key: SUPPORT_KEY }, create: { key: SUPPORT_KEY, value: "[]" }, update: { value: JSON.stringify(rows.filter((r) => r.at !== at)) } });
     revalidatePath("/clients");
     return { ok: true };

@@ -2,10 +2,12 @@
 //
 // Two backends, chosen automatically:
 //  - Vercel Blob when BLOB_READ_WRITE_TOKEN is set (required on Vercel, which has no persistent
-//    disk). On a public store, stored refs are the blob's public https URL, so images are
-//    Shopify-ready as-is. On a private store (the business's is one) a blob has no public address,
-//    so the ref is a relative path like a file on disk, served by /api/catalog/files/<path>:
-//    images to anyone, so Shopify can fetch them; invoices and exports only to a signed-in user.
+//    disk). Invoices and exports are always written with private access: they carry the shop's
+//    costs, so a store that can only hold them publicly is refused (decided 2026-12-21). A
+//    private blob has no public address, so its ref is a relative path like a file on disk,
+//    served by /api/catalog/files/<path> to a signed-in user only. Pictures go public where the
+//    store allows it, so they are Shopify-ready as-is; on a private store they too are served by
+//    the files route, to anyone, so Shopify can fetch them.
 //  - Local disk under STORAGE_DIR (default ./storage) otherwise. Stored refs are relative paths
 //    served by /api/catalog/files/<path>; set `publicBaseUrl` in Settings (or APP_PUBLIC_URL)
 //    so uploaded images get public HTTPS URLs for the Shopify CSV.
@@ -108,16 +110,51 @@ export function contentTypeFor(name: string): string {
   return CONTENT_TYPES[ext] ?? "application/octet-stream";
 }
 
+/** The kinds that carry a shop's costs and must never sit at a public address. */
+export const PRIVATE_KINDS: ReadonlySet<StorageKind> = new Set<StorageKind>(["invoices", "exports"]);
+
 /**
- * Whether the Blob store is private, learned from the first file saved: a store is made public or
- * private when it is created in Vercel, and a public save into a private one is refused.
+ * Whether the Blob store is public or private, learned from the saves it accepts: a store is made
+ * one or the other when it is created in Vercel, and a save under the other access is refused.
  */
-let privateStore: boolean | null = null;
+let storeAccess: "public" | "private" | null = null;
 
 /** The Blob SDK's refusal of a public save into a private store. */
 export const isPrivateStoreRefusal = (err: unknown): boolean => err instanceof Error && /private store/i.test(err.message);
+/** The Blob SDK's refusal of a private save into a public store. */
+export const isPublicStoreRefusal = (err: unknown): boolean => err instanceof Error && /public store|private access/i.test(err.message);
 
-/** Persist a buffer; returns a storage ref (a relative path, a public URL on a public Blob store, or a public URL at the vendor). */
+/** What a shop reads when its invoices would have to sit at a public address. */
+export const PUBLIC_STORE_MESSAGE =
+  "Snaben keeps invoices and exports private, and this copy's file store is public. In Vercel, open the project's Storage tab, create a Blob store with private access, and connect it; pictures can stay where they are.";
+
+/**
+ * Which access the Blob store has: "public", "private", "none" when there is no store, or "unknown"
+ * when it has not answered yet. Learned from a tiny private save that is removed again, so the
+ * Settings page can warn before any invoice is sent, and remembered for the life of the process.
+ */
+export async function blobStoreAccess(): Promise<"public" | "private" | "none" | "unknown"> {
+  const blobToken = findBlobToken();
+  if (!blobToken) return "none";
+  if (storeAccess) return storeAccess;
+  try {
+    const { put, del } = await import("@vercel/blob");
+    const probe = await put("catalog/.access-check", "private", { access: "private", contentType: "text/plain", addRandomSuffix: false, allowOverwrite: true, token: blobToken.token });
+    storeAccess = "private";
+    await del(probe.url, { token: blobToken.token }).catch(() => undefined);
+  } catch (err) {
+    if (isPublicStoreRefusal(err)) storeAccess = "public";
+    else return "unknown";
+  }
+  return storeAccess;
+}
+
+/**
+ * Persist a buffer; returns a storage ref: a relative path, served by /api/catalog/files/<path>,
+ * or a public URL (on a public Blob store, or at the vendor) for a picture only. An invoice or an
+ * export is written with private access whatever the store; one that would have to be public is
+ * refused rather than kept.
+ */
 export async function saveFile(kind: StorageKind, filename: string, data: Buffer): Promise<string> {
   const key = keyFor(kind, filename);
   const blobToken = findBlobToken();
@@ -126,14 +163,26 @@ export async function saveFile(kind: StorageKind, filename: string, data: Buffer
     // Passed explicitly. The SDK falls back to BLOB_READ_WRITE_TOKEN by name, which is the very
     // variable a prefixed store does not set.
     const options = { contentType: contentTypeFor(filename), addRandomSuffix: false, token: blobToken.token };
-    if (privateStore !== true) {
+    if (PRIVATE_KINDS.has(kind)) {
+      if (storeAccess === "public") throw new Error(PUBLIC_STORE_MESSAGE);
+      try {
+        await put(`catalog/${key}`, data, { ...options, access: "private" });
+      } catch (err) {
+        if (!isPublicStoreRefusal(err)) throw err;
+        storeAccess = "public";
+        throw new Error(PUBLIC_STORE_MESSAGE);
+      }
+      storeAccess = "private";
+      return key;
+    }
+    if (storeAccess !== "private") {
       try {
         const blob = await put(`catalog/${key}`, data, { ...options, access: "public" });
-        privateStore = false;
+        storeAccess = "public";
         return blob.url;
       } catch (err) {
         if (!isPrivateStoreRefusal(err)) throw err;
-        privateStore = true;
+        storeAccess = "private";
       }
     }
     await put(`catalog/${key}`, data, { ...options, access: "private" });

@@ -737,7 +737,7 @@ export interface InvoiceFields {
  * delivery of three onto that is three. Anything else that is not a whole number is refused rather
  * than treated as zero: a cell somebody has typed a note into would otherwise come back a number.
  */
-function heldStock(value: string): number | null {
+export function heldStock(value: string): number | null {
   const text = value.trim();
   if (text === "") return 0;
   return /^-?\d+$/.test(text) ? Number(text) : null;

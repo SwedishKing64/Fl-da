@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { headers } from "next/headers";
+import { addressOf, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { PLAN_IDS } from "@/lib/catalog/plans";
 import { prisma } from "@/lib/catalog/db";
 import { logAudit } from "@/lib/catalog/audit";
@@ -27,6 +29,9 @@ const Lead = z.object({
 export type RegisterResult = { ok: true } | { ok: false; error: string };
 
 export async function registerInterestAction(_prev: RegisterResult | null, form: FormData): Promise<RegisterResult> {
+  // The page is public and the list is short: a flood from one address must not push real shops off it.
+  const many = await tooMany(`lead-from:${addressOf(await headers())}`, LIMITS.leadsPerAddress.limit, LIMITS.leadsPerAddress.windowMs);
+  if (many.blocked) return { ok: false, error: tooManyMessage(many, "sign-ups") };
   const parsed = Lead.safeParse({
     email: form.get("email") ?? "",
     shop: form.get("shop") ?? "",

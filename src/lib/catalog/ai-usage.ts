@@ -40,9 +40,13 @@ export function rateFor(model: string, fast = false): Usage {
   return CARDS.find((c) => c.match.test(model.trim().toLowerCase()))?.rate ?? RATES;
 }
 
-/** What the reading service charges for this much at the given rate, to the cent. */
+/**
+ * What the reading service charges for this much at the given rate, in cents, to a hundredth of a
+ * cent. Not rounded here: a read on the lighter model costs well under a cent, and a fortnight of
+ * them rounded one by one to nothing would never count. Rounded once, where it is shown.
+ */
 export function costCents(u: Usage, rate: Usage = RATES): number {
-  return Math.round((u.input * rate.input + u.cacheWrite * rate.cacheWrite + u.cacheRead * rate.cacheRead + u.output * rate.output) / 1_000_000);
+  return Math.round((u.input * rate.input + u.cacheWrite * rate.cacheWrite + u.cacheRead * rate.cacheRead + u.output * rate.output) / 10_000) / 100;
 }
 
 /** The model and speed a request to the service asked for, read off its body. Empty when it is not a message. */
@@ -149,9 +153,24 @@ export const monthKey = periodKey;
  * What a shop reads when its fortnight's reading is spent. It names the limit and when it
  * lifts, never a key or a balance: the shop has no key in this, and the limit is the plan's.
  */
-export function limitReachedMessage(now = new Date()): string {
-  const again = periodEnd(now).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
-  return `You have reached your fortnightly limit for reading documents through Snaben. It starts again on ${again}. To carry on before then, move up a plan on your account page, or put a key of your own under Reading documents in Settings.`;
+export function limitReachedMessage(now = new Date(), timeZone = SHOP_TIME_ZONE): string {
+  const end = periodEnd(now);
+  const day = end.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone });
+  const time = end.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone }).replace(/\s+/g, " ").toLowerCase();
+  return `You have reached your fortnightly limit for reading documents through Snaben. It starts again on ${day} at ${time} (${timeZoneLabel(timeZone)}). To carry on before then, move up a plan on your account page, or put a key of your own under Reading documents in Settings.`;
+}
+
+/**
+ * The time zone a shop reads its dates in. The fortnight turns at midnight UTC, which is late
+ * morning on the Australian east coast; named here so the message says the same wherever the
+ * server happens to run, rather than in the server's own zone.
+ */
+export const SHOP_TIME_ZONE = "Australia/Sydney";
+
+/** "Sydney time", from an IANA zone name. */
+function timeZoneLabel(timeZone: string): string {
+  const city = timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
+  return `${city} time`;
 }
 
 /** What a Client row keeps about its reading. */
@@ -162,7 +181,7 @@ export interface MeteredClient {
   aiCacheRead: number;
   aiOutput: number;
   aiCalls: number;
-  /** What the fortnight's calls cost, each priced at its own model's rate as it was made. */
+  /** What the fortnight's calls cost, each priced at its own model's rate as it was made, to a hundredth of a cent. */
   aiCents?: number;
   /** The fortnight's allowance in cents; 0 means no limit. */
   aiCapCents: number;
@@ -183,14 +202,16 @@ export function allowanceOf(c: MeteredClient, now = new Date()): Allowance {
   const month = periodKey(now);
   const current = c.aiMonth === month;
   const usage: Usage = current ? { input: c.aiInput, cacheWrite: c.aiCacheWrite, cacheRead: c.aiCacheRead, output: c.aiOutput } : { ...NO_USAGE };
-  // Priced call by call where the relay has done that; a row metered only in tokens, from before
-  // it did, is priced at the old single rate.
-  const spentCents = current && (c.aiCents ?? 0) > 0 ? c.aiCents! : costCents(usage);
+  // Priced call by call where the relay has done that. A row metered only in tokens, from before
+  // the relay priced each call, has calls but no cents: that one is priced at the old single
+  // rate. A row the relay has priced is believed, down to nothing spent.
+  const priced = (c.aiCents ?? 0) > 0 || c.aiCalls === 0;
+  const spentCents = current ? (priced ? c.aiCents ?? 0 : costCents(usage)) : 0;
   return { month, usage, calls: current ? c.aiCalls : 0, spentCents, capCents: c.aiCapCents, exhausted: c.aiCapCents > 0 && spentCents >= c.aiCapCents };
 }
 
 export function dollars(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `$${(Math.round(cents) / 100).toFixed(2)}`;
 }
 
 /** One line for the Clients page: "$4.20 of $60 this fortnight, 12 readings". */

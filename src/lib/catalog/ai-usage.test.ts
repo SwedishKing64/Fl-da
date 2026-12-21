@@ -9,6 +9,8 @@ describe("what a reading used", () => {
   it("prices a reading at the Opus rates", () => {
     expect(costCents({ input: 1_000_000, cacheWrite: 0, cacheRead: 0, output: 0 })).toBe(500);
     expect(costCents({ input: 20_000, cacheWrite: 0, cacheRead: 0, output: 4_000 })).toBe(20);
+    // A small read on the lighter model is a fraction of a cent, and counts as one.
+    expect(costCents({ input: 3_000, cacheWrite: 0, cacheRead: 0, output: 500 }, rateFor("claude-haiku-5-5"))).toBeCloseTo(0.06, 2);
   });
   it("prices a call by the model it asked for, the dearest when the model is unknown", () => {
     const million = { input: 1_000_000, cacheWrite: 0, cacheRead: 0, output: 0 };
@@ -49,6 +51,10 @@ describe("a client's month", () => {
     expect(allowanceOf({ ...row, aiCents: 300 }).spentCents).toBe(300);
     expect(allowanceOf({ ...row, aiCents: 0 }).spentCents).toBe(1250);
     expect(allowanceOf({ ...row, aiCents: 300, aiMonth: "2001-01" }).spentCents).toBe(0);
+    // A fortnight of small reads: each worth a fraction of a cent, all of them counted.
+    expect(allowanceOf({ ...row, aiCents: 0.42 }).spentCents).toBeCloseTo(0.42);
+    expect(describeAllowance(allowanceOf({ ...row, aiCents: 0.42 }))).toBe("$0.00 of $60.00 this fortnight, 12 readings");
+    expect(allowanceOf({ ...row, aiCalls: 0, aiInput: 0, aiOutput: 0, aiCents: 0 }).spentCents).toBe(0);
   });
   it("starts a new month from nothing", () => {
     const a = allowanceOf({ ...row, aiMonth: "2001-01" });
@@ -72,11 +78,14 @@ describe("the billing fortnight", () => {
     expect(periodEnd(new Date("2026-10-15T09:00:00Z")).toISOString()).toBe("2026-10-26T00:00:00.000Z");
   });
 
-  it("says the limit is reached and when it lifts, never a word about a key or a balance", () => {
+  it("says the limit is reached and when it lifts, in the shop's own time, never a word about a key or a balance", () => {
     const said = limitReachedMessage(new Date("2026-10-15T09:00:00Z"));
     expect(said).toMatch(/^You have reached your fortnightly limit/);
-    expect(said).toContain("26 October");
+    // Midnight UTC on the Monday is late morning in Sydney, whatever zone the server runs in.
+    expect(said).toContain("Monday 26 October at 11:00 am (Sydney time)");
     expect(said).not.toMatch(/balance|credit|API key/i);
+    // Another zone, the same moment: the date the shop sees is its own.
+    expect(limitReachedMessage(new Date("2026-10-15T09:00:00Z"), "America/Los_Angeles")).toContain("Sunday 25 October at 5:00 pm (Los Angeles time)");
   });
 });
 

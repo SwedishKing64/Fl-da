@@ -93,6 +93,21 @@ describe("override, freight, warnings", () => {
     expect(allocateFreight(40, "BY_VALUE", lines)).toEqual({ a: 5, b: 15 });
     expect(allocateFreight(0, "BY_VALUE", lines)).toEqual({ a: 0, b: 0 });
   });
+
+  it("puts the cents rounding left over back on, so the freight allocated is the freight paid", () => {
+    const lines = [
+      { id: "a", quantity: 1, exGstCostHome: 100 },
+      { id: "b", quantity: 2, exGstCostHome: 100 },
+    ];
+    // 1.00 over three units is 0.33 each, 0.99 in all; the cent left goes on the single unit.
+    const split = allocateFreight(1, "PER_UNIT", lines);
+    expect(split).toEqual({ a: 0.34, b: 0.33 });
+    expect(roundCents(split.a * 1 + split.b * 2)).toBe(1);
+    // By value: 10.00 across 3 + 3 units of equal value is 1.67 each, 10.02 in all; two cents too
+    // many, and no line can give back less than three, so it stays as it is rather than go wrong.
+    const even = allocateFreight(10, "BY_VALUE", [{ id: "a", quantity: 3, exGstCostHome: 50 }, { id: "b", quantity: 3, exGstCostHome: 50 }]);
+    expect(even).toEqual({ a: 1.67, b: 1.67 });
+  });
 });
 
 describe("batch summary", () => {

@@ -35,6 +35,8 @@ export interface InvoiceRead {
   sheet: string;
   columns: { barcode: string; sku: string; rrp: string; quantity: string; title: string; size: string; colour: string };
   warnings: string[];
+  /** The file's bytes, in short, kept with the run it is applied in so the same file is known again. */
+  fingerprint?: string;
   /**
    * Every priced row on the form, ordered or not — the supplier's price list. A package is priced
    * from a binding nobody ordered on its own: the Griffon the M7 Mantra is sold with is a row of

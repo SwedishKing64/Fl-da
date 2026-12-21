@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addressOf, clearTries, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
+import { imageTypeOf } from "@/lib/catalog/sniff";
 import { prisma } from "@/lib/catalog/db";
 import { newLicenceKey, normaliseKey, vendorMode, verdictFor, type CheckAnswer, type TrialAnswer, type TrialRequest } from "@/lib/catalog/licence";
 import { planOf, TRIAL_CAP_CENTS, TRIAL_DAYS } from "@/lib/catalog/plans";
@@ -214,7 +215,6 @@ type UsageAnswer = { ok: true; spentCents: number; capCents: number; exhausted: 
 
 /** The most a picture may weigh on its way here: a framed JPEG is well under a megabyte. */
 const PICTURE_MAX = 6 * 1024 * 1024;
-const PICTURE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 /**
  * A picture from a copy that has nowhere public to keep one: a desktop copy's own address is
@@ -228,12 +228,16 @@ async function picture(req: NextRequest) {
   const client = await prisma.client.findUnique({ where: { licenceKey: key } });
   const verdict = verdictFor(client);
   if (!client || !verdict.ok) return NextResponse.json({ ok: false, why: `${verdict.ok ? "" : verdict.why} Pictures are kept for copies in good standing.`.trim() }, { status: 403 });
-  const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (!PICTURE_TYPES.has(type)) return NextResponse.json({ ok: false, why: "Only a JPEG, PNG, WebP or GIF picture is kept." }, { status: 415 });
+  // So many pictures an hour from one copy: a build of fifty products sends perhaps two hundred.
+  const many = await tooMany(`picture:${client.id}`, LIMITS.picturesPerKey.limit, LIMITS.picturesPerKey.windowMs);
+  if (many.blocked) return NextResponse.json({ ok: false, why: tooManyMessage(many, "pictures") }, { status: 429, headers: { "retry-after": String(many.retryAfterSec) } });
   const blob = findBlobToken();
   if (!blob) return NextResponse.json({ ok: false, why: "Snaben has no picture store attached, so the picture stays on your copy." }, { status: 503 });
   const bytes = Buffer.from(await req.arrayBuffer());
   if (bytes.length === 0 || bytes.length > PICTURE_MAX) return NextResponse.json({ ok: false, why: `A picture must be under ${PICTURE_MAX / 1024 / 1024}MB.` }, { status: 413 });
+  // What the bytes are, not what the header said.
+  const type = imageTypeOf(bytes);
+  if (!type) return NextResponse.json({ ok: false, why: "Only a JPEG, PNG, WebP or GIF picture is kept." }, { status: 415 });
   const name = (req.headers.get("x-floda-name") ?? "picture").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 120) || "picture";
   const { put } = await import("@vercel/blob");
   const month = new Date().toISOString().slice(0, 7);

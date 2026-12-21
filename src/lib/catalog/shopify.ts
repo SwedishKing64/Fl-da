@@ -376,8 +376,21 @@ export interface PushResult {
  * reconcile to an existing Shopify product are updated in place (productSet with id replaces
  * the product's variant set, which is why reconcile must run first and the user must confirm).
  */
+/** The invoices being sent right now: a second click while one is on its way is turned back. */
+const sending = new Set<string>();
+
 export async function pushBatch(batchId: string, userId: string, opts: { confirm: boolean; overrideWarnings: boolean; productIds?: string[] }): Promise<PushResult> {
   if (!opts.confirm) return { ok: false, errors: ["Push not confirmed."], created: 0, updated: 0 };
+  if (sending.has(batchId)) return { ok: false, errors: ["This invoice is already being sent. Wait for it to finish."], created: 0, updated: 0 };
+  sending.add(batchId);
+  try {
+    return await pushBatchNow(batchId, userId, opts);
+  } finally {
+    sending.delete(batchId);
+  }
+}
+
+async function pushBatchNow(batchId: string, userId: string, opts: { confirm: boolean; overrideWarnings: boolean; productIds?: string[] }): Promise<PushResult> {
   const cfg = await shopifyConfig();
   const settings = await getSettings();
   // A picture on this computer is an address Shopify cannot fetch: it goes to the shop's Files first.

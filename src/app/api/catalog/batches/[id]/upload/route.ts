@@ -6,6 +6,7 @@ import { extractStoredFile, noteOnFile, storeFile, untouchedSinceBuilt } from "@
 import type { UploadKind } from "@/lib/catalog/extract";
 import { logAudit } from "@/lib/catalog/audit";
 import { allPictures, filesInArchive, isArchive } from "@/lib/catalog/archive";
+import { mismatch } from "@/lib/catalog/sniff";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -42,6 +43,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/catalog/bat
     }
     try {
       const buffer = Buffer.from(await file.arrayBuffer());
+      // A file is what its first bytes say it is, whatever its name claims (sniff.ts).
+      const wrong = mismatch(file.name, buffer);
+      if (wrong) {
+        results.push({ filename: file.name, rows: 0, method: null, kind, warnings: [wrong] });
+        continue;
+      }
       // A zip is the files in it, each taken as if added on its own; a zip of nothing but pictures
       // is the supplier's product photos.
       const inside = isArchive(file.name, file.type) ? await filesInArchive(buffer) : null;

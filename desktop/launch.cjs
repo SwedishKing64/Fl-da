@@ -59,6 +59,27 @@ async function waitFor(url, ms, child) {
 }
 
 /**
+ * The key the database's secrets are sealed with: 32 random bytes kept beside the database as
+ * `secret.key`, readable by this user only, made the first time and reused after. A copy of the
+ * data folder without this file opens, but its store connection and reading key read as blank.
+ * Returns "" when the file can be neither read nor made, and the secrets are then kept as they are.
+ */
+function ensureSecret(dataDir) {
+  const file = path.join(dataDir, "secret.key");
+  try {
+    const have = fs.readFileSync(file, "utf8").trim();
+    if (/^[0-9a-f]{64}$/i.test(have)) return have;
+  } catch {}
+  try {
+    const made = require("node:crypto").randomBytes(32).toString("hex");
+    fs.writeFileSync(file, made + "\n", { mode: 0o600 });
+    return made;
+  } catch {
+    return "";
+  }
+}
+
+/**
  * Start the server. Returns the URL to open and a function that stops it.
  *
  * @param {object} opts
@@ -75,6 +96,7 @@ async function launch(opts) {
   const db = ensureDatabase(opts.dataDir, opts.templateDb ?? path.join(opts.root, "template.db"));
   const storage = path.join(opts.dataDir, "files");
   fs.mkdirSync(storage, { recursive: true });
+  const secret = ensureSecret(opts.dataDir);
   const url = `http://127.0.0.1:${port}`;
   const config = readConfig(opts.root);
   const env = {
@@ -85,6 +107,8 @@ async function launch(opts) {
     HOSTNAME: "127.0.0.1",
     DATABASE_URL: `file:${db}`,
     STORAGE_DIR: storage,
+    // The store's tokens and the reading key are sealed in the database with this (sealed.ts).
+    ...(secret ? { SNABEN_SECRET_KEY: secret } : {}),
     APP_PUBLIC_URL: url,
     FLODA_DESKTOP: "1",
     ...(config.licenceServer ? { FLODA_LICENCE_SERVER: config.licenceServer } : {}),

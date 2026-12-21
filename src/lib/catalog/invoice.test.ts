@@ -17,6 +17,9 @@ const UP = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/";
 const ORDER = `${UP}6c315ebf-Volkl_DECEMBER_RETAIL__2026_order_.xlsx`;
 const BARCODES = `${UP}3a776927-Marker_Volkl_New_Barcodes_2627.xlsx`;
 const SPECS = `${UP}9a58db18-20260202_PIM_Export_VolklSkis_2627.xlsx`;
+// The shop's real files carry wholesale costs and stay out of the repository; without them these
+// suites skip, and the run says so, rather than failing on a file that was never going to be there.
+const REAL = existsSync(UP);
 
 describe("reading a number as a supplier writes one", () => {
   it("takes currency and thousands separators off, and refuses anything else", () => {
@@ -29,7 +32,7 @@ describe("reading a number as a supplier writes one", () => {
   });
 });
 
-describe("their December order form", () => {
+describe.skipIf(!REAL)("their December order form", () => {
   it("reads the tabs that carry the order, and only those", { timeout: 30_000 }, async () => {
     // This workbook is FILLED IN. Its lines are the cells somebody wrote a quantity in — nine of
     // them, on two of its twelve tabs — not the 375 models the same form also prices.
@@ -57,7 +60,7 @@ describe("their December order form", () => {
   });
 });
 
-describe("what is not an invoice", () => {
+describe.skipIf(!REAL)("what is not an invoice", () => {
   it("does not read a barcode list as one — it has nothing to write", { timeout: 30_000 }, async () => {
     // 1,155 rows of article number, description and EAN. Every key it needs, and no price and no
     // quantity, so there is nothing an import would change.
@@ -107,7 +110,7 @@ describe("choosing columns by what is under them", () => {
 });
 
 
-describe("an invoice against the shop's own export", () => {
+describe.skipIf(!REAL)("an invoice against the shop's own export", () => {
   const SKIS = `${UP}48bf1557-products_export_1_5.csv`;
 
   it("falls back to the name, because the two documents share no code at all", { timeout: 30_000 }, async () => {
@@ -197,7 +200,7 @@ describe("a barcode on more than one row", () => {
  * This is the one that was read most wrongly: every row of a 375-model price list came through as
  * a line of the delivery, when the delivery is the nine cells somebody wrote a number in.
  */
-describe("an order form somebody has filled in", () => {
+describe.skipIf(!REAL)("an order form somebody has filled in", () => {
   const FILLED = `${UP}ee22deda-Volkl_DECEMBER_RETAIL__2026_order_.xlsx`;
 
   it("reads only the quantities written on it", { timeout: 30_000 }, async () => {
@@ -249,7 +252,7 @@ describe("an order form somebody has filled in", () => {
   });
 });
 
-describe("the Volkl order against the shop's ski export", () => {
+describe.skipIf(!REAL)("the Volkl order against the shop's ski export", () => {
   it("needs the season, and then places what the shop already sells", { timeout: 30_000 }, async () => {
     const invoice = readInvoiceGrids(await sheetGrids(readFileSync(`${UP}ee22deda-Volkl_DECEMBER_RETAIL__2026_order_.xlsx`)))!;
     const csv = readFileSync(`${UP}48bf1557-products_export_1_5.csv`, "utf8");
@@ -281,7 +284,7 @@ describe("the Volkl order against the shop's ski export", () => {
   });
 });
 
-describe("Burton's W27 confirmation sheet, read flat", () => {
+describe.skipIf(!REAL)("Burton's W27 confirmation sheet, read flat", () => {
   const W27 = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/8b3f8c87-Alpsport_W27_Burton_Confirmed_and_Cancel_FINAL_.xlsx";
   it.skipIf(!existsSync(W27))("takes the confirmed quantity, the style as the name — never the customer — and the date each line is due", { timeout: 60_000 }, async () => {
     const read = readInvoiceGrids(await sheetGrids(readFileSync(W27)))!;

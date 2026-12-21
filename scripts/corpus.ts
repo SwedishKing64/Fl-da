@@ -8,8 +8,14 @@
  * Each document sits beside its answer key: `order.xlsx` and `order.key.json` (see
  * src/lib/catalog/corpus.ts for the key's shape). Real invoices carry wholesale costs, so the real
  * corpus lives outside the repository and is pointed at with CORPUS_DIR; the synthetic one in
- * samples/corpus holds made-up suppliers and prices only. PDFs and photos need ANTHROPIC_API_KEY;
- * without it they are listed as skipped, not scored.
+ * samples/corpus holds made-up suppliers and prices only; scripts/corpus-render.cjs makes a PDF and
+ * a photo of each CSV in it. PDFs and photos need ANTHROPIC_API_KEY, because that is how the app
+ * reads them; without it they are listed as skipped, not scored. (A shop with no key at all gets a
+ * text PDF through pattern matching, which this does not score: on these nine it finds 46% of the
+ * lines and none of a size grid, which is why every plan reads through Snaben.)
+ *
+ * The baseline records a score per trade and per kind of document ("kind:pdf", "kind:photo"); a kind
+ * with no recorded score is reported but not compared, so a key-less run cannot fail on the photos.
  */
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -52,6 +58,7 @@ async function main() {
     if (key.checked === false) { skipped.push(`${f} (answer key not checked yet)`); continue; }
     const started = Date.now();
     const { table } = await extractFile(readFileSync(join(dir, f)), f, mime, "INVOICE");
+    if (table.warnings.some((w) => /looks scanned and no ANTHROPIC_API_KEY/.test(w))) { skipped.push(`${f} (a scan; needs ANTHROPIC_API_KEY)`); continue; }
     const score = scoreDocument(linesFromTable(table), key);
     byTrade[key.trade] = addToTally(byTrade[key.trade] ?? emptyTally(), score);
     byKind[key.kind] = addToTally(byKind[key.kind] ?? emptyTally(), score);
@@ -72,14 +79,21 @@ async function main() {
   row("ALL", all);
   if (skipped.length) console.log(`\nSkipped: ${skipped.join(", ")}`);
 
-  const summary = Object.fromEntries(Object.entries(byTrade).map(([k, t]) => [k, { fields: fieldsPct(t), lines: linesPct(t) }]));
+  // Trades as they are, kinds of document under "kind:" — one table for both the baseline and the comparison.
+  const scored: Record<string, Tally> = { ...byTrade, ...Object.fromEntries(Object.entries(byKind).map(([k, t]) => [`kind:${k}`, t])) };
+  const summary = Object.fromEntries(Object.entries(scored).map(([k, t]) => [k, { fields: fieldsPct(t), lines: linesPct(t) }]));
   const write = flag("--write-baseline");
-  if (write) { writeFileSync(write, JSON.stringify(summary, null, 2) + "\n"); console.log(`\nBaseline written to ${write}.`); }
+  if (write) {
+    // A kind that did not run this time (no key for the photos) keeps the score it had.
+    const had = existsSync(write) ? (JSON.parse(readFileSync(write, "utf8")) as Record<string, { fields: number; lines: number }>) : {};
+    writeFileSync(write, JSON.stringify({ ...had, ...summary }, null, 2) + "\n");
+    console.log(`\nBaseline written to ${write}.`);
+  }
   const compare = flag("--baseline");
   if (compare) {
-    const fell = regressions(byTrade, JSON.parse(readFileSync(compare, "utf8")));
+    const fell = regressions(scored, JSON.parse(readFileSync(compare, "utf8")));
     if (fell.length) { console.error(`\nWorse than the baseline:\n  ${fell.join("\n  ")}`); process.exit(1); }
-    console.log("\nNo trade is worse than the baseline.");
+    console.log("\nNothing is worse than the baseline.");
   }
 }
 

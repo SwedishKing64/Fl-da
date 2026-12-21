@@ -20,6 +20,7 @@ import { retrying } from "../api-errors";
 import { cleanProductUrl, type PageDetails } from "../page-types";
 import { fetchShopifyProduct, shopifyProductAddress, storeAsHtml, storePictures } from "./shopify-store";
 import { fullSizePicture } from "../image-url";
+import { UNTRUSTED_NOTE } from "./untrusted";
 
 const MAX_BYTES = 3 * 1024 * 1024;
 /**
@@ -317,7 +318,9 @@ You are given the product the retailer ordered, then the page: its title, what i
 
 Report only what the page carries. Quote the manufacturer's wording; do not paraphrase it and do not write marketing copy of your own. A page usually carries pictures of every colour the product comes in; list the product's pictures in every colour, with the colour ordered first where the page says which is which, and they are sorted by colour afterwards by looking at them. If the fetched page shows addresses of the product's own pictures (links ending .jpg, .jpeg, .png or .webp that are photographs of this product, not icons, logos or other products), list them at the end under the heading "Pictures:", one per line, exactly as written. The details section is often headed "Details", "Specs", "Technical specifications", "Features" or "Product information" — take its lines exactly as written, keeping each label with its value. Choose pictures by number from the list given and from nothing else.
 
-If the page is not for this product, say so with confident false and report nothing from it that you would not stand behind.`;
+If the page is not for this product, say so with confident false and report nothing from it that you would not stand behind.
+
+${UNTRUSTED_NOTE}`;
 
 const getClient = (): Anthropic => anthropicClient(6);
 
@@ -436,7 +439,9 @@ const FETCH_SYSTEM = () => `You read one product's web page for ${retailer()} wh
 
 Quote the manufacturer's wording; do not paraphrase it and do not write marketing copy of your own. The details section is often headed "Details", "Specs", "Technical specifications", "Features" or "Product information": report its lines exactly as written, keeping each label with its value. Say plainly if the page could not be fetched, if it is not for this product, or if it is a different model year.
 
-Then the pictures, which matter as much as the words: end with a line "Pictures:" and under it every picture of this product the page carries — its gallery, in the page's order, each colour's too — one full https address per line, the largest version the page offers. Not logos, icons, banners, size charts or other products. If the page's own text gives no picture addresses and a product data address is given, fetch that as well: its "images" (or "media") list is the product's pictures, in order. Never make an address up.`;
+Then the pictures, which matter as much as the words: end with a line "Pictures:" and under it every picture of this product the page carries — its gallery, in the page's order, each colour's too — one full https address per line, the largest version the page offers. Not logos, icons, banners, size charts or other products. If the page's own text gives no picture addresses and a product data address is given, fetch that as well: its "images" (or "media") list is the product's pictures, in order. Never make an address up.
+
+${UNTRUSTED_NOTE}`;
 
 const FetchedSchema = ReadSchema.omit({ imageNumbers: true });
 

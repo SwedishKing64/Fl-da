@@ -20,37 +20,8 @@
  * pages; `readWebsite` does the fetching.
  */
 
-export interface WebsiteCategory {
-  /** The category as the site names it: this is what goes in the Type column. */
-  title: string;
-  /** Where it lives on the site, for the person to recognise it. */
-  path: string;
-  /** How many of the store's products carry it, where it was read off the products themselves. */
-  count?: number;
-}
-
-export interface WebsiteCategories {
-  url: string;
-  /** "types": a Shopify store's Product Types; "shopify": its collections; "menu": its menu links. */
-  source: "types" | "shopify" | "menu";
-  categories: WebsiteCategory[];
-  readAt: string;
-}
-
-/** `aussieskier.com.au`, `https://aussieskier.com.au/collections/skis` → `https://aussieskier.com.au`. */
-export function siteOrigin(input: string): string | undefined {
-  const raw = input.trim();
-  if (!raw) return undefined;
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
-  try {
-    const url = new URL(withScheme);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-    if (!url.hostname.includes(".")) return undefined;
-    return url.origin;
-  } catch {
-    return undefined;
-  }
-}
+export { siteOrigin, type WebsiteCategories, type WebsiteCategory } from "./website-address";
+import { siteOrigin, type WebsiteCategories, type WebsiteCategory } from "./website-address";
 
 /** Entries no shop files a product under: they are promotions, brands, pages about the shop. */
 const NOT_A_KIND = /^(all|all products|everything|home|home ?page|frontpage|front page|shop|shop all|new|new in|new arrivals|latest|sale|sales|clearance|outlet|specials?|deals?|promotions?|offers?|brands?|gift ?cards?|gift ?vouchers?|vouchers?|e-?gift ?cards?|best ?sellers?|featured|trending|popular|staff picks|rentals?|hire|services?|workshop|repairs?|contact(?: us)?|about(?: us)?|blog|news|journal|stories|faqs?|help|support|shipping|delivery|returns?|refunds?|privacy(?: policy)?|terms(?: (?:and|&) conditions)?|login|log in|sign in|account|my account|register|cart|checkout|search|wishlist|compare|store locator|stores?|locations?|careers?|jobs?|sitemap|reviews?|size guide|size chart|lookbook|gallery|instagram|facebook|events?)$/i;
@@ -174,6 +145,8 @@ export function parseMenuLinks(html: string, origin: string): WebsiteCategory[] 
   return dedupe(out);
 }
 
+import { safeFetch, type SafeResponse } from "./safe-fetch";
+
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Snaben/1.0";
 const PAGE_LIMIT = 250;
 const MAX_PAGES = 12;
@@ -182,9 +155,12 @@ const MAX_PRODUCT_PAGES = 40;
 /** More collections than this is a store's automated ones, not its menu. */
 const TOO_MANY_COLLECTIONS = 150;
 
-async function get(url: string, accept: string): Promise<Response> {
-  return fetch(url, { headers: { accept, "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(20_000) });
+// Every hop checked against the private ranges, and the body capped (safe-fetch.ts).
+async function get(url: string, accept: string): Promise<SafeResponse> {
+  return safeFetch(url, { headers: { accept, "user-agent": UA }, timeoutMs: 20_000, maxBytes: 8 * 1024 * 1024 });
 }
+const textOf = (res: SafeResponse) => res.body.toString("utf8");
+const jsonOf = (res: SafeResponse): unknown => JSON.parse(textOf(res));
 
 /**
  * Read a site's categories. A Shopify store is read from `/collections.json`, page by page; any
@@ -202,7 +178,7 @@ export async function readWebsite(input: string): Promise<WebsiteCategories> {
     let found: ReturnType<typeof parseShopifyProducts> = null;
     try {
       const res = await get(`${origin}/products.json?limit=${PAGE_LIMIT}&page=${page}`, "application/json");
-      if (res.ok && /json/i.test(res.headers.get("content-type") ?? "")) found = parseShopifyProducts(await res.json());
+      if (res.ok && /json/i.test(res.headers.get("content-type") ?? "")) found = parseShopifyProducts(jsonOf(res));
     } catch {
       found = null;
     }
@@ -218,7 +194,7 @@ export async function readWebsite(input: string): Promise<WebsiteCategories> {
   const fromShopify: WebsiteCategory[] = [];
   let shopify = false;
   for (let page = 1; page <= MAX_PAGES; page++) {
-    let res: Response;
+    let res: SafeResponse;
     try {
       res = await get(`${origin}/collections.json?limit=${PAGE_LIMIT}&page=${page}`, "application/json");
     } catch (err) {
@@ -228,7 +204,7 @@ export async function readWebsite(input: string): Promise<WebsiteCategories> {
     if (!res.ok || !/json/i.test(res.headers.get("content-type") ?? "")) break;
     let json: unknown;
     try {
-      json = await res.json();
+      json = jsonOf(res);
     } catch {
       break;
     }
@@ -263,5 +239,5 @@ export async function readWebsite(input: string): Promise<WebsiteCategories> {
 async function readMenu(origin: string): Promise<WebsiteCategory[]> {
   const res = await get(origin, "text/html,application/xhtml+xml");
   if (!res.ok) throw new Error(`the site answered ${res.status}`);
-  return parseMenuLinks(await res.text(), origin);
+  return parseMenuLinks(textOf(res), origin);
 }

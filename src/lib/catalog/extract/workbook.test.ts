@@ -5,7 +5,7 @@
  * a supplier actually sends: neither could be reproduced by a file written to demonstrate them.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { detectHeaderRow, extractXlsx } from "./tabular";
 
@@ -13,6 +13,8 @@ const D = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/";
 const PIM = `${D}9a58db18-20260202_PIM_Export_VolklSkis_2627.xlsx`;
 const BARCODES = `${D}3a776927-Marker_Volkl_New_Barcodes_2627.xlsx`;
 const ORDER = `${D}6c315ebf-Volkl_DECEMBER_RETAIL__2026_order_.xlsx`;
+// Real supplier files, kept out of the repository: without them the suite skips.
+const REAL = existsSync(D);
 
 describe("which row the column names are on", () => {
   it("takes the widest row, not the first one with three words in it", () => {
@@ -41,7 +43,7 @@ describe("which row the column names are on", () => {
   });
 });
 
-describe("the real Volkl files", () => {
+describe.skipIf(!REAL)("the real Volkl files", () => {
   // A twelve-sheet workbook takes a few seconds to parse, which is past the default timeout.
   it("reads the PIM export: every column, every length", { timeout: 30_000 }, async () => {
     const t = await extractXlsx(readFileSync(PIM));

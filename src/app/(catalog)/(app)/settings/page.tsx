@@ -22,6 +22,7 @@ import { ShopifyConnect } from "./ShopifyConnect";
 import { ShopsCard } from "./ShopsCard";
 import { readShopList, renameShop, runningShopId } from "@/lib/catalog/shops";
 import { getSettings } from "@/lib/catalog/settings";
+import { canSeal } from "@/lib/catalog/sealed";
 import { backupDir, listBackups, sqliteFile } from "@/lib/catalog/backup";
 import { licenceServer, vendorMode } from "@/lib/catalog/licence";
 import { currentLicence, getServerOverride, monthUse, readingUsage, servers } from "@/lib/catalog/licence-store";
@@ -120,7 +121,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             blobFrom={blobTokenSource()}
             blobNames={blobEnvNamesPresent()}
             latency={latency}
-            vendor={vendorMode() ? { stripe: stripeConfigured(), installLink: Boolean(oauthApp()), mail: mailConfigured() } : undefined}
+            vendor={vendorMode() ? { stripe: stripeConfigured(), installLink: Boolean(oauthApp()), mail: mailConfigured(), sealed: canSeal() } : undefined}
           />
         </Card>
       </div>

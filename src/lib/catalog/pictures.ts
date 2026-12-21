@@ -16,6 +16,7 @@
  * address it was, and the listing carries that.
  */
 
+import { safeFetch } from "./safe-fetch";
 import sharp from "sharp";
 import { getSettings } from "./settings";
 import { pictureHosting, publicFileUrl, saveFile } from "./storage";
@@ -111,17 +112,17 @@ const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").
 /** Fetch one picture from the web: its bytes, or null when the site will not give them or they are not a picture. */
 export async function fetchPicture(url: string, fetcher: typeof fetch = fetch): Promise<Buffer | null> {
   try {
-    const res = await fetcher(url, {
-      signal: AbortSignal.timeout(FETCH_MS),
+    // A public https address only, every redirect checked, and no more than MAX_BYTES read (safe-fetch.ts).
+    const res = await safeFetch(url, {
+      httpsOnly: true,
+      timeoutMs: FETCH_MS,
+      maxBytes: MAX_BYTES,
       headers: { accept: "image/*,*/*;q=0.5", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" },
-    });
-    if (!res.ok) return null;
+    }, fetcher);
+    if (!res.ok || res.truncated) return null;
     const type = res.headers.get("content-type") ?? "";
     if (type && !/^image\//i.test(type) && !/octet-stream/i.test(type)) return null;
-    const length = Number(res.headers.get("content-length") ?? 0);
-    if (length > MAX_BYTES) return null;
-    const bytes = Buffer.from(await res.arrayBuffer());
-    return bytes.length > MAX_BYTES || bytes.length === 0 ? null : bytes;
+    return res.body.length === 0 ? null : res.body;
   } catch {
     return null;
   }

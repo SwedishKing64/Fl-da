@@ -20,6 +20,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 import { retrying } from "../api-errors";
 import { TranscriptSchema, type Transcript } from "./transcript";
+import { UNTRUSTED_NOTE } from "./untrusted";
 
 export { CSV_COLUMNS, brandOf, csvCells, csvNameFor, transcriptToCsv, unitCostOf, type Transcript, type TranscriptRow } from "./transcript";
 
@@ -35,7 +36,9 @@ Rules:
 - Handwriting: a three-or-four-digit amount beside a line or a bracketed pair is the recommended retail (rrp) of that line or package. A percentage is the discount. Two or four digits that read as a year (26, 27, 2026, 2027) are the season; "2998" and "2999" are the shop's own closeout tags and are copied as written. Anything else written against a line goes into notes in plain words. Handwriting about the whole page goes into remarks.
 - Where a handwritten figure could be read two ways, give the likelier in the field and put the other in unsure, as "rrp: 1099, or 1699".
 - A quantity written in pen that replaces a printed one is the quantity. A line struck through in pen is still transcribed, with "struck out" in notes.
-- Never invent a price, a code or a size that is not on the page.`;
+- Never invent a price, a code or a size that is not on the page.
+
+${UNTRUSTED_NOTE}`;
 
 const getClient = (): Anthropic => anthropicClient(2);
 const LOOK_MS = 240_000;

@@ -7,8 +7,11 @@ import { parseCsv } from "./csv";
  * Driven against the shop's own Shopify export — Karbon, Oakley and Quiksilver snow clothing, 140
  * products in 648 variant rows — because a file that a real export does not survive is no use.
  */
+// Their exports stay out of the repository (they carry costs); without them the suites on them skip.
+const REAL = existsSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/");
+const realText = (path: string) => (REAL ? readFileSync(path, "utf8") : "");
 const EXPORT = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/a2c0583c-products_export-6.csv";
-const text = readFileSync(EXPORT, "utf8");
+const text = realText(EXPORT);
 
 function table(csv: string) {
   const grid = parseCsv(csv).filter((r) => r.some((c) => c.trim() !== ""));
@@ -17,7 +20,7 @@ function table(csv: string) {
   return { header, rows: grid.slice(1), ix };
 }
 
-describe("adjusting a real Shopify export", () => {
+describe.skipIf(!REAL)("adjusting a real Shopify export", () => {
   it("reads what the file holds", () => {
     const d = describeFile(text);
     expect(d.products).toBe(140);
@@ -208,7 +211,7 @@ describe("adjusting a real Shopify export", () => {
  * visible error, it is a column nobody was watching coming back different across thousands of
  * rows, found weeks later in the live shop.
  */
-describe("the guarantee that nothing else moves", () => {
+describe.skipIf(!REAL)("the guarantee that nothing else moves", () => {
   it("passes a clean edit through", () => {
     const out = applyPlan(text, { scope: { vendors: ["Karbon"] }, operations: [{ kind: "addTags", tags: ["clearance"] }] });
     expect(out.refused).toBeUndefined();
@@ -279,9 +282,9 @@ describe("the guarantee that nothing else moves", () => {
  * scope, which means every product, and it went and tagged the 2027 skis.
  */
 const WITH_2027 = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/8bacf3a9-products_export_1-3.csv";
-const seasons = readFileSync(WITH_2027, "utf8");
+const seasons = realText(WITH_2027);
 
-describe("a list of years, and a year held back", () => {
+describe.skipIf(!REAL)("a list of years, and a year held back", () => {
   const YEARS = ["2999", "2026", "2025", "2024", "2998"];
   const plan: Plan = {
     scope: { anyTags: YEARS, excludeTags: ["2027"] },
@@ -358,9 +361,9 @@ describe("a list of years, and a year held back", () => {
  * behaviour underneath it.
  */
 const FIFTY = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/f26cc03e-products_export-5.csv";
-const mixed = readFileSync(FIFTY, "utf8");
+const mixed = realText(FIFTY);
 
-describe("telling apart the reasons nothing changed", () => {
+describe.skipIf(!REAL)("telling apart the reasons nothing changed", () => {
   const YEARS = ["2999", "2026", "2025", "2024", "2998"];
   const tagThem: Plan = {
     scope: { anyTags: YEARS, excludeTags: ["2027"] },
@@ -409,9 +412,9 @@ describe("telling apart the reasons nothing changed", () => {
  * about a brand that is not in a given file must find nothing there and leave it exactly alone,
  * which is the right answer rather than an error.
  */
-describe("an instruction across several files", () => {
-  const clothing = readFileSync(EXPORT, "utf8");   // Karbon / Oakley / Quiksilver
-  const other = readFileSync(WITH_2027, "utf8");   // a different export entirely
+describe.skipIf(!REAL)("an instruction across several files", () => {
+  const clothing = realText(EXPORT);   // Karbon / Oakley / Quiksilver
+  const other = realText(WITH_2027);   // a different export entirely
 
   it("changes the file that has the brand and leaves the other untouched", () => {
     const plan: Plan = { scope: { vendors: ["Karbon"] }, operations: [{ kind: "addTags", tags: ["clearance"] }] };
@@ -458,7 +461,7 @@ describe("an instruction across several files", () => {
  * Shopify's own colour, size and length tags are nearly half of what a multi-file load carries,
  * and in alphabetical order they sit right where the shelf tags do.
  */
-describe("what an instruction is grounded in", () => {
+describe.skipIf(!REAL)("what an instruction is grounded in", () => {
   const DIR = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3";
 
   it("leaves out the tags Shopify writes for itself", () => {
@@ -505,7 +508,7 @@ describe("what an instruction is grounded in", () => {
  * exported back, arrived with its own filename written above the header. Shopify reads that line
  * as the column names, finds no Handle, and refuses all 500 rows.
  */
-describe("an export with a line above the header", () => {
+describe.skipIf(!REAL)("an export with a line above the header", () => {
   const REAL = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/b321f48f-Goggles_Updated.csv";
 
   it("is the shape the real file arrived in", () => {
@@ -544,7 +547,7 @@ describe("an export with a line above the header", () => {
  * The failure this guards against has no error message: the changes look applied on screen, and
  * the file that comes down the wire is the one that went up. So it is asserted on the bytes.
  */
-describe("applying several plans as one step", () => {
+describe.skipIf(!REAL)("applying several plans as one step", () => {
   const tagStep = (id: number, vendor: string, tag: string): FoldStep =>
     ({ id, label: `${vendor} → ${tag}`, plan: { scope: { vendors: [vendor] }, operations: [{ kind: "addTags", tags: [tag] }] } });
 
@@ -593,8 +596,8 @@ describe("applying several plans as one step", () => {
  *
  * A download named .csv that is not readable as a CSV is the same failure with a better disguise.
  */
-describe("what comes out is a CSV", () => {
-  const out = applyPlan(text, { scope: { vendors: ["Karbon"] }, operations: [{ kind: "addTags", tags: ["shape-check"] }] });
+describe.skipIf(!REAL)("what comes out is a CSV", () => {
+  const out = applyPlan(text || "Handle,Title,Vendor\n", { scope: { vendors: ["Karbon"] }, operations: [{ kind: "addTags", tags: ["shape-check"] }] });
 
   it("parses back with the same header and the same number of rows", () => {
     const before = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ""));
@@ -637,9 +640,9 @@ describe("what comes out is a CSV", () => {
  * invoice says how many came in. Both are read off the shop's own export rather than assumed.
  */
 const SKIS = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/48bf1557-products_export_1_5.csv";
-const skis = readFileSync(SKIS, "utf8");
+const skis = realText(SKIS);
 
-describe("putting a season in the title", () => {
+describe.skipIf(!REAL)("putting a season in the title", () => {
   it("replaces the year a title already carries, and leaves the rest of the wording alone", () => {
     expect(titleWithYear("Mindbender 88 2027 inc Marker Griffon Demo Binding Package EX DEMO", "2028"))
       .toBe("Mindbender 88 2028 inc Marker Griffon Demo Binding Package EX DEMO");
@@ -700,7 +703,7 @@ describe("putting a season in the title", () => {
   });
 });
 
-describe("renaming and restocking", () => {
+describe.skipIf(!REAL)("renaming and restocking", () => {
   it("swaps wording in the title wherever it appears, however it is capitalised", () => {
     expect(renamedTitle("Mindbender 88 inc Marker Griffon Demo Binding Package", "griffon demo", "Griffon 13"))
       .toBe("Mindbender 88 inc Marker Griffon 13 Binding Package");
@@ -782,9 +785,9 @@ describe("the cost per item", () => {
  * Both were real gaps rather than misreadings: there was no way to touch the SEO title at all,
  * and a scope that matched nothing said so without saying why.
  */
-const SWANY = readFileSync("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/1f150258-Swany_CSV_OLD.csv", "utf8");
+const SWANY = realText("/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/1f150258-Swany_CSV_OLD.csv");
 
-describe("the SEO title", () => {
+describe.skipIf(!REAL)("the SEO title", () => {
   it("takes the same year as the title, when the instruction asked for both", () => {
     const plan: Plan = { scope: { tags: ["2026"] }, operations: [{ kind: "setTitleYear", year: "2027", seo: true }] };
     const out = applyPlan(SWANY, plan);
@@ -814,7 +817,7 @@ describe("the SEO title", () => {
   });
 });
 
-describe("pricing back up to the recommended retail", () => {
+describe.skipIf(!REAL)("pricing back up to the recommended retail", () => {
   it("puts the price back to Compare At and clears it, across the products asked for", () => {
     // "Bring them back to RRP" after a reorder: what the shop means by taking something off sale.
     const out = applyPlan(SWANY, { scope: { tags: ["2026"] }, operations: [{ kind: "endSale" }] });
@@ -827,7 +830,7 @@ describe("pricing back up to the recommended retail", () => {
   });
 });
 
-describe("why nothing matched", () => {
+describe.skipIf(!REAL)("why nothing matched", () => {
   it("names the part of the scope that ruled everything out", () => {
     // The commonest misreading: two tags in `tags` means BOTH on one product, and no Swany glove
     // is tagged 2026 and 2999 at once.
@@ -871,7 +874,7 @@ describe("telling a flat ski from a package", () => {
     expect(isPackage("Incline 88 2027")).toBe(false);
   });
 
-  it("splits the shop's 2027 skis in two, with nothing in both and nothing left out", () => {
+  it.skipIf(!REAL)("splits the shop's 2027 skis in two, with nothing in both and nothing left out", () => {
     const csv = readFileSync(SKIS, "utf8");
     const run = (fitting?: "flat" | "package") => applyPlan(csv, {
       scope: { types: ["Skis"], anyTags: ["2027"], ...(fitting ? { fitting } : {}) },

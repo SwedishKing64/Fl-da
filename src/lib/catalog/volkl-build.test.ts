@@ -26,6 +26,8 @@ const UP = "/root/.claude/uploads/94fb8bfb-35a9-5176-afe9-8fcc0dec9eb3/";
 const ORDER = `${UP}206de565-Volkl_DECEMBER_RETAIL__2026_order_.xlsx`;
 const SPECS = `${UP}c5feed7c-20260202_PIM_Export_VolklSkis_2627.xlsx`;
 const BARCODES = `${UP}f979282e-Marker_Volkl_New_Barcodes_2627.xlsx`;
+// Real supplier files, kept out of the repository: without them these suites skip.
+const REAL = existsSync(UP);
 
 async function read(path: string): Promise<CanonicalLineItem[]> {
   const table = await extractXlsx(readFileSync(path));
@@ -49,7 +51,7 @@ async function build(): Promise<Built[]> {
   return enrichFromSpecs([...byCode.values()], [...specs, ...barcodes]);
 }
 
-describe("the Volkl December delivery", () => {
+describe.skipIf(!REAL)("the Volkl December delivery", () => {
   it("builds what was ordered, not the price list it was ordered from", { timeout: 60_000 }, async () => {
     const products = await build();
     expect(products.map((p) => p.title)).toEqual([
@@ -94,7 +96,7 @@ describe("the Volkl December delivery", () => {
   });
 });
 
-describe("the Volkl order joined to its reference sheets", () => {
+describe.skipIf(!REAL)("the Volkl order joined to its reference sheets", () => {
   async function join() {
     const [order, specs, barcodes] = await Promise.all([ORDER, SPECS, BARCODES].map(async (path) => {
       const table = await extractXlsx(readFileSync(path));

@@ -48,7 +48,7 @@ export default async function HelpPage() {
           </ul>
         </Card>
         <Card title="Something is wrong">
-          <p className="text-[14px] text-[var(--ink-soft)]">Write to <a href={SUPPORT_MAILTO} className="font-semibold text-[var(--meta)]">{SUPPORT_EMAIL}</a> with a screenshot. Or use <strong>Write about this batch</strong> on the batch page.</p>
+          <p className="text-[14px] text-[var(--ink-soft)]">Write to <a href={SUPPORT_MAILTO} className="font-semibold text-[var(--meta)]">{SUPPORT_EMAIL}</a> with a screenshot. Or press <strong>Feedback</strong> in the app: your note goes with the last few errors this copy hit, so there is no need to copy them out. What Snaben keeps and why is on the <Link href="/privacy" className="font-semibold text-[var(--meta)]">privacy page</Link>.</p>
         </Card>
       </div>
     </>

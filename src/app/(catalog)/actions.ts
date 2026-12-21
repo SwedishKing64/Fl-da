@@ -2,12 +2,14 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { after } from "next/server";
+import { headers } from "next/headers";
 import type { ExportResult } from "@/lib/catalog/pipeline";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PLAN_IDS, planOf, TRIAL_DAYS } from "@/lib/catalog/plans";
 import { prisma, parseJson, createTables, databaseStatus } from "@/lib/catalog/db";
 import { createSession, destroySession, hashPassword, recoveryUser, requireUser, usersExist, verifyPassword } from "@/lib/catalog/auth";
+import { addressOf, clearTries, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { allocateBatchFreight, applyMappings, autoApplyMappings, applyRulesToBatch, attachUnassignedPhotos, extractStoredFile, loadReview, repriceBatch, repriceVariant, verifyBatchImages, exportBatch, exportFileText, type ApplyMappingInput, type ReviewData } from "@/lib/catalog/pipeline";
 import { logAudit } from "@/lib/catalog/audit";
 import { saveRun } from "@/lib/catalog/work-runs";
@@ -33,6 +35,7 @@ import { describeDirectives, instructionsAvailable, parseDirectives, readInstruc
 import { lookupBatch, lookupEnabled, LOOKUP_LIMIT, REQUESTED_BUDGET_MS, type LookupOutcome } from "@/lib/catalog/enrich";
 import { SUPPORT_EMAIL } from "@/lib/catalog/support";
 import { homeCurrency } from "@/lib/catalog/shop-profile";
+import type { RecentError } from "@/lib/catalog/feedback-box";
 import { isPackSet } from "@/lib/catalog/trades";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
@@ -77,7 +80,29 @@ async function safely<T>(work: () => Promise<T>): Promise<T | ActionResult<never
   } catch (err) {
     unstable_rethrow(err);
     console.error("[action]", err);
+    // Kept with the server's own errors (instrumentation.ts), so a note to Snaben can carry it.
+    after(() => recordError(err).catch(() => undefined));
     return fail(err);
+  }
+}
+
+async function recordError(err: unknown): Promise<void> {
+  const message = err instanceof Error ? err.message : String(err);
+  const stack = err instanceof Error && err.stack ? err.stack.split("\n").slice(0, 12).join("\n") : "";
+  await prisma.auditLog.create({ data: { action: "error", details: JSON.stringify({ message, stack, routeType: "action" }) } });
+}
+
+/** The last few errors this copy hit, newest first, for a note to Snaben. A line each, never a whole stack. */
+async function recentErrors(limit = 15): Promise<RecentError[]> {
+  try {
+    const rows = await prisma.auditLog.findMany({ where: { action: "error" }, orderBy: { createdAt: "desc" }, take: limit });
+    return rows.map((r) => {
+      const d = parseJson<{ message?: string; path?: string; stack?: string }>(r.details, {});
+      const where = d.stack?.split("\n")[1]?.trim().slice(0, 160);
+      return { at: r.createdAt.toISOString(), message: String(d.message ?? "").slice(0, 300), ...(d.path ? { path: d.path } : {}), ...(where ? { where } : {}) };
+    });
+  } catch {
+    return [];
   }
 }
 
@@ -98,8 +123,15 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
   return safely(async () => {
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const password = String(formData.get("password") ?? "");
+    // Ten wrong passwords on one account, or sixty from one address, and the door shuts for a
+    // quarter of an hour (2026-12-20). Counted before the password is looked at, so a guess costs.
+    const address = addressOf(await headers());
+    const byAccount = await tooMany(`signin:${email}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+    const byAddress = await tooMany(`signin-from:${address}`, LIMITS.signInPerAddress.limit, LIMITS.signInPerAddress.windowMs);
+    if (byAccount.blocked || byAddress.blocked) return { ok: false, error: tooManyMessage(byAccount.blocked ? byAccount : byAddress, "sign-in tries") };
     const found = await prisma.user.findUnique({ where: { email } });
     const user = found && verifyPassword(password, found.passwordHash) ? found : await recoveryUser(email, password);
+    if (user) await clearTries(`signin:${email}`);
     if (!user) {
       // Which database the site is reading, so an account that "should be there" can be looked for
       // in the right place. See databaseStatus.
@@ -2475,6 +2507,8 @@ export async function sendNoteToSnabenAction(input: { message: string; email?: s
       version: process.env.FLODA_VERSION ?? "",
       install: "",
       key: "",
+      // What went wrong lately, so whoever reads the note has the cause beside the complaint.
+      errors: await recentErrors(),
     };
     const keepHere = async () => {
       const existing = await prisma.appSetting.findUnique({ where: { key: FEEDBACK_KEY } });

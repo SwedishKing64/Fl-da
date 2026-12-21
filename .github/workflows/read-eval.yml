@@ -47,7 +47,7 @@ jobs:
       - name: New baseline
         if: ${{ inputs.write_baseline }}
         run: cp samples/corpus/baseline.json baseline.new.json && npx tsx scripts/corpus.ts --write-baseline baseline.new.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reading-eval

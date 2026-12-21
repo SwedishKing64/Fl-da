@@ -127,6 +127,8 @@ model SourceFile {
   mimeType         String
   sizeBytes        Int
   storagePath      String
+  /// SHA-256 of the bytes as stored, so the same invoice sent twice is seen for what it is.
+  contentHash      String?
   kind             String   @default("INVOICE") // INVOICE | SPEC_SHEET | PRODUCT_PHOTO | AUTO (let the AI decide)
   detectedKind     String? // what the AI decided the document is
   extractionStatus String   @default("PENDING") // PENDING | DONE | FAILED
@@ -149,6 +151,7 @@ model SourceFile {
   lineItems ExtractedLineItem[]
 
   @@index([batchId])
+  @@index([contentHash])
 }
 
 /// One raw row from a source file, plus the canonical normalized record after mapping.
@@ -568,7 +571,7 @@ model Client {
   aiCalls      Int       @default(0)
   aiCapCents   Int       @default(6000)
   /// What the fortnight's calls cost, each priced at its own model's rate as it was made.
-  aiCents      Int       @default(0)
+  aiCents      Float     @default(0)
   /// What the copy said its month held when it last checked in: the month, invoices built, products built.
   useMonth     String    @default("")
   monthBatches Int       @default(0)

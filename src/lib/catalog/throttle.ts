@@ -93,4 +93,10 @@ export const LIMITS = {
   signUpPerAddress: { limit: 5, windowMs: 60 * 60_000 },
   /** Feedback notes from one address in an hour. */
   feedbackPerAddress: { limit: 20, windowMs: 60 * 60_000 },
+  /** Pictures one licence may put in the vendor's store in an hour. */
+  picturesPerKey: { limit: 400, windowMs: 60 * 60_000 },
+  /** Backups one licence may send to support in an hour. */
+  supportPerKey: { limit: 6, windowMs: 60 * 60_000 },
+  /** Hands put up from the landing page from one address in an hour. */
+  leadsPerAddress: { limit: 5, windowMs: 60 * 60_000 },
 } as const;

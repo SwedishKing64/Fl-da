@@ -3,6 +3,7 @@ import { prisma, parseJson } from "@/lib/catalog/db";
 import { normaliseKey, vendorMode, verdictFor } from "@/lib/catalog/licence";
 import { findBlobToken } from "@/lib/catalog/blob-token";
 import { requireApiUser } from "@/lib/catalog/auth";
+import { LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { safeBackupName, SUPPORT_KEY, SUPPORT_MAX_BYTES, type SupportBackupRow } from "@/lib/catalog/support-box";
 
 export const runtime = "nodejs";
@@ -28,6 +29,8 @@ export async function POST(req: NextRequest) {
   if (!blob) return NextResponse.json({ ok: false, why: "Snaben has no file store attached, so a backup cannot be taken just now. Email it instead." }, { status: 503 });
 
   if (body?.step === "begin") {
+    const many = await tooMany(`support:${client.id}`, LIMITS.supportPerKey.limit, LIMITS.supportPerKey.windowMs);
+    if (many.blocked) return NextResponse.json({ ok: false, why: tooManyMessage(many, "backups") }, { status: 429, headers: { "retry-after": String(many.retryAfterSec) } });
     const bytes = Number(body.bytes) || 0;
     if (bytes <= 0 || bytes > SUPPORT_MAX_BYTES) return NextResponse.json({ ok: false, why: `A backup must be under ${SUPPORT_MAX_BYTES / 1024 / 1024 / 1024} GB.` }, { status: 413 });
     const name = safeBackupName(String(body.name ?? "backup.db"));

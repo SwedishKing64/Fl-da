@@ -58,7 +58,12 @@ interface GraphQLResponse<T> {
   extensions?: { cost?: { throttleStatus?: { currentlyAvailable: number; restoreRate: number } } };
 }
 
+/** A store's Admin API lives at its *.myshopify.com name and nowhere else. */
+export const isShopifyStoreDomain = (domain: string): boolean => /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain.trim());
+
 export async function graphql<T>(cfg: ShopifyConfig, query: string, variables: Record<string, unknown> = {}, attempt = 0): Promise<T> {
+  // The access token is posted to this address: it goes to a Shopify store or nowhere.
+  if (!isShopifyStoreDomain(cfg.storeDomain)) throw new ShopifyError(`${cfg.storeDomain || "The store address"} is not a Shopify store address (your-shop.myshopify.com). Connect the store again in Settings.`);
   let res: Response;
   try {
     res = await fetch(`https://${cfg.storeDomain}/admin/api/${cfg.apiVersion}/graphql.json`, {
@@ -311,7 +316,10 @@ export interface ProductSetInput {
 }
 
 /** Pure: build the productSet input for a reviewed product. */
-export function buildProductSetInput(p: ReviewProduct, opts: { publish: boolean; locationId: string | null; locationQuantities?: Record<string, Record<string, number>> }): ProductSetInput {
+export function buildProductSetInput(p: ReviewProduct, opts: { publish: boolean; locationId: string | null; locationQuantities?: Record<string, Record<string, number>>; stock?: "set" | "add" }): ProductSetInput {
+  // Stock on a product already in the store is added to what is there (see pushBatchNow), so
+  // nothing is written here; on a new product what arrived is what there is.
+  const setStock = (opts.stock ?? "set") === "set" || !p.shopifyProductId;
   const optionNames = [p.option1Name, p.option2Name, p.option3Name].filter((n): n is string => Boolean(n && n.trim()));
   const productOptions = optionNames.map((name, i) => ({
     name,
@@ -329,7 +337,7 @@ export function buildProductSetInput(p: ReviewProduct, opts: { publish: boolean;
     seo: { title: p.seoTitle, description: p.seoDescription },
     variants: p.variants.map((v) => {
       const perLocation = opts.locationQuantities?.[v.id];
-      const quantities = perLocation && Object.keys(perLocation).length
+      const quantities = !setStock ? undefined : perLocation && Object.keys(perLocation).length
         ? Object.entries(perLocation).map(([locationId, quantity]) => ({ locationId, name: "available" as const, quantity }))
         : opts.locationId ? [{ locationId: opts.locationId, name: "available" as const, quantity: v.quantity }] : undefined;
       return {
@@ -359,6 +367,11 @@ const PRODUCT_SET = `mutation ProductSet($input: ProductSetInput!) {
     product { id handle variants(first: 100) { nodes { id sku inventoryItem { id } } } }
     userErrors { field message }
   }
+}`;
+
+/** Stock arriving onto a product the store already has: a delta, so what was on the shelf stays counted. */
+const ADJUST_STOCK = `mutation AdjustStock($input: InventoryAdjustQuantitiesInput!) {
+  inventoryAdjustQuantities(input: $input) { userErrors { field message } }
 }`;
 
 const COLLECTIONS_QUERY = `query Collections($after: String) { collections(first: 250, after: $after) { pageInfo { hasNextPage endCursor } nodes { id title } } }`;
@@ -436,8 +449,10 @@ async function pushBatchNow(batchId: string, userId: string, opts: { confirm: bo
   const failures: string[] = [];
   for (const p of review.products) {
     // Pushed straight to the store, a product still arrives as a draft: nothing reaches a customer
-    // until a person has looked at it.
-    const input = buildProductSetInput(p, { publish: false, locationId, locationQuantities });
+    // until a person has looked at it. Stock on a product the store already has is added to what
+    // is there, the way the Prices and stock page does it; a push used to overwrite the shelf count
+    // with the delivery's (2026-12-21).
+    const input = buildProductSetInput(p, { publish: false, locationId, locationQuantities, stock: "add" });
     const before = p.shopifyProductId ? await prisma.shopifyCatalogItem.findMany({ where: { shopifyProductId: p.shopifyProductId } }) : null;
     try {
       const data = await graphql<{ productSet: { product: { id: string; handle: string; variants: { nodes: Array<{ id: string; sku: string; inventoryItem: { id: string } }> } } | null; userErrors: Array<{ field: string[] | null; message: string }> } }>(cfg, PRODUCT_SET, { input });
@@ -451,9 +466,19 @@ async function pushBatchNow(batchId: string, userId: string, opts: { confirm: bo
       else updated++;
       snapshot.push({ productId: p.id, shopifyProductId: product.id, action, before });
       await prisma.product.update({ where: { id: p.id }, data: { shopifyProductId: product.id, reconcileStatus: action === "CREATED" ? "NEW" : "UPDATE" } });
+      const arriving: Array<{ inventoryItemId: string; locationId: string; delta: number }> = [];
       for (const sv of product.variants.nodes) {
         const local = p.variants.find((v) => v.sku && v.sku === sv.sku);
-        if (local) await prisma.variant.update({ where: { id: local.id }, data: { shopifyVariantId: sv.id, shopifyInventoryItemId: sv.inventoryItem?.id ?? null } });
+        if (!local) continue;
+        await prisma.variant.update({ where: { id: local.id }, data: { shopifyVariantId: sv.id, shopifyInventoryItemId: sv.inventoryItem?.id ?? null } });
+        if (action !== "UPDATED" || !sv.inventoryItem?.id) continue;
+        const perLocation = locationQuantities[local.id];
+        const places = perLocation && Object.keys(perLocation).length ? Object.entries(perLocation) : locationId ? [[locationId, local.quantity] as [string, number]] : [];
+        for (const [place, quantity] of places) if (Math.round(quantity) !== 0) arriving.push({ inventoryItemId: sv.inventoryItem.id, locationId: place, delta: Math.round(quantity) });
+      }
+      if (arriving.length) {
+        const adjusted = await graphql<{ inventoryAdjustQuantities: { userErrors: Array<{ message: string }> } }>(cfg, ADJUST_STOCK, { input: { reason: "received", name: "available", changes: arriving } });
+        if (adjusted.inventoryAdjustQuantities.userErrors.length) failures.push(`${p.title}: the product was updated but its stock was not added (${adjusted.inventoryAdjustQuantities.userErrors.map((e) => e.message).join("; ")})`);
       }
       for (const title of p.collections.split(",").map((c) => c.trim()).filter(Boolean)) {
         const id = collections.get(title.toLowerCase());

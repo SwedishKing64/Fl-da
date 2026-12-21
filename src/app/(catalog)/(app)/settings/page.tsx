@@ -4,12 +4,12 @@ import { stripeConfigured } from "@/lib/catalog/stripe";
 import { mailConfigured } from "@/lib/catalog/mail";
 import { prisma, databaseLatency } from "@/lib/catalog/db";
 import { requireUser } from "@/lib/catalog/auth";
-import { Card, PageHeader, fmtDate } from "@/app/(catalog)/ui";
+import { Alert, Card, PageHeader, fmtDate } from "@/app/(catalog)/ui";
 import { UserForm, DeleteUserButton, Status } from "./SettingsForms";
 import { BindingListCard } from "./BindingListCard";
 import { getBindingList } from "@/lib/catalog/trades/snow/binding-store";
 import { snowTrade } from "@/lib/catalog/taxonomy";
-import { usingBlob, blobTokenSource } from "@/lib/catalog/storage";
+import { usingBlob, blobTokenSource, blobStoreAccess, PUBLIC_STORE_MESSAGE } from "@/lib/catalog/storage";
 import { blobEnvNamesPresent } from "@/lib/catalog/blob-token";
 import { apiKeySource, keyTail } from "@/lib/catalog/anthropic";
 import { getLearnedVocabulary, getShopProfile, getStoredApiKey } from "@/lib/catalog/shop-profile";
@@ -61,9 +61,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     shops = await readShopList();
   }
   const store = settings.shopify.storeDomain && settings.shopify.accessToken ? { domain: settings.shopify.storeDomain, by: settings.shopify.connectedBy ?? "token" } : null;
+  const storeAccess = usingBlob() ? await blobStoreAccess() : "none";
   return (
     <>
       <PageHeader title="Settings" subtitle="Admin only." />
+      {storeAccess === "public" && (
+        <Alert tone="danger" className="mb-6"><strong>Invoices cannot be kept here yet.</strong> {PUBLIC_STORE_MESSAGE}</Alert>
+      )}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
           <Card title="Your shop">

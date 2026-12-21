@@ -1,6 +1,8 @@
 // Server-side orchestration: ingest -> extract -> map -> group -> price -> images -> review -> export.
 
 import type { Prisma } from "@prisma/client";
+import { createHash } from "node:crypto";
+import { SHOP_TIME_ZONE } from "./ai-usage";
 import { productTitle, seasonTagFrom, seoTitle, titleYear, titledForShop } from "./titles";
 import { isOfType, isSkipped, parseDirectives, typeKey } from "./instructions";
 import { prisma, parseJson } from "./db";
@@ -170,9 +172,29 @@ const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp
  * itself failed, losing the file along with the reading, and telling somebody their upload failed
  * when it had in fact arrived perfectly.
  */
-export async function storeFile(batchId: string, given: { filename: string; mimeType: string; buffer: Buffer; kind?: UploadKind }): Promise<{ id: string }> {
+/** The same file is already in the batch it was given to; it is not added a second time. */
+export class DuplicateFileError extends Error {}
+
+/**
+ * How long the rebuild's one transaction may take: fifty products with their variants, lines and
+ * pictures, on a database in another region.
+ */
+const REBUILD_TIMEOUT_MS = 240_000;
+
+/** A short date for a note to the shop. */
+const shortDate = (d: Date): string => d.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: SHOP_TIME_ZONE });
+
+export async function storeFile(batchId: string, given: { filename: string; mimeType: string; buffer: Buffer; kind?: UploadKind }): Promise<{ id: string; warning?: string }> {
   // An iPhone HEIC is stored as the JPEG it decodes to, so everything after this can read it.
   const file = await (await import("./extract/heic")).asReadableImage(given);
+  // The same bytes seen before: in this batch they are refused, so one invoice cannot build its
+  // lines twice; in another they are kept with a word, since a shop may well have a reason.
+  const contentHash = createHash("sha256").update(file.buffer).digest("hex");
+  const twin = await prisma.sourceFile
+    .findFirst({ where: { contentHash }, orderBy: { createdAt: "desc" }, select: { batchId: true, filename: true, createdAt: true, batch: { select: { name: true } } } })
+    .catch(() => null);
+  if (twin && twin.batchId === batchId) throw new DuplicateFileError(`${file.filename} is already in this batch (as ${twin.filename}), so it was not added again.`);
+  const warning = twin ? `${file.filename} is the same file as ${twin.filename}, read on ${shortDate(twin.createdAt)} in "${twin.batch.name}". The same invoice twice builds the same products twice; check this is meant.` : undefined;
   const storagePath = await saveFile("invoices", file.filename, file.buffer);
   const record = await prisma.sourceFile.create({
     data: {
@@ -181,12 +203,13 @@ export async function storeFile(batchId: string, given: { filename: string; mime
       mimeType: file.mimeType || "application/octet-stream",
       sizeBytes: file.buffer.length,
       storagePath,
+      contentHash,
       kind: file.kind ?? "AUTO",
       extractionStatus: "PENDING",
       readStartedAt: new Date(),
     },
   });
-  return { id: record.id };
+  return { id: record.id, warning };
 }
 
 /** Whether the batch's supplier has a record clean enough for its paperwork to be read on the lighter model. */
@@ -1009,11 +1032,10 @@ export async function applyMappings(batchId: string, inputs: ApplyMappingInput[]
     };
     return { ...p, images: p.images.map(({ variantId, ...i }) => ({ ...i, colour: colourOf(variantId) || undefined })) };
   }));
-  await prisma.$transaction([
-    prisma.extractedLineItem.deleteMany({ where: { batchId } }),
-    prisma.product.deleteMany({ where: { batchId } }),
-  ]);
-
+  // Everything that waits on the network or the model — a brand's pictures, the library, a body
+  // written for the shop — is gathered first, with the old products still in place. The database
+  // is touched only once all of it is in hand (see the transaction below).
+  const planned: Array<{ g: (typeof grouped)[number]; kept: ReturnType<typeof keep>; data: Parameters<typeof prisma.product.create>[0]["data"] }> = [];
   let variantCount = 0;
   let sort = 0;
   // Every product's pictures share one allowance: past it they are left as the addresses they
@@ -1059,7 +1081,9 @@ export async function applyMappings(batchId: string, inputs: ApplyMappingInput[]
       images.push(img);
     }
     let vsort = 0;
-    const created = await prisma.product.create({
+    planned.push({
+      g,
+      kept,
       data: {
         batchId,
         handle: g.handle,
@@ -1112,16 +1136,29 @@ export async function applyMappings(batchId: string, inputs: ApplyMappingInput[]
         // Supplier URLs first, then the library, then what the product had gathered before this build.
         images: { create: images.map((img, i) => ({ ...img, position: i + 1 })) },
       },
-      select: { id: true, variants: { select: { id: true, option1Value: true, option2Value: true, option3Value: true }, orderBy: { sortOrder: "asc" } }, images: { select: { id: true, url: true } } },
     });
-    // A colour's picture tied again to the first variant of that colour, as it was before the rebuild.
-    const colourAt = [g.option1Name, g.option2Name, g.option3Name].findIndex((n) => /colou?r/i.test(n ?? ""));
-    for (const img of colourAt >= 0 ? (kept?.images ?? []).filter((i) => i.colour) : []) {
-      const v = created.variants.find((x) => ([x.option1Value, x.option2Value, x.option3Value][colourAt] ?? "").trim().toLowerCase() === img.colour!.toLowerCase());
-      const row = created.images.find((x) => x.url === img.url);
-      if (v && row) await prisma.productImage.update({ where: { id: row.id }, data: { variantId: v.id } });
-    }
   }
+
+  // The old products go and the new ones come in one transaction, now that nothing in it waits
+  // on the network: a build that failed or ran out of time halfway used to leave the batch with
+  // some of its products and none of the old ones (2026-12-21).
+  await prisma.$transaction(async (tx) => {
+    await tx.extractedLineItem.deleteMany({ where: { batchId } });
+    await tx.product.deleteMany({ where: { batchId } });
+    for (const { g, kept, data } of planned) {
+      const created = await tx.product.create({
+        data,
+        select: { id: true, variants: { select: { id: true, option1Value: true, option2Value: true, option3Value: true }, orderBy: { sortOrder: "asc" } }, images: { select: { id: true, url: true } } },
+      });
+      // A colour's picture tied again to the first variant of that colour, as it was before the rebuild.
+      const colourAt = [g.option1Name, g.option2Name, g.option3Name].findIndex((n) => /colou?r/i.test(n ?? ""));
+      for (const img of colourAt >= 0 ? (kept?.images ?? []).filter((i) => i.colour) : []) {
+        const v = created.variants.find((x) => ([x.option1Value, x.option2Value, x.option3Value][colourAt] ?? "").trim().toLowerCase() === img.colour!.toLowerCase());
+        const row = created.images.find((x) => x.url === img.url);
+        if (v && row) await tx.productImage.update({ where: { id: row.id }, data: { variantId: v.id } });
+      }
+    }
+  }, { timeout: REBUILD_TIMEOUT_MS, maxWait: 15_000 });
 
   await attachUnassignedPhotos(batchId);
   await allocateBatchFreight(batchId);

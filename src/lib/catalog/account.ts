@@ -17,7 +17,7 @@ import { hashPassword, verifyPassword } from "./auth";
 import { newLicenceKey } from "./licence";
 import { planOf, TRIAL_DAYS, TRIAL_CAP_CENTS, type PlanId } from "./plans";
 import { hashResetToken, looksLikeResetToken, newResetToken, RESET_TTL_MS, resetLink } from "./reset-token";
-import { sendMail } from "./mail";
+import { mailConfigured, sendMail } from "./mail";
 import { SUPPORT_EMAIL } from "./support";
 
 export const ACCOUNT_COOKIE = "floda_account";
@@ -89,9 +89,10 @@ export async function signUpAccount(input: { shop: string; email: string; passwo
 
 /** Check an email and password against the accounts. The same answer whichever half is wrong. */
 export async function checkAccount(email: string, password: string): Promise<Account | null> {
-  const client = await prisma.client.findFirst({ where: { email: cleanEmail(email) } });
-  if (!client || !client.passwordHash || !verifyPassword(password, client.passwordHash)) return null;
-  return client;
+  // An address can sit on more than one row (a licence made by hand beside a sign-up): the one
+  // whose password this is signs in, not whichever row the database handed over first.
+  const clients = await prisma.client.findMany({ where: { email: cleanEmail(email) }, orderBy: { createdAt: "asc" } });
+  return clients.find((c) => c.passwordHash && verifyPassword(password, c.passwordHash)) ?? null;
 }
 
 export async function signInAccount(email: string, password: string): Promise<AccountOutcome> {
@@ -114,6 +115,8 @@ export async function changePlan(clientId: string, plan: PlanId): Promise<void> 
 export async function beginPasswordReset(emailGiven: string, origin: string): Promise<{ ok: true } | { ok: false; why: string }> {
   const email = cleanEmail(emailGiven);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, why: "That email address does not look right." };
+  // Decided before the address is looked up, so the answer says nothing about who has an account.
+  if (!mailConfigured()) return { ok: false, why: `Password resets by email are not set up on this site yet. Write to ${SUPPORT_EMAIL} and a person will reset it for you.` };
   const client = await prisma.client.findFirst({ where: { email }, select: { id: true, name: true, passwordHash: true } });
   if (!client) return { ok: true };
   const token = newResetToken();
@@ -123,10 +126,9 @@ export async function beginPasswordReset(emailGiven: string, origin: string): Pr
     subject: "Reset your Snaben password",
     text: `Somebody asked to reset the password for the Snaben account of ${client.name || email}.\n\nIf that was you, open this link within the hour and choose a new password:\n${resetLink(origin, token)}\n\nIf it was not you, nothing changes; you can ignore this email.\n\nSnaben`,
   });
-  if (!sent.sent) {
-    console.warn(`[account] reset email to ${email} not sent: ${sent.why}`);
-    return { ok: false, why: `The reset email could not be sent (${sent.why}). Write to ${SUPPORT_EMAIL} and a person will reset it for you.` };
-  }
+  // The same answer whether or not the email went: a failure named only for a known address would
+  // tell a stranger which addresses are customers. The failure is in the server log.
+  if (!sent.sent) console.warn(`[account] reset email to ${email} not sent: ${sent.why}`);
   return { ok: true };
 }
 

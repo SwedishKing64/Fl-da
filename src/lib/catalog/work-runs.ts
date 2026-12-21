@@ -25,6 +25,8 @@ export interface RunSummary {
   documents: string[];
   /** Counts worth a glance: cells changed, products, bills, total, discrepancies. */
   counts: Record<string, number>;
+  /** The invoices applied, by the fingerprint readInvoiceAction gave each, so one is known when it comes again. */
+  fingerprints?: string[];
 }
 
 export interface RunListing {

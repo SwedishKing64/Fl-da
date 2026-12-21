@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireApiUser } from "@/lib/catalog/auth";
 import { prisma } from "@/lib/catalog/db";
 import { after } from "next/server";
-import { extractStoredFile, noteOnFile, storeFile, untouchedSinceBuilt } from "@/lib/catalog/pipeline";
+import { extractStoredFile, noteOnFile, storeFile, untouchedSinceBuilt, DuplicateFileError } from "@/lib/catalog/pipeline";
 import type { UploadKind } from "@/lib/catalog/extract";
 import { logAudit } from "@/lib/catalog/audit";
 import { allPictures, filesInArchive, isArchive } from "@/lib/catalog/archive";
@@ -65,9 +65,14 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/catalog/bat
       }
       const asKind: UploadKind = inside && kind === "AUTO" && allPictures(inside) ? "PRODUCT_PHOTO" : kind;
       for (const f of each) {
-        const { id: fileId } = await storeFile(id, { filename: f.filename, mimeType: f.mimeType, buffer: f.buffer, kind: asKind });
-        stored.push({ id: fileId, filename: f.filename });
-        results.push({ filename: inside ? `${file.name} → ${f.filename}` : f.filename, rows: 0, method: null, kind: asKind, warnings: [] });
+        try {
+          const { id: fileId, warning } = await storeFile(id, { filename: f.filename, mimeType: f.mimeType, buffer: f.buffer, kind: asKind });
+          stored.push({ id: fileId, filename: f.filename });
+          results.push({ filename: inside ? `${file.name} → ${f.filename}` : f.filename, rows: 0, method: null, kind: asKind, warnings: warning ? [warning] : [] });
+        } catch (err) {
+          if (!(err instanceof DuplicateFileError)) throw err;
+          results.push({ filename: inside ? `${file.name} → ${f.filename}` : f.filename, rows: 0, method: null, kind: asKind, warnings: [err.message] });
+        }
       }
     } catch (err) {
       results.push({ filename: file.name, rows: 0, method: null, kind, warnings: [`Could not store the file: ${err instanceof Error ? err.message : String(err)}`] });

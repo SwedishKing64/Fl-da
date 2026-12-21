@@ -83,10 +83,11 @@ jobs:
           FLODA_LICENCE_SERVER: ${{ env.LOCAL == '1' && 'none' || vars.FLODA_LICENCE_SERVER || 'https://fl-da.vercel.app' }}
           FLODA_OPEN: ${{ env.OPEN }}
           NEXT_PUBLIC_FLODA_SUPPORT_EMAIL: ${{ vars.FLODA_SUPPORT_EMAIL || '' }}
-          # Only an open build takes the key; the ordinary app reads through its licence.
-          FLODA_ANTHROPIC_API_KEY: ${{ env.OPEN == '1' && (secrets.FLODA_ANTHROPIC_API_KEY || secrets.ANTHROPIC_API_KEY) || '' }}
-          # An open copy keeps its pictures in Snaben's picture store, where Shopify can fetch them: the store's token, as the website holds it.
-          FLODA_BLOB_TOKEN: ${{ env.OPEN == '1' && (secrets.FLODA_BLOB_TOKEN || secrets.BLOB_READ_WRITE_TOKEN) || '' }}
+          # Only an open build takes a key, and only the one set aside for it (FLODA_ANTHROPIC_API_KEY,
+          # a key with its own spending cap): an installer is public, so whatever goes in it is public.
+          # Never the website's own key, and never a store token — an open copy keeps its pictures in
+          # the shop's own Shopify Files (2026-12-21).
+          FLODA_ANTHROPIC_API_KEY: ${{ env.OPEN == '1' && secrets.FLODA_ANTHROPIC_API_KEY || '' }}
       # Signing, once there are certificates. On Windows: WIN_CSC_LINK (the .pfx, base64) and
       # WIN_CSC_KEY_PASSWORD. On a Mac: MAC_CSC_LINK (the Developer ID Application .p12, base64),
       # MAC_CSC_KEY_PASSWORD, and for notarisation APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and

@@ -109,6 +109,20 @@ describe("serialisation", () => {
     expect(escapeCsvField(null)).toBe("");
   });
 
+  it("keeps a cell that a spreadsheet would run as a formula as text, and leaves ordinary values alone", () => {
+    expect(escapeCsvField('=HYPERLINK("http://x","click")')).toBe('"\'=HYPERLINK(""http://x"",""click"")"');
+    expect(escapeCsvField("=1+1")).toBe("'=1+1");
+    expect(escapeCsvField("+cmd|' /C notepad'!A0")).toBe("'+cmd|' /C notepad'!A0");
+    expect(escapeCsvField("-2+3+cmd|' /C notepad'!A0")).toBe("'-2+3+cmd|' /C notepad'!A0");
+    expect(escapeCsvField("@SUM(1+1)*cmd|' /C notepad'!A0")).toBe("'@SUM(1+1)*cmd|' /C notepad'!A0");
+    expect(escapeCsvField("\tx")).toBe("'\tx");
+    expect(escapeCsvField("-5")).toBe("-5");
+    expect(escapeCsvField(-5)).toBe("-5");
+    expect(escapeCsvField("+1 Carbon")).toBe("+1 Carbon");
+    expect(escapeCsvField("@brand")).toBe("@brand");
+    expect(escapeCsvField("- a bullet")).toBe("- a bullet");
+  });
+
   it("produces the header a Shopify export of this store has, with metafields after it", () => {
     const csv = generateCsv([skis, beanie], { metafieldColumns: ["Flex (product.metafields.ski.flex)"] });
     const parsed = parseCsv(csv);

@@ -24,6 +24,7 @@
  * from a line on an order form. Those are held back and named instead.
  */
 
+import { heldStock } from "./reconcile";
 import { DEFAULT_CATEGORY_RULES, detectCategory, metafieldColumns, type CategoryRuleLike } from "./categorize";
 import { houseConventions, optionTagPatterns } from "./taxonomy";
 import { optionTagsFor } from "./option-tags";
@@ -418,6 +419,7 @@ function mirrorToPackages(
   };
 
   const changes: Change[] = [];
+  const warnings: string[] = [];
   const added: string[][] = [];
   const touched: string[] = [];
   for (const m of matched) {
@@ -435,8 +437,15 @@ function mirrorToPackages(
       if (same.length > 0) {
         for (const r of same) {
           const before = (grid[r][Q] ?? "").trim();
-          const held = Number(before);
-          const after = String(fields.stock === "set" ? Math.round(qty) : (Number.isFinite(held) ? held : 0) + Math.round(qty));
+          // The same reading of the cell as Prices and stock gives it: empty is nothing on the
+          // shelf, a count is a count, and a note somebody typed is refused rather than read as zero.
+          const held = heldStock(before);
+          if (held === null && fields.stock !== "set") {
+            const said = `${titleOf.get(pack) ?? pack} ${size}: the stock cell reads "${before}", which is not a count, so the ${Math.round(qty)} arriving were not added to it.`;
+            if (!warnings.includes(said)) warnings.push(said);
+            continue;
+          }
+          const after = String(fields.stock === "set" ? Math.round(qty) : (held ?? 0) + Math.round(qty));
           if (after === before) continue;
           grid[r][Q] = after;
           changes.push({ handle: pack, title: r === rows[0] ? titleOf.get(pack) ?? "" : "", column: "Variant Inventory Qty", before, after });
@@ -461,7 +470,7 @@ function mirrorToPackages(
       touched.push(`${size} of ${titleOf.get(pack) ?? pack}`);
     }
   }
-  if (changes.length === 0 && added.length === 0) return { csv, changes: [], appended: 0, warnings: [] };
+  if (changes.length === 0 && added.length === 0) return { csv, changes: [], appended: 0, warnings };
 
   const out = [header, ...grid.slice(1), ...added].map((row) => header.map((_, i) => quote(row[i] ?? "")).join(",")).join("\r\n") + "\r\n";
   // The grid above was changed in place, so the check is against the file it came from.
@@ -472,7 +481,7 @@ function mirrorToPackages(
   }
   return {
     csv: out, changes, appended: added.length,
-    warnings: [`The same skis were counted onto their binding packages, which show the same stock as the flat ski: ${[...new Set(touched)].slice(0, 6).join(", ")}${touched.length > 6 ? ", and more" : ""}.${added.length > 0 ? ` ${added.length} package row${added.length === 1 ? " was" : "s were"} added for lengths the package did not list yet.` : ""}`],
+    warnings: [`The same skis were counted onto their binding packages, which show the same stock as the flat ski: ${[...new Set(touched)].slice(0, 6).join(", ")}${touched.length > 6 ? ", and more" : ""}.${added.length > 0 ? ` ${added.length} package row${added.length === 1 ? " was" : "s were"} added for lengths the package did not list yet.` : ""}`, ...warnings],
   };
 }
 

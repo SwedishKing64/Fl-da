@@ -168,11 +168,32 @@ export function allocateFreight(
       const lineShare = (Math.max(0, l.exGstCostHome) * Math.max(0, l.quantity)) / totalValue;
       out[l.id] = l.quantity > 0 ? roundCents((totalHome * lineShare) / l.quantity) : 0;
     }
-    return out;
+    return settleFreight(out, totalHome, lines);
   }
   const totalUnits = lines.reduce((s, l) => s + Math.max(0, l.quantity), 0);
   const perUnit = totalUnits > 0 ? roundCents(totalHome / totalUnits) : 0;
   for (const l of lines) out[l.id] = l.quantity > 0 ? perUnit : 0;
+  return settleFreight(out, totalHome, lines);
+}
+
+/**
+ * The cents rounding left over, put back on. Per-unit freight times units seldom adds up to the
+ * freight paid once each unit's share is rounded; the difference goes a cent per unit at a time
+ * onto the lines with the fewest units, which can take a cent without overshooting, until the
+ * total is met or no line can take another. What cannot be placed exactly stays as rounding.
+ */
+function settleFreight(out: Record<string, number>, totalHome: number, lines: FreightLine[]): Record<string, number> {
+  const units = (l: FreightLine) => Math.max(0, l.quantity);
+  let residual = roundCents(totalHome - lines.reduce((s, l) => s + out[l.id] * units(l), 0));
+  for (const l of [...lines].filter((l) => units(l) > 0).sort((a, b) => units(a) - units(b))) {
+    while (residual !== 0) {
+      const step = roundCents(Math.sign(residual) * 0.01 * units(l));
+      const next = roundCents(out[l.id] + Math.sign(residual) * 0.01);
+      if (Math.abs(step) > Math.abs(residual) + 1e-9 || next < 0) break;
+      out[l.id] = next;
+      residual = roundCents(residual - step);
+    }
+  }
   return out;
 }
 

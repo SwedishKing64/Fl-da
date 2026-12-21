@@ -1136,6 +1136,7 @@ export function BulkPanel({ aiEnabled, builtBy = "", bindings = [] }: { aiEnable
         lines: feed.flatMap((f) => [`${f.title} — ${f.changes} cell${f.changes === 1 ? "" : "s"}`, ...f.lines.map((l) => `  ${l}`)]),
         documents: [...new Set(documents)],
         counts: { changes, products: sheets.reduce((n, s) => n + s.products, 0), ...(rowsAdded > 0 ? { rowsAdded } : {}) },
+        fingerprints: [...new Set([...invoiceDocs, ...(orderSheet ? [orderSheet] : [])].map((d) => d.fingerprint).filter((f): f is string => Boolean(f)))],
       },
       files,
     });

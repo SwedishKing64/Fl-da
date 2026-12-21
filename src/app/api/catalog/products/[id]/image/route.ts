@@ -4,10 +4,9 @@ import { prisma } from "@/lib/catalog/db";
 import { framePicture } from "@/lib/catalog/pictures";
 import { saveFile, publicFileUrl, filePath } from "@/lib/catalog/storage";
 import { getSettings } from "@/lib/catalog/settings";
+import { imageTypeOf } from "@/lib/catalog/sniff";
 
 export const runtime = "nodejs";
-
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
 /** Drag-and-drop image upload for a product (optionally tied to a variant). */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/catalog/products/[id]/image">) {
@@ -24,10 +23,11 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/catalog/pro
   const created = [];
   let warning: string | null = null;
   for (const file of files) {
-    if (!IMAGE_TYPES.has(file.type)) return NextResponse.json({ error: `${file.name}: only JPEG, PNG, GIF or WebP images are accepted` }, { status: 400 });
     if (file.size > 20 * 1024 * 1024) return NextResponse.json({ error: `${file.name}: images must be under 20MB` }, { status: 400 });
-    // Set on its square like every other picture, where it can be read; kept as sent where not.
     const raw = Buffer.from(await file.arrayBuffer());
+    // What the bytes are, not what the browser said they are.
+    if (!imageTypeOf(raw)) return NextResponse.json({ error: `${file.name}: only JPEG, PNG, GIF or WebP images are accepted` }, { status: 400 });
+    // Set on its square like every other picture, where it can be read; kept as sent where not.
     const framed = await framePicture(raw).catch(() => null);
     const rel = await saveFile("images", framed ? file.name.replace(/\.[^.]+$/, "") + ".jpg" : file.name, framed ? framed.data : raw);
     const publicUrl = publicFileUrl(rel, settings.publicBaseUrl);

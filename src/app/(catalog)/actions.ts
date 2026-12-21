@@ -180,6 +180,47 @@ export async function createUserAction(_prev: ActionResult | null, formData: For
   }
 }
 
+/**
+ * A person changes their own password: the one they have, then the new one twice. Every other
+ * sign-in of theirs ends, so a password that leaked stops working everywhere but here. There was
+ * no way to change a password at all before this; an admin deleted and remade the account.
+ */
+export async function changePasswordAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  return safely(async () => {
+    const current = String(formData.get("current") ?? "");
+    const next = String(formData.get("next") ?? "");
+    const again = String(formData.get("again") ?? "");
+    if (next.length < 8) return { ok: false, error: "The new password needs at least 8 characters." };
+    if (next !== again) return { ok: false, error: "The new password was typed differently the second time." };
+    const row = await prisma.user.findUnique({ where: { id: me.id } });
+    if (!row || !verifyPassword(current, row.passwordHash)) return { ok: false, error: "The current password is not right." };
+    if (verifyPassword(next, row.passwordHash)) return { ok: false, error: "That is the password you already have." };
+    const { cookies } = await import("next/headers");
+    const { SESSION_COOKIE } = await import("@/lib/catalog/auth");
+    const here = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+    await prisma.user.update({ where: { id: me.id }, data: { passwordHash: hashPassword(next) } });
+    await prisma.session.deleteMany({ where: { userId: me.id, NOT: { id: here } } });
+    await logAudit("user.password_changed", { userId: me.id });
+    return { ok: true, message: "Password changed. Anywhere else you were signed in has been signed out." };
+  });
+}
+
+/** An admin gives a staff member a new password, for one who has forgotten theirs. Every sign-in of theirs ends. */
+export async function resetUserPasswordAction(userId: string, password: string): Promise<ActionResult> {
+  return safely(async () => {
+    const me = await requireUser("ADMIN");
+    if (password.length < 8) return { ok: false, error: "The password needs at least 8 characters." };
+    const who = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
+    if (!who) return { ok: false, error: "That account is gone." };
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash: hashPassword(password) } });
+    await prisma.session.deleteMany({ where: { userId } });
+    await logAudit("user.password_reset", { userId: me.id, details: { for: who.email } });
+    revalidatePath("/settings");
+    return { ok: true, message: `${who.email} has the new password and is signed out everywhere.` };
+  });
+}
+
 export async function deleteUserAction(userId: string): Promise<ActionResult> {
   return safely(async () => {
     const me = await requireUser("ADMIN");

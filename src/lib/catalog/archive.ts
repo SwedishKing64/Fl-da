@@ -9,6 +9,8 @@ export interface ArchivedFile { filename: string; mimeType: string; buffer: Buff
 
 const MAX_FILES = 500;
 const MAX_TOTAL = 2 * 1024 * 1024 * 1024;
+/** One file inside a zip: a season's PDF is tens of megabytes, a bomb is gigabytes. */
+const MAX_ONE = 256 * 1024 * 1024;
 
 const TYPES: Record<string, string> = {
   pdf: "application/pdf", csv: "text/csv", txt: "text/plain", tsv: "text/tab-separated-values",
@@ -34,9 +36,14 @@ export async function filesInArchive(buffer: Buffer): Promise<ArchivedFile[]> {
     if (entry.dir) continue;
     const name = entry.name.split("/").pop() ?? "";
     if (!name || name.startsWith(".") || entry.name.startsWith("__MACOSX/") || name === "Thumbs.db") continue;
+    if (out.length >= MAX_FILES) break;
+    // What the zip says the file will inflate to, read before inflating it: a small zip that
+    // claims gigabytes is a bomb, and is not opened.
+    const declared = Number((entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0);
+    if (declared > MAX_ONE || total + declared > MAX_TOTAL) break;
     const data = Buffer.from(await entry.async("uint8array"));
     total += data.length;
-    if (out.length >= MAX_FILES || total > MAX_TOTAL) break;
+    if (data.length > MAX_ONE || total > MAX_TOTAL) break;
     out.push({ filename: name, mimeType: typeOfName(name), buffer: data });
   }
   return out;

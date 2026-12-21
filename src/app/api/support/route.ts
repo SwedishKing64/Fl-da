@@ -31,7 +31,8 @@ export async function POST(req: NextRequest) {
     const bytes = Number(body.bytes) || 0;
     if (bytes <= 0 || bytes > SUPPORT_MAX_BYTES) return NextResponse.json({ ok: false, why: `A backup must be under ${SUPPORT_MAX_BYTES / 1024 / 1024 / 1024} GB.` }, { status: 413 });
     const name = safeBackupName(String(body.name ?? "backup.db"));
-    const pathname = `support/${client.id}/${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().slice(0, 8)}-${name}`;
+    // A link nobody can guess: 128 random bits in the path, on a public store as much as a private one.
+    const pathname = `support/${client.id}/${new Date().toISOString().slice(0, 10)}-${crypto.randomUUID().replace(/-/g, "")}-${name}`;
     const { generateClientTokenFromReadWriteToken } = await import("@vercel/blob/client");
     const token = await generateClientTokenFromReadWriteToken({
       token: blob.token,
@@ -58,7 +59,9 @@ export async function POST(req: NextRequest) {
       bytes: Math.max(0, Number(body.bytes) || 0),
       name: safeBackupName(String(body.name ?? "backup.db")),
       pathname,
-      url: String(body.url ?? "").slice(0, 500),
+      // The address the store gave the copy is kept only where it is that store's address for
+      // this very path; an admin following it later must not be sent anywhere a copy chose.
+      url: blobUrlFor(String(body.url ?? ""), pathname),
       access: body.access === "private" ? "private" : "public",
     };
     const existing = await prisma.appSetting.findUnique({ where: { key: SUPPORT_KEY } });
@@ -70,6 +73,17 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ok: false, why: "Say begin or done." }, { status: 400 });
+}
+
+/** `url` where it is a Vercel Blob address ending in this very path, else "". */
+function blobUrlFor(url: string, pathname: string): string {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || !/\.blob\.vercel-storage\.com$/.test(u.hostname) || u.search || u.hash || u.username || u.password) return "";
+    return decodeURIComponent(u.pathname) === `/${pathname}` ? u.toString().slice(0, 500) : "";
+  } catch {
+    return "";
+  }
 }
 
 /** The backup itself, for a signed-in admin of the vendor's deployment: `?path=support/…`. */

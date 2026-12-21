@@ -94,9 +94,10 @@ export function onRelayCall(fn: (() => void) | null): void {
 /** A client for the key in force. `maxRetries` is per caller: a season's sheet needs more patience than a colour check. */
 /**
  * Reading done to teach Snaben — a supplier's example in setup, the shape of the shop's
- * descriptions — is not work, and is not counted against the shop's plan. Code that reads for
+ * descriptions — is not work. It is counted against the shop's plan like any reading, but is let
+ * through for a little while after the allowance is used up, so setup finishes. Code that reads for
  * that reason runs inside `asTraining` (training-mark.ts); every call to the relay from inside it carries the mark,
- * and the relay meters nothing for it. On a shop's own key the mark changes nothing.
+ * and the relay knows it for what it is. On a shop's own key the mark changes nothing.
  */
 export const TRAINING_HEADER = "x-floda-purpose";
 let trainingRead: () => boolean = () => false;

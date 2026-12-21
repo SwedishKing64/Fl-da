@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { addressOf, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
+import { addressOf, clearTries, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { prisma } from "@/lib/catalog/db";
 import { newLicenceKey, normaliseKey, vendorMode, verdictFor, type CheckAnswer, type TrialAnswer, type TrialRequest } from "@/lib/catalog/licence";
-import { planOf, TRIAL_DAYS } from "@/lib/catalog/plans";
+import { planOf, TRIAL_CAP_CENTS, TRIAL_DAYS } from "@/lib/catalog/plans";
 import { periodKey } from "@/lib/catalog/ai-usage";
 import { createCheckout, createPortal, stripeConfigured } from "@/lib/catalog/stripe";
 import { checkAccount } from "@/lib/catalog/account";
@@ -87,7 +87,7 @@ async function trial(req: NextRequest) {
   if (had) return NextResponse.json({ ok: false, status: "UNKNOWN", why: `That email address already has a Snaben account. Enter the key it was sent, or write to ${SUPPORT_EMAIL}.` } satisfies TrialAnswer);
   const expiresAt = new Date(Date.now() + TRIAL_DAYS * 86_400_000);
   const client = await prisma.client.create({
-    data: { name: shop, email, plan: plan.id, status: "TRIAL", expiresAt, licenceKey: newLicenceKey(), aiCapCents: plan.readingCapCents, lastSeenAt: new Date(), lastVersion: String(body?.version ?? "").slice(0, 40), lastInstall: String(body?.install ?? "").slice(0, 80), checkIns: 1, notes: `Started a trial from the app (${String(body?.platform ?? "").slice(0, 40)}).` },
+    data: { name: shop, email, plan: plan.id, status: "TRIAL", expiresAt, licenceKey: newLicenceKey(), aiCapCents: Math.min(plan.readingCapCents, TRIAL_CAP_CENTS), lastSeenAt: new Date(), lastVersion: String(body?.version ?? "").slice(0, 40), lastInstall: String(body?.install ?? "").slice(0, 80), checkIns: 1, notes: `Started a trial from the app (${String(body?.platform ?? "").slice(0, 40)}).` },
   });
   return NextResponse.json({ ok: true, key: client.licenceKey, client: client.name, plan: client.plan, status: "TRIAL", expiresAt: expiresAt.toISOString() } satisfies TrialAnswer);
 }
@@ -187,7 +187,13 @@ type BillingAnswer = { ok: true; url: string } | { ok: false; why: string };
  */
 async function signin(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as Partial<{ email: string; password: string; install: string; version: string; platform: string }> | null;
-  const client = await checkAccount(String(body?.email ?? ""), String(body?.password ?? ""));
+  // Counted against the account as well as the address, as the website's sign-in is, so guesses
+  // spread over many addresses still shut the door on one account (2026-12-21).
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  const byAccount = await tooMany(`account-signin:${email}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+  if (byAccount.blocked) return NextResponse.json({ ok: false, status: "UNKNOWN", why: tooManyMessage(byAccount, "sign-in tries") } satisfies TrialAnswer, { status: 429, headers: { "retry-after": String(byAccount.retryAfterSec) } });
+  const client = await checkAccount(email, String(body?.password ?? ""));
+  if (client) await clearTries(`account-signin:${email}`);
   if (!client) return NextResponse.json({ ok: false, status: "UNKNOWN", why: `That email and password do not match a Snaben account. Make one at ${originOf(req)}/account/signup, or check the password on the website first.` } satisfies TrialAnswer);
   await prisma.client.update({ where: { id: client.id }, data: { lastSeenAt: new Date(), lastVersion: String(body?.version ?? "").slice(0, 40), lastInstall: String(body?.install ?? "").slice(0, 80), checkIns: { increment: 1 } } });
   const verdict = verdictFor(client);

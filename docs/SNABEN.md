@@ -366,6 +366,46 @@ that belonged to one shop.
 | A shop's own hosted copy | Vercel from this repo | Neon, Blob | same, when the variable is set |
 | Development | `npm run demo` | `prisma/dev.db`, `./storage` | none (`FLODA_LICENCE_SERVER` unset) |
 
+### Where the data and the secrets live (decided 2026-12-21)
+
+**Database.** The vendor and any hosted copy stay on Neon Postgres, attached through the Vercel
+marketplace (Storage → Neon) so `DATABASE_URL` is set on the project by Neon itself. It is
+serverless, scales to zero, sits in the same region as the functions, and keeps point-in-time
+restore for the retention the plan gives (seven days on the free tier, thirty on Launch). Nothing
+in the schema needs more than that: one deployment serves one shop, the tables are small, and
+`prisma migrate deploy` runs on build. The desktop app keeps SQLite beside its files; a shop's data
+never leaves its machine unless it sends a backup. Vercel Postgres is Neon under another name and
+has been folded into the marketplace, so there is no second choice to weigh. Files (invoices,
+pictures, exports, backups) go to Vercel Blob on the vendor and hosted copies, with
+`BLOB_READ_WRITE_TOKEN` set by the store, and to a folder on the desktop.
+
+**Secrets never go in the repository.** Not in a file, not in a workflow, not in a commit message
+or a pull request. Each lives in exactly one place and the code reads it from the environment:
+
+| Secret | Where it is set | Read by |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` (the vendor's reading key) | Vercel → Project → Settings → Environment Variables, marked *Sensitive*, Production only; and GitHub → repo Settings → Secrets and variables → Actions, for the nightly "Reading eval" | `api/ai` relay; `scripts/corpus.ts` |
+| `SNABEN_SECRET_KEY` (64 hex characters; `openssl rand -hex 32`) | Vercel, Sensitive | `sealed.ts` |
+| `DATABASE_URL` | set by the Neon integration | Prisma |
+| `BLOB_READ_WRITE_TOKEN` | set by the Blob store | `blob-token.ts` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Vercel, Sensitive | `stripe.ts` |
+| `RESEND_API_KEY` | Vercel, Sensitive | `mail.ts` |
+| `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Vercel, Sensitive | `shopify-oauth.ts` |
+| Code-signing certificates and passwords | GitHub Actions secrets only | `desktop.yml` |
+
+A *Sensitive* variable on Vercel cannot be read back from the dashboard once saved, only replaced;
+that is what we want. A key that has ever been pasted into a chat, an issue or a log is rotated
+(made anew at the provider, the old one revoked) rather than kept. A shop's own Anthropic key, when
+it pastes one in Settings, is sealed in its own database under `SNABEN_SECRET_KEY` and never
+leaves that copy.
+
+**Writing the photo and PDF baselines** needs the vendor's key where the sandbox has none:
+1. Add `ANTHROPIC_API_KEY` under the repository's Settings → Secrets and variables → Actions.
+2. Actions → "Reading eval" → Run workflow, with *write_baseline* ticked.
+3. When it finishes, download the `reading-eval` artifact, take `baseline.new.json` out of it and
+   commit it as `samples/corpus/baseline.json`.
+From then on the nightly run compares every reader, photo and PDF included, against that file.
+
 ## Known limits
 
 - Security, as of 2026-12-20: sign-in and the public routes are throttled per account and per
@@ -377,8 +417,10 @@ that belonged to one shop.
   told the document is data, not instructions (`extract/untrusted.ts`); the app sends a content
   security policy and the usual headers (`next.config.ts`); a failed action is recorded as an
   `error` audit row and a Feedback note carries the last fifteen. One deployment serves one shop.
-  Not yet: signed installers, a security review by a second pair of eyes, and the photo and PDF
-  reading baselines, which the nightly "Reading eval" writes on its first keyed run.
+  A second pair of eyes read the hardening on 2026-12-21 (see the handover entry); what it found
+  is fixed, and the two that need a person are listed under "What is next". Not yet: signed
+  installers, and the photo and PDF reading baselines, which the nightly "Reading eval" writes on
+  its first keyed run (steps above).
 
 - Pictures on the desktop app: a copy whose shop has connected its Shopify store keeps every picture
   in that store's own Shopify Files (`shopify-files.ts`: staged upload, `fileCreate`, the
@@ -454,16 +496,23 @@ a push, and lost their paragraphs.
 
 ## What is next
 
-1. The first outside shop on the desktop app, with their own export and their own paperwork.
-   What breaks first decides the next step.
-2. Learned conventions shown and editable on Settings (which menu a kind sits under, a spelling),
-   rather than only re-taught from a newer export.
+1. Two first-run walkthroughs by people outside the shop, on a clean Windows machine and a clean
+   Mac, timed, with the script in `docs/FIRST-RUN-TEST.md`. Then the first outside shop on the
+   desktop app, with their own export and their own paperwork. What breaks first decides the
+   next step.
+2. The vendor's keys on Vercel (the table under "Where the data and the secrets live") and the
+   photo and PDF baselines, which take one run of "Reading eval" once the key is in Actions.
 3. Signing certificates for the installers: a Windows code-signing certificate, and an Apple
    Developer identity, which also lets a Mac copy install an update itself. The workflow signs
    and notarises as soon as they are in the repository's secrets (2026-12-20).
 4. Billing. Stripe checkout, the portal and the webhook are written; the vendor's Settings page
    says whether the keys are set. Set them, and Resend's for the reset emails, before the first
-   paying shop.
+   paying shop. Resend matters sooner than it did: since 2026-12-21 an email address Snaben
+   already knows (a licence made by hand or from a lead) gets its first password through the
+   reset link, which is an email.
+5. Email confirmation on signup, so a trial key is handed out only to an address that is read.
+   Until then a trial's reading is capped at $20 whatever plan was picked (`TRIAL_CAP_CENTS`),
+   and five accounts an hour from one address.
 
 ## Planned: shared product memory, and a catalogue check (2026-11-02)
 

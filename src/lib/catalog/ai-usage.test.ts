@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowanceOf, costCents, describeAllowance, limitReachedMessage, periodEnd, periodKey, periodStart, rateFor, requestedModel, StreamMeter, usageOf } from "./ai-usage";
+import { allowanceOf, costCents, describeAllowance, limitReachedMessage, periodEnd, periodKey, periodStart, rateFor, requestedModel, StreamMeter, usageOf, usesServerTools } from "./ai-usage";
 
 describe("what a reading used", () => {
   it("reads the service's usage object and ignores what is not a count", () => {
@@ -77,5 +77,18 @@ describe("the billing fortnight", () => {
     expect(said).toMatch(/^You have reached your fortnightly limit/);
     expect(said).toContain("26 October");
     expect(said).not.toMatch(/balance|credit|API key/i);
+  });
+});
+
+describe("usesServerTools", () => {
+  it("lets a plain message and a shop's own custom tools through", () => {
+    expect(usesServerTools(JSON.stringify({ model: "x", messages: [] }))).toBe(false);
+    expect(usesServerTools(JSON.stringify({ tools: [{ name: "lines", input_schema: {} }] }))).toBe(false);
+    expect(usesServerTools(JSON.stringify({ tools: [{ type: "custom", name: "lines", input_schema: {} }] }))).toBe(false);
+    expect(usesServerTools("not json")).toBe(false);
+  });
+  it("refuses a tool the reading service runs itself", () => {
+    expect(usesServerTools(JSON.stringify({ tools: [{ type: "web_search_20260209", name: "web_search" }] }))).toBe(true);
+    expect(usesServerTools(JSON.stringify({ tools: [{ type: "code_execution_20250825", name: "code_execution" }] }))).toBe(true);
   });
 });

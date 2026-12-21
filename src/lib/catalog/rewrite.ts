@@ -4,7 +4,8 @@
  * On Teach Snaben a person pastes a maker's copy, sees Snaben's version in the shop's voice
  * beside it, and edits that. The words they swap are read off the edit (word-diff.ts) and offered
  * as the shop's spellings; the result shows how far the voice is taught. Reading here teaches the
- * shop's copy, so it is marked as training and not counted against the plan.
+ * shop's copy, so it is marked as training: counted, but let through once the fortnight's
+ * allowance is used up.
  */
 
 import { anthropicClient, WORKING_MODEL, aiAvailable } from "./anthropic";

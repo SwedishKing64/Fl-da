@@ -205,7 +205,7 @@ export async function extractStoredFile(fileId: string, origin?: string): Promis
   const record = await prisma.sourceFile.findUniqueOrThrow({ where: { id: fileId }, include: { batch: { select: { name: true } } } });
   const buffer = await readFile(record.storagePath);
   const read = () => ingestFile(record.batchId, { filename: record.filename, mimeType: record.mimeType, buffer, kind: record.kind as UploadKind, origin, existingFileId: record.id });
-  // A supplier's example read during setup or on Teach Snaben is training, not work: it is not counted against the shop's plan.
+  // A supplier's example read during setup or on Teach Snaben is training, not work: counted, but let through once the allowance is used up.
   return isTrainingBatch(record.batch.name) ? asTraining(read) : read();
 }
 

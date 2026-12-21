@@ -11,6 +11,8 @@
 
 /** Every plan starts with this many days free. */
 export const TRIAL_DAYS = 14;
+/** Reading through Snaben during a trial, in cents, whatever plan was picked: enough to read a season's first invoices, not a season. Paying sets the plan's own allowance. */
+export const TRIAL_CAP_CENTS = 2000;
 /** What a plan is billed and sized by. */
 export const PERIOD = "fortnight";
 export const PERIOD_DAYS = 14;

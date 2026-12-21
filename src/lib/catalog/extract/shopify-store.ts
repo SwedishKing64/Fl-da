@@ -10,6 +10,7 @@
  * Only the fetching and the sorting live here; the reading is the same as for any page.
  */
 
+import { safeFetch } from "../safe-fetch";
 import type { Candidate } from "./page";
 import { fullSizePicture } from "../image-url";
 
@@ -101,10 +102,11 @@ export async function fetchShopifyProduct(link: string, fetcher: typeof fetch = 
   ].filter((u, i, all) => all.indexOf(u) === i);
   for (const url of tries) {
     try {
-      const res = await fetcher(url, { signal: AbortSignal.timeout(12_000), headers: { "user-agent": BROWSER, accept: "application/json,text/javascript;q=0.9,*/*;q=0.5", "accept-language": "en-AU,en;q=0.9" } });
-      if (!res.ok) continue;
-      const text = await res.text();
-      if (text.length > 4 * 1024 * 1024 || !/^\s*[{[]/.test(text)) continue;
+      // Every hop checked (safe-fetch): a store that sends this somewhere private is not a store.
+      const res = await safeFetch(url, { httpsOnly: true, timeoutMs: 12_000, maxBytes: 4 * 1024 * 1024, headers: { "user-agent": BROWSER, accept: "application/json,text/javascript;q=0.9,*/*;q=0.5", "accept-language": "en-AU,en;q=0.9" } }, fetcher);
+      if (!res.ok || res.truncated) continue;
+      const text = res.body.toString("utf8");
+      if (!/^\s*[{[]/.test(text)) continue;
       const product = parseStoreProduct(JSON.parse(text));
       if (product) return { product, url };
     } catch {

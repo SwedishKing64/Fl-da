@@ -55,6 +55,18 @@ export function requestedModel(body: string): { model: string; fast: boolean } {
   }
 }
 
+/** Whether a message body asks for a tool the reading service runs itself (type "web_search_…", "code_execution_…" and so on). */
+export function usesServerTools(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body) as { tools?: unknown };
+    if (!Array.isArray(parsed.tools)) return false;
+    return parsed.tools.some((t) => t && typeof t === "object" && typeof (t as { type?: unknown }).type === "string" && (t as { type: string }).type !== "custom");
+  } catch {
+    return false;
+  }
+}
+
+
 export function addUsage(a: Usage, b: Usage): Usage {
   return { input: a.input + b.input, cacheWrite: a.cacheWrite + b.cacheWrite, cacheRead: a.cacheRead + b.cacheRead, output: a.output + b.output };
 }

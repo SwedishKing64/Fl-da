@@ -12,7 +12,8 @@ import { snowTrade } from "@/lib/catalog/taxonomy";
 import { usingBlob, blobTokenSource } from "@/lib/catalog/storage";
 import { blobEnvNamesPresent } from "@/lib/catalog/blob-token";
 import { apiKeySource, keyTail } from "@/lib/catalog/anthropic";
-import { getShopProfile, getStoredApiKey } from "@/lib/catalog/shop-profile";
+import { getLearnedVocabulary, getShopProfile, getStoredApiKey } from "@/lib/catalog/shop-profile";
+import { ConventionsCard } from "./ConventionsCard";
 import { ShopForm } from "@/app/(catalog)/(setup)/setup/ShopStep";
 import { ApiKeyForm } from "@/app/(catalog)/(setup)/setup/AiStep";
 import { LicenceForm } from "./LicenceForm";
@@ -97,6 +98,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           )}
         </div>
+      </div>
+      <div className="mb-6">
+        <Card title="What Snaben learned from your store">
+          <ConventionsCard learned={await getLearnedVocabulary()} />
+        </Card>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Staff accounts">

@@ -3,7 +3,7 @@ import { LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { prisma } from "@/lib/catalog/db";
 import { normaliseKey, vendorMode, verdictFor } from "@/lib/catalog/licence";
 import { planOf } from "@/lib/catalog/plans";
-import { allowanceOf, costCents, limitReachedMessage, periodKey, noUsage, rateFor, requestedModel, StreamMeter, usageOf, type Usage } from "@/lib/catalog/ai-usage";
+import { allowanceOf, costCents, limitReachedMessage, periodKey, noUsage, rateFor, requestedModel, StreamMeter, usageOf, usesServerTools, type Usage } from "@/lib/catalog/ai-usage";
 
 export const runtime = "nodejs";
 /** A season's sheet can take minutes to read; the copy's own timeout is shorter than this. */
@@ -38,10 +38,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path
   if (!client || !verdict.ok) return refuse(403, "floda_error", `${verdict.ok ? "" : verdict.why} Reading through Snaben stops with it. A key of your own under Reading documents in Settings still works.`.trim());
   if (planOf(client.plan).reading === "own-key") return refuse(403, "floda_error", "This plan reads with the shop's own key, not through Snaben. Put your Anthropic key under Reading documents in Settings.");
   // Reading that teaches Snaben (a supplier's example in setup, the shape of the shop's descriptions)
-  // is not counted against the plan, and is not stopped by an allowance that is used up.
+  // is still counted: the copy says what a call is for, and a header anyone can send cannot be
+  // what decides whether the vendor pays. It is only let past an allowance that is used up for a
+  // little while longer (TRAINING_GRACE), so setup still finishes (2026-12-21).
   const training = req.headers.get("x-floda-purpose") === "training";
   const allowance = allowanceOf(client);
-  if (allowance.exhausted && !training) return refuse(403, "floda_error", limitReachedMessage());
+  if (allowance.exhausted && !(training && allowance.spentCents < allowance.capCents + TRAINING_GRACE_CENTS)) return refuse(403, "floda_error", limitReachedMessage());
   const vendorKey = (process.env.ANTHROPIC_API_KEY ?? "").trim();
   if (!vendorKey) return refuse(503, "api_error", "Snaben's own reading key is not set, so nothing can be read through it right now.");
 
@@ -56,8 +58,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path
   // Each call is priced at the rate of the model it asks for, so a shop's allowance goes as far
   // as the lighter models let it, rather than every call counting as the dearest.
   const body = await req.text();
+  if (body.length > MAX_BODY) return refuse(413, "request_too_large", "That reading is too large to pass through Snaben.");
   const asked = requestedModel(body);
   const rate = rateFor(asked.model, asked.fast);
+  // Server-side tools (web search, fetch, code) are billed per use, not per token, and would not
+  // show in the usage this meters. Nothing in Snaben asks for them through the relay.
+  if (usesServerTools(body)) return refuse(400, "invalid_request_error", "Snaben does not pass server tools on to the reading service.");
 
   let upstream: Response;
   try {
@@ -88,7 +94,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path
       } catch (err) {
         console.warn("[ai relay] stream ended early:", err instanceof Error ? err.message : err);
       }
-      if (!training) await record(client.id, meter.end(), rate);
+      await record(client.id, meter.end(), rate);
     });
     return new Response(toCopy, { status: upstream.status, headers: out });
   }
@@ -97,10 +103,15 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path
   if (upstream.ok) {
     let usage: Usage | null = null;
     try { usage = usageOf((JSON.parse(text) as { usage?: unknown }).usage); } catch { /* not a message */ }
-    if (usage && !noUsage(usage) && !training) { const u = usage; after(() => record(client.id, u, rate)); }
+    if (usage && !noUsage(usage)) { const u = usage; after(() => record(client.id, u, rate)); }
   }
   return new Response(text, { status: upstream.status, headers: out });
 }
+
+/** How far past a used-up allowance teaching calls may go, in cents: a few readings, not a season. */
+const TRAINING_GRACE_CENTS = 500;
+/** The most a request body may weigh: a season's sheet with pictures is well under this. */
+const MAX_BODY = 4 * 1024 * 1024;
 
 /** An error the way the reading service shapes one, so the copy's SDK reads it like any other. */
 function refuse(status: number, type: string, message: string) {

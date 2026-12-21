@@ -15,7 +15,7 @@ import { cookies } from "next/headers";
 import { prisma } from "./db";
 import { hashPassword, verifyPassword } from "./auth";
 import { newLicenceKey } from "./licence";
-import { planOf, TRIAL_DAYS, type PlanId } from "./plans";
+import { planOf, TRIAL_DAYS, TRIAL_CAP_CENTS, type PlanId } from "./plans";
 import { hashResetToken, looksLikeResetToken, newResetToken, RESET_TTL_MS, resetLink } from "./reset-token";
 import { sendMail } from "./mail";
 import { SUPPORT_EMAIL } from "./support";
@@ -65,13 +65,11 @@ export async function signUpAccount(input: { shop: string; email: string; passwo
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, why: "That email address does not look right." };
   if (input.password.length < MIN_PASSWORD) return { ok: false, why: `The password needs at least ${MIN_PASSWORD} characters.` };
   const plan = planOf(input.plan);
-  const had = await prisma.client.findFirst({ where: { email } });
-  if (had && had.passwordHash) return { ok: false, why: "That email address already has a Snaben account. Sign in instead." };
-  if (had) {
-    const client = await prisma.client.update({ where: { id: had.id }, data: { passwordHash: hashPassword(input.password), ...(had.name.trim() ? {} : { name: shop }) } });
-    await openSession(client.id);
-    return { ok: true, client };
-  }
+  const had = await prisma.client.findFirst({ where: { email }, select: { id: true, passwordHash: true } });
+  // An address Snaben already knows (an account, or a licence made by hand or from a lead) is
+  // never handed to whoever types it: a password for it is set through a link sent to that
+  // address, as a forgotten one is (2026-12-21).
+  if (had) return { ok: false, why: had.passwordHash ? "That email address already has a Snaben account. Sign in instead." : "That email address already has a Snaben licence. Use \"Forgot your password?\" to choose a password for it, and the link goes to that address." };
   const client = await prisma.client.create({
     data: {
       name: shop,
@@ -80,7 +78,7 @@ export async function signUpAccount(input: { shop: string; email: string; passwo
       status: "TRIAL",
       expiresAt: new Date(Date.now() + TRIAL_DAYS * 86_400_000),
       licenceKey: newLicenceKey(),
-      aiCapCents: plan.readingCapCents,
+      aiCapCents: Math.min(plan.readingCapCents, TRIAL_CAP_CENTS),
       passwordHash: hashPassword(input.password),
       notes: "Made an account on the website.",
     },
@@ -98,7 +96,7 @@ export async function checkAccount(email: string, password: string): Promise<Acc
 
 export async function signInAccount(email: string, password: string): Promise<AccountOutcome> {
   const client = await checkAccount(email, password);
-  if (!client) return { ok: false, why: "That email and password do not match an account. If you have a licence but no account yet, make one with the same email." };
+  if (!client) return { ok: false, why: "That email and password do not match an account. If you have a licence but no password yet, use \"Forgot your password?\" with the same email." };
   await openSession(client.id);
   return { ok: true, client };
 }
@@ -117,7 +115,7 @@ export async function beginPasswordReset(emailGiven: string, origin: string): Pr
   const email = cleanEmail(emailGiven);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, why: "That email address does not look right." };
   const client = await prisma.client.findFirst({ where: { email }, select: { id: true, name: true, passwordHash: true } });
-  if (!client || !client.passwordHash) return { ok: true };
+  if (!client) return { ok: true };
   const token = newResetToken();
   await prisma.clientReset.create({ data: { clientId: client.id, tokenHash: hashResetToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MS) } });
   const sent = await sendMail({

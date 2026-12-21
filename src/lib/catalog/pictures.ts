@@ -17,7 +17,7 @@
  */
 
 import { safeFetch } from "./safe-fetch";
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 import { getSettings } from "./settings";
 import { pictureHosting, publicFileUrl, saveFile } from "./storage";
 import { pickColour, type ColourLook, type Looker } from "./colour-match";
@@ -63,7 +63,7 @@ async function corners(flat: Buffer, width: number, height: number): Promise<Rgb
  * GIF, an SVG, a broken file), so the caller keeps what it had.
  */
 export async function framePicture(input: Buffer): Promise<Framed | null> {
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(input, { failOn: "none" }).metadata();
   } catch {

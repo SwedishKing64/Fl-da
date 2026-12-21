@@ -2,8 +2,8 @@
  * A made-up supplier's invoice, for a shop that wants to see Snaben work before it uploads
  * anything of its own. The supplier, the brands, the products and the prices are all invented;
  * nothing on it is a real wholesale cost. It is a CSV, so it is read without the model, and the
- * batch it goes into is a setup batch, so any reading the build does is not counted against the
- * shop's plan.
+ * batch it goes into is a setup batch, so any reading the build does is marked as training
+ * (counted, but let through once the fortnight's allowance is used up).
  */
 
 export const SAMPLE_SUPPLIER = "Fellside Outdoor Supply";

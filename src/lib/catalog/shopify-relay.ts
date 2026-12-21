@@ -10,7 +10,7 @@
  * be. The routes and the licence store do the talking.
  */
 
-import { createCipheriv, createDecipheriv, createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 
 /** What the vendor signs for one connection: which client, which store, and where to send the token. */
 export interface InstallTicket {
@@ -88,7 +88,7 @@ export function isState(s: string): boolean {
 const sealKey = (licenceKey: string) => createHash("sha256").update(`snaben-shopify-relay:${licenceKey.trim().toUpperCase()}`).digest();
 
 /** The token sealed for the copy: AES-256-GCM under a key only the licence key gives. URL-safe. */
-export function sealForCopy(payload: unknown, licenceKey: string, iv: Buffer = (() => { const b = Buffer.alloc(12); for (let i = 0; i < 12; i++) b[i] = Math.floor(Math.random() * 256); return b; })()): string {
+export function sealForCopy(payload: unknown, licenceKey: string, iv: Buffer = randomBytes(12)): string {
   const cipher = createCipheriv("aes-256-gcm", sealKey(licenceKey), iv);
   const body = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");

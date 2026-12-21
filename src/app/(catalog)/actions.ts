@@ -88,7 +88,8 @@ async function safely<T>(work: () => Promise<T>): Promise<T | ActionResult<never
 
 async function recordError(err: unknown): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
-  const stack = err instanceof Error && err.stack ? err.stack.split("\n").slice(0, 12).join("\n") : "";
+  // A stack names the folder the app runs from, which on a desktop is the person's home folder.
+  const stack = err instanceof Error && err.stack ? err.stack.split("\n").slice(0, 12).join("\n").replace(/[A-Za-z]:\\Users\\[^\\]+|\/(?:home|Users)\/[^/\s]+/g, "~") : "";
   await prisma.auditLog.create({ data: { action: "error", details: JSON.stringify({ message, stack, routeType: "action" }) } });
 }
 
@@ -137,7 +138,8 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
       // in the right place. See databaseStatus.
       const status = await databaseStatus();
       const where = status.state === "ok" ? "" : ` The site is reading ${status.source ?? "no database"} (${status.state}).`;
-      return { ok: false, error: found ? `Email or password is incorrect.${where}` : `There is no account for ${email} in the database this site is using.${where}` };
+      // The same words whether the email or the password is wrong, so nobody can learn which addresses have accounts here.
+      return { ok: false, error: `Email or password is incorrect.${where}` };
     }
     await createSession(user.id);
     redirect("/");
@@ -2074,6 +2076,35 @@ export async function saveShopAction(_prev: ActionResult | null, formData: FormD
  * count, sections and spellings are unioned, and an export of the same file name replaces its
  * own earlier reading.
  */
+/**
+ * The shop corrects what was learned from its export, on Settings: where a kind of product is
+ * filed (its menu sections), the tag the store writes for it, or that a kind is not one at all.
+ * The counts and vendors stay as the export showed them; only what the shop changed moves.
+ */
+export async function editLearnedConventionsAction(input: { types: Array<{ type: string; sections: string[]; spelling: string; remove?: boolean }>; sections: string[] }): Promise<ActionResult<{ types: number }>> {
+  const user = await requireUser("ADMIN");
+  return safely(async () => {
+    const { getLearnedVocabulary, saveLearnedVocabulary } = await import("@/lib/catalog/shop-profile");
+    const before = await getLearnedVocabulary();
+    if (!before) return { ok: false, error: "Nothing has been learned from your store yet." };
+    const clean = (s: unknown) => String(s ?? "").trim().slice(0, 120);
+    const edits = new Map(input.types.slice(0, 2000).map((t) => [clean(t.type), { sections: (t.sections ?? []).map(clean).filter(Boolean).slice(0, 12), spelling: clean(t.spelling), remove: Boolean(t.remove) }]));
+    const spelling = { ...before.spelling };
+    const types = before.types.flatMap((entry) => {
+      const edit = edits.get(entry.type.trim());
+      if (!edit) return [entry];
+      if (edit.remove) { delete spelling[entry.type]; return []; }
+      if (edit.spelling) spelling[entry.type] = edit.spelling; else delete spelling[entry.type];
+      return [{ ...entry, sections: edit.sections, ...(edit.spelling ? { spelling: edit.spelling } : {}) }];
+    });
+    const sections = [...new Set([...(input.sections ?? []).map(clean).filter(Boolean), ...types.flatMap((t) => t.sections)])].slice(0, 60);
+    await saveLearnedVocabulary({ ...before, types, sections, spelling });
+    await logAudit("shop.conventions.edited", { userId: user.id, details: { types: types.length, removed: before.types.length - types.length, sections: sections.length } });
+    revalidatePath("", "layout");
+    return { ok: true, data: { types: types.length } };
+  });
+}
+
 export async function learnVocabularyAction(learned: import("@/lib/catalog/taxonomy").LearnedVocabulary): Promise<ActionResult<{ types: number }>> {
   const user = await requireUser("ADMIN");
   return safely(async () => {
@@ -3692,7 +3723,7 @@ export async function setupWithAccountAction(_prev: ActionResult | null, formDat
 /**
  * The sample invoice: a made-up supplier's CSV in a setup batch, read at once, so the first
  * thing a shop sees is products built from an invoice rather than an empty upload box. The
- * batch is a setup batch, so the reading its build does is not counted against the plan.
+ * batch is a setup batch, so the reading its build does is marked as training (let through once the allowance is used up).
  */
 export async function startSampleInvoiceAction(): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();

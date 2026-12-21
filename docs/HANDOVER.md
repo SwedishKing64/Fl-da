@@ -402,6 +402,41 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-21 **Consumer-ready pass: a second pair of eyes, conventions on Settings, the upgrades.**
+  The owner asked for the rest of the list before a stranger uses it, and for advice on the
+  database and where the secrets go (answered in `docs/SNABEN.md`, "Where the data and the
+  secrets live"). *A security read by someone other than the author*: an independent agent read
+  the hardening end to end, found fourteen things and confirmed the rest sound. Fixed, all without
+  a schema change: the reading relay now meters every call, a copy's "this is training" header
+  only lets a little through once the allowance is used up (`TRAINING_GRACE_CENTS`) instead of
+  skipping the meter, and the relay refuses server-side tools and bodies over 4 MB; signing up is
+  throttled per address, a trial's reading is capped at $20 whatever plan it picked
+  (`TRIAL_CAP_CENTS`; paying sets the plan's own), and an email Snaben already knows (a licence
+  made by hand, from a lead, or from the in-app trial) is never claimed by whoever types it: the
+  first password comes through the reset link, which now also serves accounts with no password
+  yet; the copy's sign-in route counts wrong passwords per account as the website does; the
+  Shopify store reader and the page reader both go through `safe-fetch` (the store's `.js` fetch
+  followed redirects blind, the page reader never looked the name up); a support backup's path
+  carries 128 random bits and the address the copy reports is kept only when it is the Blob
+  store's own address for that very path, so an admin is never redirected where a copy chose; the
+  install link shows an in-between page naming the store, who asked and where the token will go,
+  with a Continue button, instead of redirecting straight to Shopify; a zip's files are judged by
+  their first bytes like any upload and the declared size is read before inflating (256 MB a
+  file); Feedback is throttled per address; the throttle counter is a compare-and-swap write so a
+  parallel burst is counted as the tries it is; a wrong email and a wrong password get the same
+  words; the files route normalises a path before deciding whether it is a public image; the
+  relay's token IV comes from `randomBytes`; and a recorded error's stack has the home folder cut
+  out. Left for a person, in "What is next": email confirmation on signup and Resend. *Learned
+  conventions editable on Settings*: a card "What Snaben learned from your store" lists each kind
+  of product with where it is filed and the tag the store writes for it, editable, with "Not a
+  kind" to strike one; `editLearnedConventionsAction` merges the edits into the learned
+  vocabulary and keeps the counts. *Upgrades*: sharp 0.35, @vercel/blob 3 (the Metadata type is
+  now a named import), and exceljs stays on 4.4.0 (the newest) with `unzipper` pinned past its
+  zip-slip advisory through an `overrides` entry, since the audit's "fix" was a downgrade to 1.7.
+  Prisma 7 is its own pull request: driver adapters and native modules in Electron. *Terms* were
+  already on the website (`/terms`), linked from the footer; the earlier assessment had missed
+  it. *First-run test* script in `docs/FIRST-RUN-TEST.md`. The landing page was built and
+  screenshotted from the production build; its mark is still an "F".
 - 2026-12-20 **Hardening before strangers use it.** The owner asked what stood between Snaben and
   a shop it had never met, how reliable the reading is, and what security was missing, then said
   "do all". What went in, all without a schema change: *sign-in throttling* (`throttle.ts`: ten

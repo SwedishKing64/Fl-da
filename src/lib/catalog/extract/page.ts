@@ -10,6 +10,7 @@
  * picture the page did not have.
  */
 
+import { assertPublic, BlockedAddress } from "../safe-fetch";
 import Anthropic from "@anthropic-ai/sdk";
 import { retailer } from "../shop-profile";
 import { anthropicClient, LIGHT_MODEL, WORKING_MODEL, aiAvailable } from "../anthropic";
@@ -52,6 +53,13 @@ export async function fetchHtml(link: string, fetcher: typeof fetch = fetch): Pr
   for (let hop = 0; hop < 5; hop++) {
     const checked = cleanProductUrl(current);
     if ("error" in checked) throw new PageError(checked.error || "No link.");
+    // The name is looked up before it is fetched: one that resolves to a private address is
+    // somebody's machine behind a public-looking name (safe-fetch).
+    try {
+      await assertPublic(new URL(checked.url));
+    } catch (err) {
+      throw new PageError(err instanceof BlockedAddress ? "That address is not a public website." : "The site could not be reached.");
+    }
     let res: Response;
     try {
       res = await fetcher(checked.url, {

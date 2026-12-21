@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma, parseJson } from "@/lib/catalog/db";
 import { vendorMode } from "@/lib/catalog/licence";
+import { addressOf, LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { FEEDBACK_KEY, type FeedbackRow } from "@/lib/catalog/feedback-box";
 
 export const runtime = "nodejs";
@@ -12,6 +13,8 @@ export const runtime = "nodejs";
  */
 export async function POST(req: NextRequest) {
   if (!vendorMode()) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const many = await tooMany(`feedback-from:${addressOf(req.headers)}`, LIMITS.feedbackPerAddress.limit, LIMITS.feedbackPerAddress.windowMs);
+  if (many.blocked) return NextResponse.json({ ok: false, error: tooManyMessage(many, "notes") }, { status: 429, headers: { "retry-after": String(many.retryAfterSec) } });
   const body = (await req.json().catch(() => null)) as Partial<FeedbackRow> | null;
   const message = String(body?.message ?? "").trim().slice(0, 4000);
   if (!message) return NextResponse.json({ ok: false, error: "Nothing to keep." }, { status: 400 });

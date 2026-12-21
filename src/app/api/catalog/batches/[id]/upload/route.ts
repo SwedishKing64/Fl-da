@@ -56,7 +56,13 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/catalog/bat
         results.push({ filename: file.name, rows: 0, method: null, kind, warnings: [`${file.name} has no files in it.`] });
         continue;
       }
-      const each = inside ?? [{ filename: file.name, mimeType: file.type, buffer }];
+      // A file inside a zip is sniffed as one added on its own is.
+      const wrongInside = (inside ?? []).map((f) => mismatch(f.filename, f.buffer)).filter((w): w is string => Boolean(w));
+      const each = inside ? inside.filter((f) => !mismatch(f.filename, f.buffer)) : [{ filename: file.name, mimeType: file.type, buffer }];
+      if (inside && each.length === 0) {
+        results.push({ filename: file.name, rows: 0, method: null, kind, warnings: wrongInside.length ? wrongInside : [`${file.name} has no files in it.`] });
+        continue;
+      }
       const asKind: UploadKind = inside && kind === "AUTO" && allPictures(inside) ? "PRODUCT_PHOTO" : kind;
       for (const f of each) {
         const { id: fileId } = await storeFile(id, { filename: f.filename, mimeType: f.mimeType, buffer: f.buffer, kind: asKind });

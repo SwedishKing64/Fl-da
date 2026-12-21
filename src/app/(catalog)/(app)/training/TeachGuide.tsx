@@ -62,9 +62,7 @@ export function TeachGuide({ state }: { state: GuideState }) {
         ))}
       </ol>
       <p className="mt-3 text-[12.5px] text-[var(--ink-soft)]">
-        {state.readingIncluded
-          ? "Teaching Snaben does not count against your plan."
-          : "Teaching Snaben uses very little reading."}
+        Teaching Snaben uses very little reading.
       </p>
     </section>
   );

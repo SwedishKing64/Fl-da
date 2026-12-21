@@ -119,7 +119,7 @@ jobs:
         if: env.OPEN == '1' || env.LOCAL == '1'
         shell: bash
         run: rm -f dist-desktop/latest*.yml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: floda-${{ matrix.os }}
           path: |

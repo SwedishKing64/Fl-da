@@ -129,25 +129,25 @@ export function isPlanId(id: string): id is PlanId {
   return PLANS.some((p) => p.id === id);
 }
 
-/** "$25 of reading a month, about 50 invoices of 5 products"; on the own-key plan, whose key it is. */
+/** "Reading included, about 50 invoices of 5 products a month"; on the own-key plan, whose key it is. The allowance is never named in dollars on a page: the shop sees invoices, not what reading costs us (2026-12-22). */
 export function describeReading(p: Plan): string {
   if (p.reading === "own-key") return "Reading with your own Anthropic key, billed by Anthropic to you";
-  return `$${Math.round(p.readingCapCents / 100)} of reading a ${PERIOD}, about ${invoicesFor(p.readingCapCents)} invoices of ${TYPICAL_INVOICE_PRODUCTS} products`;
+  return `Reading included, about ${invoicesFor(p.readingCapCents)} invoices of ${TYPICAL_INVOICE_PRODUCTS} products a ${PERIOD}`;
 }
 
 /**
  * "Up to 20 invoices and about 1000 products a month"; for a plan with no count, what its
- * reading buys: "No invoice count; $25 of reading a month, about 50 invoices of 5 products".
+ * reading buys: "No invoice count; reading included, about 50 invoices of 5 products a month".
  */
 export function describePlanSize(p: Plan): string {
   if (p.reading === "own-key") return "Unlimited invoices and products; reading with your own key";
-  if (p.invoices === null) return `No invoice count; ${describeReading(p)}`;
+  if (p.invoices === null) return `No invoice count; ${describeReading(p).replace(/^Reading/, "reading")}`;
   return `Up to ${p.invoices} invoices and about ${p.products} products a ${PERIOD}`;
 }
 
-/** "A $45 top-up adds $25 of reading for the rest of the month". */
+/** "A $45 top-up adds about 50 more invoices for the rest of the month". */
 export function describeTopUp(): string {
-  return `A $${TOP_UP.price} top-up adds $${TOP_UP.readingCents / 100} of reading for the rest of the ${PERIOD}`;
+  return `A $${TOP_UP.price} top-up adds about ${invoicesFor(TOP_UP.readingCents)} more invoices for the rest of the ${PERIOD}`;
 }
 
 /** Invoices and products built this month. */

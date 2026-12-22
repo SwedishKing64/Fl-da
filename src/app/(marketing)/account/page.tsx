@@ -56,7 +56,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <>
                 <p className="soft">Documents are read through Snaben up to the plan&rsquo;s allowance each month. The bar starts again on the date shown.</p>
                 <AllowanceBar spentCents={allowance.spentCents} capCents={allowance.capCents} resetsAt={periodEnd()} />
-                <p className="soft" style={{ marginTop: 10 }}>{allowance.calls} reading{allowance.calls === 1 ? "" : "s"} so far{allowance.topUpCents > 0 ? `, with $${allowance.topUpCents / 100} of top-ups in this month's allowance` : ""}. Need more this month? Buy a top-up, move up a plan below, or write to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
+                <p className="soft" style={{ marginTop: 10 }}>{allowance.calls} reading{allowance.calls === 1 ? "" : "s"} so far{allowance.topUpCents > 0 ? ", with a top-up added to this month's allowance" : ""}. Need more this month? Buy a top-up, move up a plan below, or write to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
                 <TopUpButton />
               </>
             )}

@@ -402,6 +402,12 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-22 **Reading is never priced on a page.** The owner: do not say on the site how much the
+  reading is worth in money. Plans and the account page now describe the allowance only as what
+  it buys ("reading included, about 50 invoices of 5 products a month"; a top-up "adds about 50
+  more invoices"), the allowance bar shows a percentage instead of dollars used of dollars, and
+  the Own key answer no longer says what an invoice costs to read. The cents are still the unit
+  underneath (`readingCapCents`, `TOP_UP.readingCents`); only the words changed.
 - 2026-12-22 **An S for a mark; the front door comes alive; video from Higgsfield.** The owner asked for
   three more things on the website. The mark is now an S (three bars and two uprights, the same
   stepped strokes as before) in `Logo.tsx` and `icon.svg`; `favicon.ico` (16 to 256) and

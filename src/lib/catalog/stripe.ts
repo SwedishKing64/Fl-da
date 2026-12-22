@@ -65,7 +65,7 @@ function form(params: Record<string, unknown>, prefix = ""): string[] {
   return out;
 }
 
-async function stripe<T>(method: "GET" | "POST", path: string, params?: Record<string, unknown>): Promise<T> {
+async function stripe<T>(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, unknown>): Promise<T> {
   const key = secretKey();
   if (!key) throw new Error("Billing is not set up on this Snaben.");
   const res = await fetch(`${API}${path}`, {
@@ -107,6 +107,37 @@ export async function createCheckout(client: CheckoutClient, plan: PlanId, origi
   });
   if (!session.url) throw new Error("Stripe made no checkout page.");
   return session.url;
+}
+
+/** When a subscription's paid period ends, from either place Stripe puts it. */
+export function periodEndOf(sub: Pick<StripeSubscription, "current_period_end" | "items">): Date | null {
+  return when(sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end);
+}
+
+/**
+ * Cancel a subscription now: nothing more is charged, and Stripe refunds nothing. Returns when
+ * the period already paid for ends, which the licence runs to. A subscription Stripe no longer
+ * has counts as cancelled.
+ */
+export async function cancelSubscription(subscriptionId: string): Promise<Date | null> {
+  try {
+    const sub = await stripe<StripeSubscription>("DELETE", `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    return periodEndOf(sub);
+  } catch (err) {
+    if (err instanceof Error && /resource_missing|No such subscription|404/i.test(err.message)) return null;
+    throw err;
+  }
+}
+
+/** Delete a customer: the card on file goes with it. Stripe keeps the invoices for its records. Never throws: the customer is Stripe's to keep tidy. */
+export async function deleteCustomer(customerId: string): Promise<boolean> {
+  try {
+    await stripe<{ deleted?: boolean }>("DELETE", `/v1/customers/${encodeURIComponent(customerId)}`);
+    return true;
+  } catch (err) {
+    console.warn("[stripe] the customer was not deleted:", err instanceof Error ? err.message : err);
+    return false;
+  }
 }
 
 /** Stripe's customer portal: card, plan, invoices, cancelling. */
@@ -221,6 +252,7 @@ export async function applyEvent(event: StripeEvent): Promise<string> {
     if (!clientId) return "no client on the session";
     const client = await prisma.client.findUnique({ where: { id: clientId } });
     if (!client) return `no client ${clientId}`;
+    if (client.closedAt) return `client ${client.id} closed its account; nothing kept`;
     await prisma.client.update({
       where: { id: client.id },
       data: {
@@ -241,6 +273,7 @@ export async function applyEvent(event: StripeEvent): Promise<string> {
       (sub.metadata?.client ? await prisma.client.findUnique({ where: { id: sub.metadata.client } }) : null) ??
       (await prisma.client.findFirst({ where: { OR: [{ stripeSubscriptionId: sub.id }, { stripeCustomerId: sub.customer }] } }));
     if (!client) return `no client for subscription ${sub.id}`;
+    if (client.closedAt) return `client ${client.id} closed its account; nothing kept`;
     const standing = standingFromSubscription(sub);
     await prisma.client.update({
       where: { id: client.id },

@@ -84,6 +84,8 @@ const SAID: Record<string, string> = {
   "account.checkout_opened": "Payment page opened",
   "account.reset_asked": "Password reset asked for",
   "account.reset_done": "Password reset",
+  "account.closed": "Account closed",
+  "data.downloaded": "Everything downloaded",
 };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

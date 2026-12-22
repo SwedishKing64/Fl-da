@@ -18,7 +18,7 @@ import { ShopForm } from "@/app/(catalog)/(setup)/setup/ShopStep";
 import { ApiKeyForm } from "@/app/(catalog)/(setup)/setup/AiStep";
 import { LicenceForm } from "./LicenceForm";
 import { ShareLayouts } from "./ShareLayouts";
-import { Backups } from "./Backups";
+import { Backups, DownloadEverything } from "./Backups";
 import { ShopifyConnect } from "./ShopifyConnect";
 import { ShopsCard } from "./ShopsCard";
 import { readShopList, renameShop, runningShopId } from "@/lib/catalog/shops";
@@ -121,7 +121,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {sqliteFile() ? (
             <Backups backups={listBackups()} db={sqliteFile()!} dir={backupDir(sqliteFile()!)} canSend={!vendorMode() && Boolean(licenceServer())} />
           ) : (
-            <p className="text-sm text-[var(--ink-soft)]">This copy&apos;s database is a server (Postgres), which keeps its own backups and point-in-time restore; nothing to do here.</p>
+            <div className="space-y-3">
+              <p className="text-sm text-[var(--ink-soft)]">This copy&apos;s database is a server (Postgres), which keeps its own backups and point-in-time restore; nothing to do here.</p>
+              <DownloadEverything hasDatabase={false} />
+            </div>
           )}
         </Card>
         <Card title="How this copy is doing">

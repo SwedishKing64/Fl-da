@@ -15,17 +15,17 @@ const MENUS: Array<{ label: string; items: Array<{ href: string; label: string; 
   {
     label: "Product",
     items: [
-      { href: "/welcome#product", label: "What it does", hint: "New products, prices and stock, tidying a document" },
+      { href: "/welcome#product", label: "What it does", hint: "New products, price and stock changes, tidying a document" },
       { href: "/welcome#screens", label: "The screens", hint: "The product with a real order in it" },
-      { href: "/welcome#how", label: "How it works", hint: "Three steps; the third one is you checking" },
-      { href: "/welcome#who", label: "Who it's for", hint: "Retailers whose suppliers send paperwork" },
+      { href: "/welcome#how", label: "How it works", hint: "Three steps; the last one is you checking" },
+      { href: "/welcome#who", label: "Who it's for", hint: "Shopify stores whose suppliers send paperwork" },
       { href: "/faq", label: "Questions", hint: "Data, security, suppliers, Shopify, the trial" },
     ],
   },
   {
     label: "Company",
     items: [
-      { href: "/about", label: "About Snaben", hint: "Built inside a working shop, by people who set it up with you" },
+      { href: "/about", label: "About Snaben", hint: "A university side project, proven in a Sydney shop, set up with you" },
       { href: "/privacy", label: "Privacy", hint: "Where your data lives and where it goes" },
       { href: "/terms", label: "Terms", hint: "Plans, billing, cancelling, and who is responsible for what" },
       { href: SUPPORT_MAILTO, label: "Contact", hint: `${SUPPORT_EMAIL}, answered by a person` },
@@ -131,7 +131,7 @@ export function SiteFooter() {
         <div className="cols">
           <div className="brand">
             <Logo size={22} />
-            <p>Supplier paperwork in, shop-ready listings out. Built inside a working shop; set up with you by a Snaben engineer.</p>
+            <p>A companion tool for Shopify stores. Supplier paperwork in, Shopify-ready products out. Set up with you by a Snaben engineer.</p>
             <p className="soft">{SUPPORT_EMAIL} · Sydney</p>
           </div>
           <div>

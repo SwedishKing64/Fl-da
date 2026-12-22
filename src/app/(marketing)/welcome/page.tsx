@@ -13,12 +13,13 @@ import "./welcome.css";
 
 export const metadata: Metadata = {
   title: "Snaben",
-  description: "Supplier paperwork in, shop-ready listings out. Snaben reads invoices, order forms, spec sheets and photographed paperwork into Shopify products, stock updates and price changes, and learns how your shop does it from your own catalogue.",
+  description: "Snaben is a companion tool for Shopify stores. It reads the invoices, order forms and photographed paperwork your suppliers send and turns them into products, stock counts and price changes ready to import into Shopify. You check everything first.",
 };
 
 /**
  * The front door. Everything on it is true of the product as it stands today; nothing is
- * promised that is not built. The motion is in Motion.tsx; the look is in welcome.css.
+ * promised that is not built. The words are kept plain: a shop owner who has never heard of a
+ * CSV should follow every sentence. The motion is in Motion.tsx; the look is in welcome.css.
  */
 export default function WelcomePage() {
   return (
@@ -27,22 +28,22 @@ export default function WelcomePage() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="mesh" aria-hidden><i /><i /><i /></div>
           <div className="wrap">
-            <Reveal className="eyebrow-wrap"><span className="eyebrow"><span className="pulse" />Now onboarding founding retailers</span></Reveal>
-            <Reveal delay={1}><h1 id="hero-title">Supplier paperwork in.<br /><span className="grad">Shop-ready listings out.</span></h1></Reveal>
+            <Reveal className="eyebrow-wrap"><span className="eyebrow"><span className="pulse" />A companion tool for Shopify stores</span></Reveal>
+            <Reveal delay={1}><h1 id="hero-title">Supplier paperwork in.<br /><span className="grad">Shopify-ready products out.</span></h1></Reveal>
             <Reveal delay={2} as="p" className="lede">
-              Snaben reads the invoices, order confirmations, spec sheets and scribbled-on order forms your suppliers send, and turns them into Shopify products, stock updates and price changes, the way your shop already does it. Every cell checked on screen before anything touches your store.
+              Your suppliers send invoices, order forms and photos of paperwork. Snaben reads them and turns them into new products, stock counts and price changes for your Shopify store, set out the way your shop already does it. You check everything on screen before it goes anywhere near your store.
             </Reveal>
             <Reveal delay={3} className="ctas">
               <a href="#register" className="btn btn-meta btn-lg">Start free trial<span aria-hidden>→</span></a>
               <a href="#how" className="btn btn-ghost btn-lg">See how it works</a>
             </Reveal>
-            <Reveal delay={4} as="p" className="note">14 days free on any plan. An app for Windows and Mac, or hosted. Set up with you by a Snaben engineer.</Reveal>
+            <Reveal delay={4} as="p" className="note">14 days free on any plan. Works alongside your Shopify store, as an app for Windows and Mac or in your browser. A Snaben engineer sets it up with you.</Reveal>
 
             <Reveal delay={3} className="demo-wrap">
               <Tilt>
-                <div className="window hero-shot" aria-label="The review grid, with a supplier's order read into it">
-                  <div className="chrome"><i /><i /><i /><span className="url">Snaben · Northwind order 1182 · Review</span><span className="live"><b /> 7 products · 12 variants</span></div>
-                  <div className="shot"><Image src="/shots/review-grid.jpg" alt="The review grid: every product and variant from a supplier's order with SKU, barcode, options, stock, cost and price, and the order's totals" width={1800} height={1433} sizes="(min-width: 1100px) 1040px, 100vw" priority /></div>
+                <div className="window hero-shot" aria-label="The review table, with a supplier's order read into it">
+                  <div className="chrome"><i /><i /><i /><span className="url">Snaben · Northwind order 1182 · Check the products</span><span className="live"><b /> 7 products · 12 variants</span></div>
+                  <div className="shot"><Image src="/shots/review-grid.jpg" alt="The review table: every product and variant from a supplier's order with barcode, options, stock, cost and price, and the order's totals" width={1800} height={1433} sizes="(min-width: 1100px) 1040px, 100vw" priority /></div>
                 </div>
               </Tilt>
             </Reveal>
@@ -52,10 +53,10 @@ export default function WelcomePage() {
         {/* -------------------------------------------------------------- facts */}
         <section className="facts" aria-label="In short">
           <div className="wrap">
-            <Reveal className="fact" delay={0}><b>Spreadsheets, PDFs, photos</b><span>Whatever the supplier sends, pen marks included.</span></Reveal>
-            <Reveal className="fact" delay={1}><b>Learns your catalogue</b><span>Your own Shopify export teaches it how you file, tag and name things.</span></Reveal>
-            <Reveal className="fact" delay={2}><b>You press import</b><span>Snaben writes the file. Nothing touches your store on its own.</span></Reveal>
-            <Reveal className="fact" delay={3}><b>Set up with you</b><span>A Snaben engineer on a call, on your own invoices, supplier by supplier.</span></Reveal>
+            <Reveal className="fact" delay={0}><b>Any file your supplier sends</b><span>Spreadsheets, PDFs and photos, handwriting included.</span></Reveal>
+            <Reveal className="fact" delay={1}><b>Learns how your shop does things</b><span>Your own Shopify product list teaches it your names, categories and tags.</span></Reveal>
+            <Reveal className="fact" delay={2}><b>You stay in control</b><span>Snaben makes the import file. Nothing changes in your store until you import it.</span></Reveal>
+            <Reveal className="fact" delay={3}><b>Set up with you</b><span>A Snaben engineer on a call, using your own invoices.</span></Reveal>
           </div>
         </section>
 
@@ -64,19 +65,19 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head center">
               <span className="eyebrow">How it works</span>
-              <h2>Three steps. The third one is you checking.</h2>
-              <p className="lede">Nothing goes to your store on Snaben&rsquo;s say-so. It does the reading and the matching; you look at the result and press import.</p>
+              <h2>Three steps. The last one is you checking.</h2>
+              <p className="lede">Snaben does the reading and the matching. You look at the result and press import. Nothing goes into your store on its own.</p>
             </Reveal>
             <Story
               steps={[
-                { title: "Drop in what the supplier sent", text: "A spreadsheet, a PDF, or a photo off your phone, pen marks and all. Snaben reads the print and the handwriting: a price in the margin is the RRP, a percentage is the discount, a year is the season." },
-                { title: "It becomes your catalogue\u2019s shape", text: "Lines are matched to what you already sell by barcode, code or name. New products are named, categorised, tagged and priced the way your shop does it, learned from your own Shopify export." },
-                { title: "Check it, then import it", text: "Every product in a grid, every changed cell listed. Download a Shopify CSV, or only the product types you\u2019re working on today, and import it yourself." },
+                { title: "Drop in what the supplier sent", text: "A spreadsheet, a PDF or a photo from your phone, handwritten notes and all. Snaben reads the printed text and the pen marks: a price written in the margin is the retail price, a percentage is a discount, a year is the season." },
+                { title: "Snaben turns it into products", text: "Each line is matched to what you already sell by barcode, code or name. New products get a name, a category, tags and a price the way your shop normally does it, learned from your own Shopify product list." },
+                { title: "Check it, then import it", text: "Every product in one table, every change listed. Download the Shopify file and import it yourself, when you are ready." },
               ]}
               panels={[
-                <div key="in" className="sp sp-in"><div className="sheet"><span className="pen">×3</span><i /><i /><i /><i /><span className="pen two">YT 27</span></div><div className="cap">What the rep sent, photographed</div></div>,
+                <div key="in" className="sp sp-in"><div className="sheet"><span className="pen">×3</span><i /><i /><i /><i /><span className="pen two">YT 27</span></div><div className="cap">The order form, photographed</div></div>,
                 <div key="shape" className="sp sp-shape"><div className="rowz"><div className="r h"><span>Product</span><span>Type</span><span>Tags</span><span>Price</span></div><div className="r"><span>Merino Crew Sweater</span><span>Knitwear</span><span>merino · winter</span><span>$139</span></div><div className="r"><span>Trail Runner 2</span><span>Footwear</span><span>trail-running</span><span>$179</span></div><div className="r"><span>Daypack 22L</span><span>Bags</span><span>daypacks · travel</span><span>$129</span></div></div><div className="cap">Named, filed, tagged and priced your way</div></div>,
-                <div key="check" className="sp sp-check"><div className="grid"><div className="cell ok">✓ 7 products</div><div className="cell ok">✓ 12 variants</div><div className="cell warn">! 1 to check</div><div className="cell dl">↓ Shopify CSV</div></div><div className="cap">You check, you press import</div></div>,
+                <div key="check" className="sp sp-check"><div className="grid"><div className="cell ok">✓ 7 products</div><div className="cell ok">✓ 12 variants</div><div className="cell warn">! 1 to check</div><div className="cell dl">↓ Shopify file</div></div><div className="cap">You check, you press import</div></div>,
               ]}
             />
           </div>
@@ -87,33 +88,33 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">What it does</span>
-              <h2>The jobs a delivery is made of, done in an afternoon.</h2>
+              <h2>Everything a delivery needs, done in an afternoon.</h2>
             </Reveal>
             <div className="bento">
               <Reveal className="tile big" delay={0}>
-                <div className="tile-shot"><Image src="/shots/review-grid.jpg" alt="The review grid" width={1800} height={1433} sizes="(min-width: 860px) 560px, 100vw" /></div>
+                <div className="tile-shot"><Image src="/shots/review-grid.jpg" alt="The review table" width={1800} height={1433} sizes="(min-width: 860px) 560px, 100vw" /></div>
                 <h3>New products</h3>
-                <p>Invoices and order confirmations into ready-to-import listings: read, joined to the spec sheet and barcode list, named, categorised, tagged, priced, with descriptions, specs and colour-matched pictures from the brand&rsquo;s own page.</p>
+                <p>Turn invoices and order confirmations into products ready to import. Snaben reads the paperwork, adds what the spec sheet and barcode list say, then names, categorises, tags and prices each product, with a description and pictures in the right colour from the brand&rsquo;s own website.</p>
               </Reveal>
               <Reveal className="tile" delay={1}>
                 <div className="tile-shot"><Image src="/shots/bulk.jpg" alt="Prices and stock" width={1800} height={1138} sizes="(min-width: 860px) 360px, 100vw" /></div>
                 <h3>Prices and stock</h3>
-                <p>Changes to what you already sell, said in plain words. A sale, a clearance, a delivery to add to stock. Every cell that moves, shown first.</p>
+                <p>Change what you already sell by saying it in plain words. Put a brand on sale, clear last season, or add a delivery to your stock. Every change is shown before anything moves.</p>
               </Reveal>
               <Reveal className="tile" delay={2}>
                 <div className="tile-shot"><Image src="/shots/tidy.jpg" alt="Tidy a document" width={1800} height={1138} sizes="(min-width: 860px) 360px, 100vw" /></div>
                 <h3>Tidy a document</h3>
-                <p>A photo of scribbled-on paperwork becomes a table you can check, doubtful readings marked, saved as a CSV the other jobs take.</p>
+                <p>Turn a photo of marked-up paperwork into a clean table. Anything Snaben is unsure of is flagged for you. Save it as a file the other jobs can use.</p>
               </Reveal>
               <Reveal className="tile" delay={3}>
                 <div className="tile-shot"><Image src="/shots/learn.jpg" alt="Teach Snaben your catalogue" width={1800} height={1138} sizes="(min-width: 860px) 360px, 100vw" /></div>
                 <h3>Learns your shop</h3>
-                <p>Starts blank. Your Shopify export teaches it your product types, your menus, how you spell every tag and what each brand&rsquo;s listings look like.</p>
+                <p>Snaben starts knowing nothing about you. Your Shopify product list teaches it your categories, your menus, how you spell your tags and what each brand&rsquo;s listings look like.</p>
               </Reveal>
               <Reveal className="tile" delay={4}>
                 <div className="tile-ui app-ui"><div className="dock"><span className="win">▣</span><span className="mac">⌘</span></div><span className="lbl">Snaben-Setup.exe · Snaben.dmg</span></div>
-                <h3>Runs on your PC</h3>
-                <p>An app for Windows and Mac, with its database on your machine. Or hosted, if you&rsquo;d rather. Your supplier costs never sit on someone else&rsquo;s server unless you choose it.</p>
+                <h3>Runs on your own computer</h3>
+                <p>An app for Windows and Mac that keeps its data on your machine. Or use it in your browser if you prefer. Your supplier cost prices stay with you unless you choose otherwise.</p>
               </Reveal>
             </div>
           </div>
@@ -124,8 +125,8 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">The product</span>
-              <h2>What it looks like, with a real order in it.</h2>
-              <p className="lede">These are screens from a copy of Snaben with a supplier&rsquo;s order read into it, not drawings. Pick one.</p>
+              <h2>What it looks like with a real order loaded.</h2>
+              <p className="lede">These are real screens from Snaben with a supplier&rsquo;s order read in, not drawings. Pick one to see it.</p>
             </Reveal>
             <Reveal delay={1}><Screens /></Reveal>
           </div>
@@ -136,18 +137,18 @@ export default function WelcomePage() {
           <div className="glow" aria-hidden />
           <div className="wrap">
             <Reveal className="head">
-              <span className="eyebrow dark">Built in a real shop</span>
-              <h2>Every rule was settled against real paperwork, not guessed.</h2>
-              <p className="lede">Snaben was built inside a working specialty retailer, and that shop&rsquo;s whole buying season went through it line by line: twenty-odd suppliers, every layout they send, every convention the catalogue had. What that taught it is what makes the first invoice from any supplier read well, whatever the shop sells.</p>
+              <span className="eyebrow dark">Where it came from</span>
+              <h2>Started as a side project. Proven on real paperwork.</h2>
+              <p className="lede">Snaben began as a side project at university and has since been used in a retailer in Sydney, where a whole buying season went through it line by line: twenty-odd suppliers, every kind of file they send, every rule the catalogue had. That is why the first invoice from any supplier reads well, whatever your shop sells.</p>
             </Reveal>
             <Reveal delay={1} className="quote-card">
-              <p className="quote">&ldquo;A name is the loosest key, so it&rsquo;s the strictest match. Whole words only, never a substring, and a name that fits two products is refused with both named rather than guessed.&rdquo;</p>
+              <p className="quote">&ldquo;A product name is the loosest way to match, so Snaben is strictest with it. Whole words only, never part of a word, and if a name could be two different products it asks you rather than guessing.&rdquo;</p>
               <p className="cite">From the engineering notes. The product is built this carefully all the way down.</p>
             </Reveal>
             <div className="proof">
-              <Reveal delay={1}><b>Sizes and colours become variants</b><span>Not part of the name. Every variant gets its value, its barcode and its stock, the way Shopify wants it.</span></Reveal>
-              <Reveal delay={2}><b>Name matches confirmed</b><span>An invoice without barcodes is matched by name and you say whether it&rsquo;s the same product or this year&rsquo;s model.</span></Reveal>
-              <Reveal delay={3}><b>Pictures in the colour ordered</b><span>Pulled from the brand&rsquo;s page, matched to the colourway on the order, resized and centred.</span></Reveal>
+              <Reveal delay={1}><b>Sizes and colours become variants</b><span>Not stuffed into the product name. Each size and colour gets its own line, barcode and stock count, the way Shopify expects.</span></Reveal>
+              <Reveal delay={2}><b>Name matches are checked with you</b><span>If an invoice has no barcodes, Snaben matches by name and asks whether it is the same product or this year&rsquo;s model.</span></Reveal>
+              <Reveal delay={3}><b>Pictures in the colour you ordered</b><span>Taken from the brand&rsquo;s website, matched to the colour on the order, resized and centred.</span></Reveal>
             </div>
           </div>
         </section>
@@ -157,14 +158,14 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">Who it&rsquo;s for</span>
-              <h2>Retailers whose suppliers send paperwork, not feeds.</h2>
-              <p className="lede">Specialty retail runs on order forms and PDFs. If a delivery starts with a pile of them, Snaben is for you. It starts blank and learns your catalogue, so it does not care what you sell.</p>
+              <h2>Shopify stores whose suppliers send paperwork, not data feeds.</h2>
+              <p className="lede">Most specialty shops run on order forms and PDFs. If a delivery starts with a pile of them, Snaben is for you. It starts blank and learns your catalogue, so it does not matter what you sell.</p>
             </Reveal>
             <div className="fit four">
-              <Reveal className="card" delay={0}><span className="label">Sizes, colours, seasons</span><h3>Outdoor and sports</h3><p>Apparel, footwear, packs, hardware. Model years that change every season and sizes that run in two scales.</p></Reveal>
-              <Reveal className="card" delay={1}><span className="label">Colourways and size runs</span><h3>Fashion and footwear</h3><p>A style in six colours and eight sizes is one product with forty-eight variants, not forty-eight lines typed by hand.</p></Reveal>
-              <Reveal className="card" delay={2}><span className="label">Long catalogues</span><h3>Home and lifestyle</h3><p>Kitchen, gifts, toys, stationery: many suppliers, small orders, and a tag taxonomy nobody wants to retype.</p></Reveal>
-              <Reveal className="card" delay={3}><span className="label">Starts blank, learns yours</span><h3>Bikes, fishing, anything specialist</h3><p>Tell us which supplier gives you the most grief and that is where set-up starts.</p></Reveal>
+              <Reveal className="card" delay={0}><span className="label">Sizes, colours, seasons</span><h3>Outdoor and sports</h3><p>Clothing, footwear, packs and hardware. New model years every season and sizes in two different scales.</p></Reveal>
+              <Reveal className="card" delay={1}><span className="label">Colours and size runs</span><h3>Fashion and footwear</h3><p>One style in six colours and eight sizes is one product with 48 variants, not 48 lines typed by hand.</p></Reveal>
+              <Reveal className="card" delay={2}><span className="label">Long catalogues</span><h3>Home and lifestyle</h3><p>Kitchen, gifts, toys, stationery: lots of suppliers, small orders, and a list of tags nobody wants to retype.</p></Reveal>
+              <Reveal className="card" delay={3}><span className="label">Starts blank, learns yours</span><h3>Bikes, fishing, anything specialist</h3><p>Tell us which supplier gives you the most grief and that is where setup starts.</p></Reveal>
             </div>
           </div>
         </section>
@@ -174,13 +175,13 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">Your data</span>
-              <h2>Your costs stay on your machine.</h2>
-              <p className="lede">A desktop copy keeps its database and every file you upload on your own computer. The only things that leave it are the ones we list, and we list them all.</p>
+              <h2>Your cost prices stay on your computer.</h2>
+              <p className="lede">The desktop app keeps its database and every file you upload on your own computer. The only things that leave it are the ones we list, and we list them all.</p>
             </Reveal>
             <div className="data">
-              <Reveal className="dcard" delay={0}><span className="ico" aria-hidden>🖥</span><h3>On your machine</h3><p>Your suppliers, prices, imports and staff accounts live in Snaben&rsquo;s data folder on your PC or Mac. Uninstall it and the folder is still yours.</p></Reveal>
-              <Reveal className="dcard" delay={1}><span className="ico" aria-hidden>🛡</span><h3>Nothing to your store on its own</h3><p>Snaben writes a Shopify file. You look at the grid, download the file and import it. There is no connection that can change a listing without you.</p></Reveal>
-              <Reveal className="dcard" delay={2}><span className="ico" aria-hidden>🤖</span><h3>Reading by AI, included</h3><p>Documents are read by Claude through Anthropic&rsquo;s API, which does not train on them. Only the document goes, never your catalogue. <Link href="/privacy">Exactly what leaves your machine.</Link></p></Reveal>
+              <Reveal className="dcard" delay={0}><span className="ico" aria-hidden>🖥</span><h3>On your computer</h3><p>Your suppliers, prices, imports and staff logins live in Snaben&rsquo;s data folder on your PC or Mac. Uninstall it and the folder is still yours.</p></Reveal>
+              <Reveal className="dcard" delay={1}><span className="ico" aria-hidden>🛡</span><h3>Nothing changes in your store on its own</h3><p>Snaben makes a Shopify file. You look at the table, download the file and import it. There is no link that can change a listing without you.</p></Reveal>
+              <Reveal className="dcard" delay={2}><span className="ico" aria-hidden>🤖</span><h3>Reading by AI, included</h3><p>Documents are read by Claude, an AI from Anthropic, which does not train on them. Only the document is sent, never your catalogue. <Link href="/privacy">Exactly what leaves your computer.</Link></p></Reveal>
             </div>
           </div>
         </section>
@@ -190,14 +191,15 @@ export default function WelcomePage() {
           <div className="wrap qa">
             <Reveal className="head">
               <span className="eyebrow">Questions</span>
-              <h2>The ones retailers ask first.</h2>
+              <h2>The ones shop owners ask first.</h2>
               <p className="lede">The rest are on the <Link href="/faq">questions page</Link>, and a person answers the ones that are not.</p>
             </Reveal>
             <Reveal delay={1}>
               <Faq items={[
-                { q: "Do I need an Anthropic account or an API key?", a: <p>No. Reading by AI is included in every plan. A shop that would rather have the reading billed to its own Anthropic account can paste a key of its own in Settings.</p> },
-                { q: "What happens on the first invoice from a new supplier?", a: <p>Snaben says it is a new layout and asks you to check the five things a new layout gets wrong. What you fix is remembered for that supplier. In setup you can do this for every supplier at once, from one example each.</p> },
-                { q: "Does it work for shops that are not outdoor or sports?", a: <p>Yes. Snaben starts blank and learns your product types, your menus, your tags and your naming from your own Shopify export. It does not care what you sell.</p> },
+                { q: "Is Snaben a Shopify app?", a: <p>It is a companion tool that works alongside Shopify, not an app installed inside your store. It learns your catalogue from your Shopify product list and gives you back Shopify files to import, so nothing in your store changes until you import them. Snaben is not affiliated with Shopify.</p> },
+                { q: "Do I need an AI account or an API key?", a: <p>No. AI reading is included in every plan. If you would rather have the reading billed to your own Anthropic account, you can paste your own key in Settings.</p> },
+                { q: "What happens with the first invoice from a new supplier?", a: <p>Snaben tells you it is a new layout and asks you to check the five things that most often go wrong. What you fix is remembered for that supplier. During setup you can do this for every supplier at once, from one example each.</p> },
+                { q: "Does it work for shops that are not outdoor or sports?", a: <p>Yes. Snaben starts blank and learns your categories, menus, tags and naming from your own Shopify product list. It does not matter what you sell.</p> },
                 { q: "How does the free trial work?", a: <p>Every plan starts with 14 days free and no card. You pick a plan when you set up, use everything, and a person from Snaben gets in touch before the trial ends. Nothing is charged until you have said which plan you want.</p> },
               ]} />
             </Reveal>
@@ -209,8 +211,8 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">Pricing</span>
-              <h2>Priced by the fortnight&rsquo;s paperwork, billed every two weeks. Work out what it saves you.</h2>
-              <p className="lede">Listing 100 products by hand is a day of someone&rsquo;s time. Snaben reads, matches and prices them in about 15 minutes, faster per product the bigger the order, and you check the grid. Put your own numbers in.</p>
+              <h2>Priced by how much paperwork you do each fortnight. Work out what it saves you.</h2>
+              <p className="lede">Listing 100 products by hand takes someone a full day. Snaben reads, matches and prices them in about 15 minutes, and you check the table. Put your own numbers in to see the saving.</p>
             </Reveal>
             <Reveal delay={1}><Calculator /></Reveal>
             <p className="soft" style={{ fontSize: 13, textAlign: "center", margin: "0 0 12px" }}>{CURRENCY_NOTE}</p>
@@ -236,12 +238,12 @@ export default function WelcomePage() {
               <Reveal className="fde" delay={1}>
                 <span className="eyebrow">Set up for you</span>
                 <h3>A Snaben engineer sets it up with you. Not a help centre.</h3>
-                <p>Every plan starts the same way: a forward-deployed engineer gets on a call with you, loads your Shopify catalogue so Snaben learns how you file and name things, and reads your first invoices with you, supplier by supplier, fixing anything in the wrong column until it reads the way you would. What you settle together is remembered for every invoice after.</p>
+                <p>Every plan starts the same way: a Snaben engineer gets on a call with you, loads your Shopify catalogue so Snaben learns how you name and file things, and reads your first invoices with you, supplier by supplier, fixing anything in the wrong column until it reads the way you would. What you settle together is remembered for every invoice after.</p>
                 <ul className="ticks">
-                  <li>14 days free, no card to start</li>
-                  <li>Windows and Mac app, or hosted</li>
-                  <li>Your data stays on your machine</li>
-                  <li>Change plan any month; nothing stops when a busy month runs past it</li>
+                  <li>14 days free, no card needed</li>
+                  <li>Windows and Mac app, or in your browser</li>
+                  <li>Your data stays on your computer</li>
+                  <li>Change plan whenever you like; nothing stops if a busy fortnight runs over</li>
                 </ul>
               </Reveal>
               <Reveal delay={2} className="form-card">

@@ -22,7 +22,7 @@ export function RegisterForm({ plan = "shop" }: { plan?: PlanId }) {
       </label>
       <label>
         Shop
-        <input id="lead-shop" name="shop" type="text" required placeholder="Alpine Sports, Jindabyne" />
+        <input id="lead-shop" name="shop" type="text" required placeholder="Smith's Shoes, Newtown" />
       </label>
       <label>
         What you sell

@@ -15,7 +15,7 @@ export function SignUpForm({ plan: initial }: { plan: PlanId }) {
     <form action={act}>
       <label>
         Shop name
-        <input name="shop" required placeholder="Alpine Sports, Jindabyne" value={shop} onChange={(e) => setShop(e.target.value)} />
+        <input name="shop" required placeholder="Smith's Shoes, Newtown" value={shop} onChange={(e) => setShop(e.target.value)} />
       </label>
       <label>
         Email

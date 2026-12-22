@@ -26,7 +26,6 @@ export const STILL_OUTSIDE: readonly string[] = [
   "src/app/(catalog)/(setup)/setup/SuppliersStep.tsx",
   "src/app/(catalog)/CommandPalette.tsx",
   "src/app/(catalog)/actions.ts",
-  "src/app/(marketing)/about/page.tsx",
   "src/app/(marketing)/faq/page.tsx",
   "src/lib/catalog/adjust-plan.ts",
   "src/lib/catalog/adjust.ts",

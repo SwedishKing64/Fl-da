@@ -51,3 +51,6 @@ next-env.d.ts
 /desktop/floda.json
 /prisma/*.db
 /storage*/
+
+# nightly database backups a running copy writes beside its database
+/backups/

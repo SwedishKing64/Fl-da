@@ -402,6 +402,27 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-22 **The public site: a Shopify companion tool, in plain words; sales@snaben.com; new
+  screens.** The owner asked for three things on the website. The support address is now
+  sales@snaben.com (`support.ts`, still overridable with `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`; the
+  desktop workflow's `FLODA_SUPPORT_EMAIL` variable should be set to match or left empty). The
+  landing page, the About page and the site shell call Snaben **a companion tool for Shopify
+  stores** (not an app inside the store; it reads the shop's export and hands back files to
+  import; the footer keeps "not affiliated with Shopify"), and the copy was rewritten for someone
+  who has never heard of a CSV: "Shopify product list" for the export, "table" for the grid,
+  "file" for the CSV, shorter sentences, one FAQ added ("Is Snaben a Shopify app?"). The origin
+  story names no shop: Snaben began as a side project at university and has been used in a
+  retailer in Sydney; the example shop in form placeholders is "Smith's Shoes, Newtown", not the
+  real one. The eight screens in `public/shots/` were retaken from the app as it stands (they
+  still said Flöda): a fresh SQLite copy, an admin made with `catalog:seed --admin`, a made-up
+  Shopify export of 36 products in six types read on the setup "store" step, the made-up
+  "Northwind order 1182" CSV (seven products, twelve variants, valid EAN-13s) read once on the
+  suppliers step and once as a real batch and built; captured headless at a 1440×910 viewport
+  and 1.25× scale (1800×1138), the review table at a 1696-wide viewport cropped past the sidebar
+  to 1800×1433. Home, Prices and stock and Tidy were captured with a placeholder
+  `ANTHROPIC_API_KEY` in the server's environment so the "reading not switched on" banners do not
+  show (nothing was read); the review pages without one, because a placeholder key makes the
+  review page's build check fail visibly. No supplier file with real costs was used.
 - 2026-12-22 **A second factor, support backups that expire, and a build that checks itself.**
   Anyone signed in can switch on a second factor from Your account (`/password`): an
   authenticator app scans a QR code (or takes the key typed), the six digits it shows prove the
@@ -754,7 +775,7 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
   `Flöda` folder in app-data is moved to `Snaben` once (`desktop/main.cjs`); the file names
   `floda.db` and `floda.json`; the audit and settings keys (`floda.*`), the cookies, the
   `x-floda-*` headers, the `floda_error` field, the `FLODA_*` environment variables, the `FL-`
-  licence-key prefix and the CSS class names; and the addresses (`floda.ai`, `hello@floda.ai`,
+  licence-key prefix and the CSS class names; and the addresses (`floda.ai`, the old hello@floda.ai support address,
   `fl-da.vercel.app`) and the repository name, until a Snaben domain exists. The support email
   shown can be set with `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL` meanwhile.
 - 2026-11-02 **No mapping step; training reads are free; a guide on Teach Snaben.** The Column

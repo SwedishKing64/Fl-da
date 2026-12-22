@@ -109,7 +109,7 @@ person back to (`/billing/paid`, `/billing/cancelled`, `/billing/portal-done`) s
 `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_SHOP`, `STRIPE_PRICE_UNLIMITED` (recurring every two
 weeks); with any of them missing
 the buttons say paying online is not set up and name the support address instead. **The support
-address** is one constant (`support.ts`, `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`, hello@floda.ai until
+address** is one constant (`support.ts`, `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`, sales@snaben.com until
 it is set; the desktop workflow passes `vars.FLODA_SUPPORT_EMAIL`), used by every page, notice
 and refusal. **The terms** are at `/terms`, in the same voice as the privacy page.
 
@@ -864,16 +864,20 @@ Everything in `HANDOVER.md` under "Working on it" applies. In addition:
   `/faq`, `/privacy`, `/download` (the newest release's installers, asked of GitHub's API and
   remembered for ten minutes, with the releases page as the fallback). `src/proxy.ts` lists them
   as public. The landing page uses real screens (`public/shots/`, captured from a copy with a
-  generic supplier order read into it, products across apparel, footwear, bags and homewares) in
-  the hero, the "What it does" tiles and the "The product" gallery (`Screens.tsx`); every header
-  page has a menu. The mark is a plain F on the blue tile (`Logo.tsx`, `icon.svg`).
+  made-up supplier order read into it: "Northwind order 1182", seven products and twelve variants
+  across apparel, footwear, bags and homewares, after a small made-up Shopify export taught the
+  shop six product types; how to retake them is in HANDOVER.md under 2026-12-22) in the hero, the
+  "What it does" tiles and the "The product" gallery (`Screens.tsx`); every header page has a
+  menu. The public site calls Snaben a companion tool for Shopify stores and is written in plain
+  words; its origin is told as a university side project since used in a retailer in Sydney, and
+  no shop is named on it. The mark is a plain F on the blue tile (`Logo.tsx`, `icon.svg`).
 - A copy that checks a licence begins setup with its plan (`TrialStep.tsx`): the admin picks a
   plan and starts the 14-day trial from inside the app, or enters a key. The vendor answers
   `POST /api/licence/trial` by making the client and the key (one trial per email address) and
   the copy keeps the key at once (`beginTrial` in `licence-store.ts`). When a copy may not run
   (`licenceState` is `none` or `lapsed`: no key, the trial over, paused, ended, or the vendor
   unreachable for a month) `(app)/layout.tsx` shows `Paywall.tsx` instead of every page: what
-  happened, the plans, a Subscribe button that writes to hello@floda.ai with the key, and a field
+  happened, the plans, a Subscribe button that writes to sales@snaben.com with the key, and a field
   for a new key. Nothing is charged by the app; a person turns the key back on. Staff see who to
   ask. The vendor's own deployment and development (no `FLODA_LICENCE_SERVER`) have no gate.
 - Plans (`src/lib/catalog/plans.ts`): the **Own key** plan is $20 a month, the software alone,

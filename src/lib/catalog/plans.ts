@@ -9,8 +9,10 @@
  * or waits for the first of the next month; the vendor can also raise it by hand.
  *
  * The margin is in the allowance: a plan's reading can never cost more than its allowance, and
- * every allowance is well under a third of its price. The allowance figures are deliberately
- * high, so real reading costs less than the ceiling.
+ * every price is set so that a month that spends the whole allowance still leaves thirty percent
+ * of the price after GST and the card fee (`worstCaseMargin`; a test holds it). The allowance
+ * figures are deliberately high, so real reading costs less than the ceiling and real months
+ * leave more.
  */
 
 /** Every plan starts with this many days free. */
@@ -25,7 +27,7 @@ export const PERIOD = "month";
  * through Stripe that adds to this month's allowance and lapses with it. Priced at well over its
  * worst-case cost, so a shop at its limit earns rather than costs.
  */
-export const TOP_UP = { price: 40, readingCents: 2500 } as const;
+export const TOP_UP = { price: 45, readingCents: 2500 } as const;
 
 /**
  * What reading one product costs through Snaben, in cents: the invoice line read, the product
@@ -72,13 +74,31 @@ export interface Plan {
 
 export const PLANS: readonly Plan[] = [
   { id: "ownkey", name: "Own key", price: 29, reading: "own-key", invoices: null, products: null, people: "Everyone on staff", readingCapCents: 0, blurb: "Just the software. Reading is billed by Anthropic to a key of your own, which you paste in once." },
-  { id: "starter", name: "Starter", price: 99, reading: "included", invoices: null, products: null, people: "One person", readingCapCents: 2500, blurb: "A shop that gets a delivery now and then. No invoice count; sized by its reading." },
-  { id: "shop", name: "Shop", price: 249, reading: "included", invoices: 20, products: 1000, people: "Everyone on staff", readingCapCents: 6000, blurb: "A specialty shop through a full buying season.", foundingPrice: 179 },
-  { id: "pro", name: "Pro", price: 499, reading: "included", invoices: null, products: null, people: "Everyone on staff", readingCapCents: 15000, blurb: "A big catalogue, many suppliers, no counting." },
+  { id: "starter", name: "Starter", price: 49, reading: "included", invoices: null, products: null, people: "One person", readingCapCents: 2500, blurb: "A shop that gets a delivery now and then. No invoice count; sized by its reading." },
+  { id: "shop", name: "Shop", price: 109, reading: "included", invoices: 20, products: 1000, people: "Everyone on staff", readingCapCents: 6000, blurb: "A specialty shop through a full buying season.", foundingPrice: 95 },
+  { id: "pro", name: "Pro", price: 259, reading: "included", invoices: null, products: null, people: "Everyone on staff", readingCapCents: 15000, blurb: "A big catalogue, many suppliers, no counting." },
 ];
 
 /** The plans with reading through Snaben: what the calculator picks between. */
 export const INCLUDED_PLANS: readonly Plan[] = PLANS.filter((p) => p.reading === "included");
+
+/** GST, as the share of a price that includes it: one eleventh. */
+export const GST_SHARE = 1 / 11;
+/** What the card processor keeps of a domestic charge: a share and a fixed part, in dollars. */
+export const CARD_FEE_RATE = 0.0175;
+export const CARD_FEE_FIXED = 0.3;
+/** The least a month that spends its whole allowance may leave, as a share of the price. */
+export const MARGIN_FLOOR = 0.3;
+
+/**
+ * What is left of a price, as a share of it, after GST, the card fee and a month that spends the
+ * whole reading allowance: the worst a plan can do. Real months spend less and leave more.
+ */
+export function worstCaseMargin(price: number, readingCapCents: number): number {
+  if (price <= 0) return 0;
+  const kept = price * (1 - GST_SHARE) - (price * CARD_FEE_RATE + CARD_FEE_FIXED) - readingCapCents / 100;
+  return kept / price;
+}
 
 /** How many shops the founding price is held for. The code at the checkout stops working after that many. */
 export const FOUNDING_SEATS = 10;
@@ -125,7 +145,7 @@ export function describePlanSize(p: Plan): string {
   return `Up to ${p.invoices} invoices and about ${p.products} products a ${PERIOD}`;
 }
 
-/** "A $40 top-up adds $25 of reading for the rest of the month". */
+/** "A $45 top-up adds $25 of reading for the rest of the month". */
 export function describeTopUp(): string {
   return `A $${TOP_UP.price} top-up adds $${TOP_UP.readingCents / 100} of reading for the rest of the ${PERIOD}`;
 }

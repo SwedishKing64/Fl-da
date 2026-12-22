@@ -10,6 +10,8 @@ import { ensureConventions } from "./shop-profile";
 
 export const SESSION_COOKIE = "catalog_session";
 const SESSION_DAYS = 14;
+/** How long a sign-in that still owes its authenticator code waits for it. */
+const PENDING_MINUTES = 10;
 
 export type Role = "ADMIN" | "STAFF";
 
@@ -34,13 +36,39 @@ export function verifyPassword(password: string, stored: string): boolean {
   return candidate.length === expected.length && timingSafeEqual(candidate, expected);
 }
 
-export async function createSession(userId: string): Promise<string> {
+/**
+ * Sign the person in. A `pending` session is one that has given the right password and still
+ * owes the code from its authenticator app: it is not a sign-in yet (getCurrentUser does not
+ * see it), lasts ten minutes, and becomes a real one with completeSession.
+ */
+export async function createSession(userId: string, opts: { pending?: boolean } = {}): Promise<string> {
   const id = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
-  await prisma.session.create({ data: { id, userId, expiresAt } });
+  const expiresAt = new Date(Date.now() + (opts.pending ? PENDING_MINUTES * 60_000 : SESSION_DAYS * 24 * 3600 * 1000));
+  await prisma.session.create({ data: { id, userId, expiresAt, pending: Boolean(opts.pending) } });
   const store = await cookies();
   store.set(SESSION_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt });
   return id;
+}
+
+/** The person behind a pending session, when the cookie names one that has not run out. */
+export async function pendingUser(): Promise<(CurrentUser & { totpSecret: string; totpLastStep: number }) | null> {
+  const store = await cookies();
+  const id = store.get(SESSION_COOKIE)?.value;
+  if (!id) return null;
+  const session = await prisma.session.findUnique({ where: { id }, include: { user: true } });
+  if (!session || !session.pending || session.expiresAt < new Date()) return null;
+  const u = session.user;
+  return { id: u.id, email: u.email, name: u.name, role: u.role as Role, totpSecret: u.totpSecret, totpLastStep: u.totpLastStep };
+}
+
+/** The pending session the cookie names becomes a sign-in, for the usual fortnight. */
+export async function completeSession(): Promise<void> {
+  const store = await cookies();
+  const id = store.get(SESSION_COOKIE)?.value;
+  if (!id) return;
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
+  await prisma.session.update({ where: { id }, data: { pending: false, expiresAt } });
+  store.set(SESSION_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt });
 }
 
 export async function destroySession(): Promise<void> {
@@ -63,9 +91,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const id = store.get(SESSION_COOKIE)?.value;
   if (!id) return null;
   const session = await prisma.session.findUnique({ where: { id }, include: { user: true } });
-  if (!session || session.expiresAt < new Date()) return null;
+  if (!session || session.pending || session.expiresAt < new Date()) return null;
   return { id: session.user.id, email: session.user.email, name: session.user.name, role: session.user.role as Role };
 });
+
+/**
+ * Whether this person must have a second factor before using the app: an admin on the vendor's
+ * own deployment, which sees every shop's account. Everyone else may switch one on.
+ */
+export function secondFactorRequired(user: Pick<CurrentUser, "role">): boolean {
+  return process.env.FLODA_VENDOR === "1" && user.role === "ADMIN";
+}
 
 /** For pages: redirect to login (or to setup when no users exist yet). */
 export async function requireUser(role?: Role): Promise<CurrentUser> {

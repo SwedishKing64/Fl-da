@@ -23,6 +23,11 @@ model User {
   name         String
   passwordHash String
   role         String   @default("STAFF") // ADMIN | STAFF
+  /// A second factor from an authenticator app: the shared secret (sealed), when it was switched on
+  /// (null while being set up or off), and the last time step a code was accepted for, so a code is good once.
+  totpSecret    String    @default("")
+  totpEnabledAt DateTime?
+  totpLastStep  Int       @default(0)
   createdAt    DateTime @default(now())
 
   sessions  Session[]
@@ -36,6 +41,8 @@ model Session {
   id        String   @id
   userId    String
   expiresAt DateTime
+  /// A sign-in that has given the right password and still owes the authenticator code: not signed in yet.
+  pending   Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -49,7 +49,7 @@ export function Backups({ backups, db, dir, canSend }: { backups: Backup[]; db: 
       {canSend && (
         <div className="rounded-[12px] border border-[var(--line)] bg-[var(--canvas)] p-4">
           <div className="text-[14px] font-semibold">Something wrong that you cannot fix here?</div>
-          <p className="mt-1 text-[13px] text-[var(--ink-soft)]">Send a copy of this database to Snaben support. Someone at Snaben opens it in a copy of their own, finds what is wrong, and sends you a rules file back to load on Teach Snaben. The copy holds everything this shop has taught Snaben and every batch, costs included; pictures are not sent.</p>
+          <p className="mt-1 text-[13px] text-[var(--ink-soft)]">Send a copy of this database to Snaben support. Someone at Snaben opens it in a copy of their own, finds what is wrong, and sends you a rules file back to load on Teach Snaben. The copy holds everything this shop has taught Snaben and every batch, costs included; pictures are not sent. Snaben deletes it after thirty days.</p>
           {sending ? (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field label="What is wrong" className="sm:col-span-2"><textarea className={`${INPUT} min-h-[5rem]`} value={supportNote} onChange={(e) => setSupportNote(e.target.value)} placeholder="The Trek order built every size as its own product, batch of 12 October." /></Field>

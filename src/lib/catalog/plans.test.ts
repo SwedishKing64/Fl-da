@@ -25,12 +25,20 @@ describe("the plans", () => {
   it("say what a month holds", () => {
     expect(describePlanSize(planOf("ownkey"))).toBe("Unlimited invoices and products; reading with your own key");
     expect(planOf("ownkey")).toMatchObject({ price: 29, reading: "own-key", readingCapCents: 0 });
-    expect(describePlanSize(planOf("starter"))).toBe("No invoice count; $25 of reading a month, about 50 invoices of 5 products");
+    expect(describePlanSize(planOf("starter"))).toBe("No invoice count; reading included, about 50 invoices of 5 products a month");
     expect(describePlanSize(planOf("shop"))).toBe("Up to 20 invoices and about 1000 products a month");
-    expect(describeReading(planOf("shop"))).toBe("$60 of reading a month, about 120 invoices of 5 products");
+    expect(describeReading(planOf("shop"))).toBe("Reading included, about 120 invoices of 5 products a month");
     expect(invoicesFor(2500)).toBe(50);
-    expect(describePlanSize(planOf("pro"))).toBe("No invoice count; $150 of reading a month, about 300 invoices of 5 products");
-    expect(describeTopUp()).toBe("A $45 top-up adds $25 of reading for the rest of the month");
+    expect(describePlanSize(planOf("pro"))).toBe("No invoice count; reading included, about 300 invoices of 5 products a month");
+    expect(describeTopUp()).toBe("A $45 top-up adds about 50 more invoices for the rest of the month");
+  });
+
+  it("never prices the reading in dollars: a shop sees invoices, not what reading costs (2026-12-22)", () => {
+    for (const p of PLANS) {
+      expect(describeReading(p)).not.toMatch(/\$\d/);
+      expect(describePlanSize(p)).not.toMatch(/\$\d/);
+    }
+    expect(describeTopUp()).not.toMatch(/of reading/);
   });
   it("know when a month has gone past the plan, and never on a plan with no count", () => {
     expect(overPlan(planOf("starter"), { invoices: 30, products: 400 })).toBe(false);

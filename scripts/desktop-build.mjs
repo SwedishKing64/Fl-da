@@ -78,5 +78,29 @@ writeFileSync(
   "desktop/floda.json",
   JSON.stringify({ version: pkg.version, licenceServer, builtAt: new Date().toISOString(), ...(open ? { open: true } : {}), ...(anthropicApiKey ? { anthropicApiKey } : {}) }, null, 2),
 );
+// 4. A copy that is not the open one carries no reading key, whatever the environment held: the
+// vendor's key in an installer is anyone's who downloads it. The built server and the launcher's
+// file are read for the shape of one, and the build fails rather than ship it.
+if (!open) {
+  const found = scanForKeys([standalone, "desktop/floda.json"]);
+  if (found.length) throw new Error(`[desktop-build] a reading key is in the build and must not be: ${found.join(", ")}`);
+  console.log("[desktop-build] checked: no reading key in the build");
+}
+
+function scanForKeys(roots) {
+  const KEY = /sk-ant-[A-Za-z0-9_-]{20,}/;
+  const hits = [];
+  const walk = (p) => {
+    const st = lstatSync(p);
+    if (st.isDirectory()) {
+      for (const name of readdirSync(p)) walk(path.join(p, name));
+    } else if (st.isFile() && st.size < 64 * 1024 * 1024 && KEY.test(readFileSync(p, "latin1"))) {
+      hits.push(path.relative(process.cwd(), p));
+    }
+  };
+  for (const root of roots) if (existsSync(root)) walk(root);
+  return hits;
+}
+
 console.log(`[desktop-build] done: standalone at ${standalone}, template at ${template}, licence server ${licenceServer}${open ? `, open copy${anthropicApiKey ? ` with a key ending …${anthropicApiKey.slice(-4)}` : " without a key"}` : ""}`);
 console.log("[desktop-build] check it under plain Node with: node desktop/launch.cjs --check");

@@ -5,6 +5,7 @@ import { findBlobToken } from "@/lib/catalog/blob-token";
 import { requireApiUser } from "@/lib/catalog/auth";
 import { LIMITS, tooMany, tooManyMessage } from "@/lib/catalog/throttle";
 import { safeBackupName, SUPPORT_KEY, SUPPORT_MAX_BYTES, type SupportBackupRow } from "@/lib/catalog/support-box";
+import { expireSupportBackups } from "@/lib/catalog/support-expiry";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
   if (!blob) return NextResponse.json({ ok: false, why: "Snaben has no file store attached, so a backup cannot be taken just now. Email it instead." }, { status: 503 });
 
   if (body?.step === "begin") {
+    await expireSupportBackups();
     const many = await tooMany(`support:${client.id}`, LIMITS.supportPerKey.limit, LIMITS.supportPerKey.windowMs);
     if (many.blocked) return NextResponse.json({ ok: false, why: tooManyMessage(many, "backups") }, { status: 429, headers: { "retry-after": String(many.retryAfterSec) } });
     const bytes = Number(body.bytes) || 0;

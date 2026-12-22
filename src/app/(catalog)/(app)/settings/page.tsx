@@ -5,7 +5,7 @@ import { mailConfigured } from "@/lib/catalog/mail";
 import { prisma, databaseLatency } from "@/lib/catalog/db";
 import { requireUser } from "@/lib/catalog/auth";
 import { Alert, Card, PageHeader, fmtDate } from "@/app/(catalog)/ui";
-import { UserForm, DeleteUserButton, ResetPasswordButton, Status } from "./SettingsForms";
+import { UserForm, DeleteUserButton, ResetPasswordButton, ResetSecondFactorButton, Status } from "./SettingsForms";
 import { BindingListCard } from "./BindingListCard";
 import { getBindingList } from "@/lib/catalog/trades/snow/binding-store";
 import { snowTrade } from "@/lib/catalog/taxonomy";
@@ -113,7 +113,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="mb-3 text-[13.5px] text-[var(--ink-soft)]">Everyone signs in as themselves, on this same copy. Anyone can change their own password from their name at the bottom of the menu; an admin can set a new one for someone who has forgotten theirs.</p>
           <table className="mb-4 w-full text-sm">
             <thead className="text-left text-xs text-[var(--ink-soft)]"><tr><th className="py-1">Name</th><th>Email</th><th>Role</th><th>Added</th><th /></tr></thead>
-            <tbody>{users.map((u) => <tr key={u.id} className="border-t border-[var(--line-soft)]"><td className="py-1.5">{u.name}</td><td>{u.email}</td><td>{u.role}</td><td className="text-xs text-[var(--ink-soft)]">{fmtDate(u.createdAt)}</td><td className="whitespace-nowrap text-right">{u.id === me.id ? <Link href="/password" className="text-xs font-semibold underline">Your password</Link> : <><ResetPasswordButton id={u.id} email={u.email} /> <DeleteUserButton id={u.id} /></>}</td></tr>)}</tbody>
+            <tbody>{users.map((u) => <tr key={u.id} className="border-t border-[var(--line-soft)]"><td className="py-1.5">{u.name}</td><td>{u.email}</td><td>{u.role}{u.totpEnabledAt ? <span className="ml-1 text-[11px] text-[var(--ink-soft)]" title="Signs in with a code from an authenticator app too">· 2 factors</span> : null}</td><td className="text-xs text-[var(--ink-soft)]">{fmtDate(u.createdAt)}</td><td className="whitespace-nowrap text-right">{u.id === me.id ? <Link href="/password" className="text-xs font-semibold underline">Your password</Link> : <><ResetPasswordButton id={u.id} email={u.email} /> {u.totpEnabledAt && <ResetSecondFactorButton id={u.id} email={u.email} />} <DeleteUserButton id={u.id} /></>}</td></tr>)}</tbody>
           </table>
           <UserForm />
         </Card>

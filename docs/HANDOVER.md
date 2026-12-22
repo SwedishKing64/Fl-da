@@ -423,6 +423,23 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
   `ANTHROPIC_API_KEY` in the server's environment so the "reading not switched on" banners do not
   show (nothing was read); the review pages without one, because a placeholder key makes the
   review page's build check fail visibly. No supplier file with real costs was used.
+- 2026-12-22 **A second factor, support backups that expire, and a build that checks itself.**
+  Anyone signed in can switch on a second factor from Your account (`/password`): an
+  authenticator app scans a QR code (or takes the key typed), the six digits it shows prove the
+  secret landed, and from then on signing in is password, then code (`/login/code`; `totp.ts`,
+  RFC 6238, six digits, thirty seconds, one step either side, a code good once). The password
+  alone opens a *pending* session (`Session.pending`, ten minutes) that `getCurrentUser` does not
+  count. The secret is sealed on the row (`User.totpSecret`, `totpEnabledAt`, `totpLastStep`).
+  Admins on the vendor's own deployment (`FLODA_VENDOR=1`) must have one: until they do, every
+  page shows the setup and nothing else (`SecondFactorGate`), and they cannot turn it off; anyone
+  else may. An admin clears a colleague's from Staff accounts (lost phone), which signs them out
+  everywhere. The recovery sign-in (`FLODA_RECOVERY_*`) does not wait on a code: it is the
+  deployer's door when everything else is lost. Backups sent to support are deleted after thirty
+  days, file and row, whenever the Clients page is opened or a new one is about to arrive
+  (`support-expiry.ts`); the Backups card says so. The desktop build fails if anything shaped like
+  a reading key is in a build that is not the open copy (`scanForKeys` in `desktop-build.mjs`), so
+  the vendor's key can never ship in an installer by mistake.
+
 - 2026-12-22 **Everything in one file, and closing the account.** Settings → Backups has
   "Download everything" (`/api/catalog/everything`, admins): one zip with the whole database (a
   consistent copy, on a copy that keeps it in a file), every invoice and photo read, every export,

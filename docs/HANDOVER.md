@@ -402,6 +402,18 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-22 **Prices cut to a thirty percent worst-case margin.** The owner asked for a thirty
+  percent profit margin on the prices, and chose to keep the reading allowances and lower the
+  prices rather than the other way round. The rule is now in code: `worstCaseMargin(price,
+  allowance)` is what a month that spends its whole allowance leaves, after GST (one eleventh of
+  a price that includes it) and the card fee (1.75% + 30c); `MARGIN_FLOOR` is 0.3 and a plans
+  test holds every plan and the top-up to it. Starter $49 ($25 of reading, 37% at worst), Shop
+  $109 ($60, 34%), Pro $259 ($150, 31%), top-up $45 for $25 (33%), Own key $29 unchanged. The
+  founding price is $95 (26% at worst, the one place under the floor, by design and for ten
+  shops). Real months spend well under the allowance, so real margins run higher; the floor is
+  the promise, not the forecast. Stripe: the four recurring prices become 29, 49, 109, 259 AUD,
+  the top-up 45 AUD, the founding coupon $14 off for 12 months with ten redemptions.
+
 - 2026-12-22 **Monthly plans, a smaller trial, Pro, and a top-up that turns the limit into a
   sale.** The owner asked what each plan can cost against what it earns, then for a new pricing
   plan built on the answer. Every plan is now billed and sized by the calendar month: Own key $29,

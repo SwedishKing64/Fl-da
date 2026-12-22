@@ -9,7 +9,7 @@
  * mean. Each is shown with Accept beside it, as beliefs are shown, and nothing is written until
  * accepted; actions.ts then calls the same save each belief's editor calls. Reading done here
  * teaches the shop's copy, so it is marked as training: counted, but let through once the
- * fortnight's allowance is used up.
+ * month's allowance is used up.
  *
  * Pure apart from `proposeTeaching`, which asks the model.
  */

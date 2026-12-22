@@ -201,7 +201,7 @@ async function signin(req: NextRequest) {
   return NextResponse.json({ ok: true, key: client.licenceKey, client: client.name, plan: client.plan, status: client.status, expiresAt: verdict.ok ? verdict.expiresAt : (client.expiresAt?.toISOString() ?? null) } satisfies TrialAnswer);
 }
 
-/** How much of the fortnight's reading a copy has used, for the bar in its sidebar. */
+/** How much of the month's reading a copy has used, for the bar in its sidebar. */
 async function usage(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as Partial<{ key: string }> | null;
   const key = normaliseKey(String(body?.key ?? ""));

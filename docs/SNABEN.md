@@ -78,16 +78,16 @@ not be started for that reason.
 (`account.ts`: the `Client` row gets a password, sessions in `ClientSession` under the
 `floda_account` cookie, separate from the vendor's own staff login). Making one starts the
 14-day trial and mints the key; an email that already has a licence but no password claims it.
-`/account` shows the plan and standing, the licence key, the fortnight's reading against the
+`/account` shows the plan and standing, the licence key, the month's reading against the
 allowance (`AllowanceBar`), and the billing buttons (checkout and portal, direct from the site).
 A copy is licensed by signing in with the same email and password (`SignInStep` in setup, the
 paywall's "none" state; `POST /api/licence/signin` hands over the key), or by typing the key;
 starting a trial from inside the app is refused and names the signup page. **The allowance
-bar**: the copy asks the vendor for its fortnight's reading (`/api/licence/usage`,
+bar**: the copy asks the vendor for its month's reading (`/api/licence/usage`,
 `readingUsage()` cached two minutes and forgotten after each reading through the relay) and
 shows the bar under the plan in the sidebar and on the Licence card; the account page shows the
-same from the row itself. When the fortnight's reading is spent the relay refuses with
-`limitReachedMessage`: "You have reached your fortnightly limit…" and the date it starts again,
+same from the row itself. When the month's reading is spent the relay refuses with
+`limitReachedMessage`: "You have reached this month's limit…" and the date it starts again,
 never a key or a balance; a money refusal from the reading service itself is worded as Snaben
 being unavailable on a plan, and as the shop's own Anthropic credit on the Own key plan.
 
@@ -102,13 +102,19 @@ customer and subscription ids on the `Client` row, and `customer.subscription.*`
 standing current (`standingFromSubscription`: paid is active, a failed renewal pauses, a
 cancellation runs to the end of the period paid for, then ends; the Clients page shows Stripe's
 word). The copy learns of a change the next time it checks its key; the pages Stripe sends the
-person back to (`/billing/paid`, `/billing/cancelled`, `/billing/portal-done`) say to press
-"Check the key". Stripe is reached with plain fetch, no SDK. On the vendor: `STRIPE_SECRET_KEY`,
-`STRIPE_WEBHOOK_SECRET` (the endpoint is `https://<vendor>/api/billing/webhook`, events
-`checkout.session.completed` and `customer.subscription.*`) and a price id per plan in
-`STRIPE_PRICE_STARTER`, `STRIPE_PRICE_SHOP`, `STRIPE_PRICE_UNLIMITED` (recurring every two
-weeks); with any of them missing
-the buttons say paying online is not set up and name the support address instead. **The support
+person back to (`/billing/paid`, `/billing/cancelled`, `/billing/topped-up`,
+`/billing/portal-done`) say to press "Check the key". Stripe is reached with plain fetch, no SDK.
+On the vendor: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (the endpoint is
+`https://<vendor>/api/billing/webhook`, events `checkout.session.completed` and
+`customer.subscription.*`) and a monthly recurring price id per plan in `STRIPE_PRICE_OWNKEY`,
+`STRIPE_PRICE_STARTER`, `STRIPE_PRICE_SHOP`, `STRIPE_PRICE_PRO`; with any of them missing the
+buttons say paying online is not set up and name the support address instead. A one-off price in
+`STRIPE_PRICE_TOPUP` ($40) sells a top-up: `createTopUpCheckout` opens a payment-mode checkout with
+`metadata.topup=1`, and the same webhook, on a paid session with that mark, adds `TOP_UP.readingCents`
+to the row's `aiTopUpCents` for the current month (`topUpPatch` in `ai-usage.ts`: a stale month is
+started fresh; the event id is kept in `lastTopUpEvent` so a redelivery adds nothing twice). The
+founding price on the Shop plan is a Stripe promotion code (28% off for 12 months, ten
+redemptions), handed to a shop by the vendor and typed at the checkout, which already takes codes. **The support
 address** is one constant (`support.ts`, `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`, sales@snaben.com until
 it is set; the desktop workflow passes `vars.FLODA_SUPPORT_EMAIL`), used by every page, notice
 and refusal. **The terms** are at `/terms`, in the same voice as the privacy page.
@@ -220,7 +226,7 @@ its products changed after reading — has its documents read on the working mod
 watching, so a supplier that starts reading badly goes back to the reading model by itself, and
 the review page says which rate a supplier is on. Spreadsheets with a remembered layout never
 reach a model at all. **The relay prices each call at the rate of the model it asked for**
-(`rateFor`, `requestedModel` in `ai-usage.ts`; `Client.aiCents` adds up what the fortnight's
+(`rateFor`, `requestedModel` in `ai-usage.ts`; `Client.aiCents` adds up what the month's
 calls cost), so the allowance goes as far as the lighter models let it; a model it does not know
 is priced as the dearest. A row metered only in tokens, from before calls were priced, is still
 priced at the old single Opus rate.
@@ -396,6 +402,7 @@ or a pull request. Each lives in exactly one place and the code reads it from th
 | `DATABASE_URL` | set by the Neon integration | Prisma |
 | `BLOB_READ_WRITE_TOKEN` | set by the Blob store | `blob-token.ts` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Vercel, Sensitive | `stripe.ts` |
+| `STRIPE_PRICE_OWNKEY`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_SHOP`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_TOPUP` (price ids, not secrets) | Vercel | `stripe.ts` |
 | `RESEND_API_KEY` | Vercel, Sensitive | `mail.ts` |
 | `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Vercel, Sensitive | `shopify-oauth.ts` |
 | Code-signing certificates and passwords | GitHub Actions secrets only | `desktop.yml` |
@@ -880,29 +887,32 @@ Everything in `HANDOVER.md` under "Working on it" applies. In addition:
   happened, the plans, a Subscribe button that writes to sales@snaben.com with the key, and a field
   for a new key. Nothing is charged by the app; a person turns the key back on. Staff see who to
   ask. The vendor's own deployment and development (no `FLODA_LICENCE_SERVER`) have no gate.
-- Plans (`src/lib/catalog/plans.ts`): the **Own key** plan is $20 a month, the software alone,
-  with reading on the shop's own Anthropic key (`reading: "own-key"`: the relay refuses its
-  clients, the copy never points its reader at the relay, so the key under Settings → Reading
-  documents is the only way it reads; its Stripe price recurs monthly, `STRIPE_PRICE_OWNKEY`).
-  The other three are billed and sized by the fortnight (`PERIOD`): Starter
-  $49 (no invoice count, one person, $20 of reading, described as "about 40 invoices of 5
-  products" from `READING_CENTS_PER_PRODUCT`, a deliberately high 10c a product), Shop $149 (10
-  invoices, about 500 products, everyone, $60 of reading; the founding price, held), Unlimited
-  $299 (no counts, $150 of reading). The ids used before there were tiers (`founding`,
-  `standard`, `trial`) all mean the Shop plan. The fortnight is counted from a fixed Monday
-  (`periodKey` / `periodStart` in `ai-usage.ts`, kept in the `Client` columns still named
-  `aiMonth` and `useMonth`), so the copy and the vendor agree on where one ends. A copy reports
-  its fortnight's invoices and products at check-in (the `monthBatches` wire names are kept); the
-  Clients page shows them against the plan, the copy's Settings and a banner say when a fortnight
-  has gone past it, and nothing stops: the reading allowance (set from the plan, editable per
-  client) is the only hard limit. The Stripe prices behind the plans are recurring every two
-  weeks. The landing page sells a 14-day trial on any plan, and promises that a forward-deployed
+- Plans (`src/lib/catalog/plans.ts`), all billed and sized by the calendar month (`PERIOD`):
+  the **Own key** plan is $29 a month, the software alone, with reading on the shop's own
+  Anthropic key (`reading: "own-key"`: the relay refuses its clients, the copy never points its
+  reader at the relay, so the key under Settings → Reading documents is the only way it reads).
+  Starter $99 (no invoice count, one person, $25 of reading, described as "about 50 invoices of 5
+  products" from `READING_CENTS_PER_PRODUCT`, a deliberately high 10c a product), Shop $249 (20
+  invoices, about 1000 products, everyone, $60 of reading; `foundingPrice` $179 for the first ten
+  shops, held twelve months, a Stripe promotion code), Pro $499 (no counts, $150 of reading). A
+  plans test keeps every allowance under a third of its price. The ids used before (`founding`,
+  `standard`, `trial`) mean the Shop plan and `unlimited` means Pro (`planOf`). The trial reads
+  $10 (`TRIAL_CAP_CENTS`). A **top-up** (`TOP_UP`: $40 for $25 of reading) adds to the month's
+  allowance and lapses with it; the limit message, the account page and the landing page offer
+  it. The month is the UTC calendar month (`periodKey` "2026-12", `periodStart`, `periodEnd` in
+  `ai-usage.ts`, kept in the `Client` columns `aiMonth` and `useMonth`; rows from the fortnights
+  before carry keys like "F25" and count as an earlier period), so the copy and the vendor agree
+  on where one ends. A copy reports its month's invoices and products at check-in (the
+  `monthBatches` wire names are kept); the Clients page shows them against the plan, the copy's
+  Settings and a banner say when a month has gone past it, and nothing stops: the reading
+  allowance (set from the plan, editable per client, plus top-ups) is the only hard limit. The
+  landing page sells a 14-day trial on any plan, and promises that a forward-deployed
   engineer sets every shop up on a call, on its own invoices. The sums on it come from the shop
   it was built in: a 50-product order is about 12 hours and $350 of staff time by hand, 2 hours
   and $60 through Snaben, checking included. The pricing section now carries a savings calculator
-  (`Calculator.tsx`): hourly wage, products a fortnight, hours per 100 products by hand and the
+  (`Calculator.tsx`): hourly wage, products a month, hours per 100 products by hand and the
   shop's own checking time are sliders; Snaben's own time is about 15 minutes per 100
-  products with a 5-minute floor and economies of scale (`15 × (n/100)^0.75`, never under 5); the plan is suggested from the volume and the fortnight's saving is net of its price.
+  products with a 5-minute floor and economies of scale (`15 × (n/100)^0.75`, never under 5); the plan is suggested from the volume and the month's saving is net of its price.
 - Reading through Snaben (`src/app/api/ai/[...path]/route.ts`, `src/lib/catalog/ai-usage.ts`): a
   copy on a plan with no key of its own has its SDK pointed at the vendor's `/api/ai` with the
   licence key as bearer token (`anthropic.ts` `setRelay`, put in force by `shop-profile.ts` from

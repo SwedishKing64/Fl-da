@@ -4,7 +4,7 @@
  * A shop on a plan reads documents through the vendor's relay (`/api/ai`) rather than with a key
  * of its own. The relay forwards each call to the reading service with the vendor's key and
  * counts what the call used, so the Clients page can show what each shop's reading costs and so
- * a shop cannot run up more than its fortnight's allowance. Pure; the route keeps the rows.
+ * a shop cannot run up more than its month's allowance. Pure; the route keeps the rows.
  */
 
 export interface Usage {
@@ -42,7 +42,7 @@ export function rateFor(model: string, fast = false): Usage {
 
 /**
  * What the reading service charges for this much at the given rate, in cents, to a hundredth of a
- * cent. Not rounded here: a read on the lighter model costs well under a cent, and a fortnight of
+ * cent. Not rounded here: a read on the lighter model costs well under a cent, and a month of
  * them rounded one by one to nothing would never count. Rounded once, where it is shown.
  */
 export function costCents(u: Usage, rate: Usage = RATES): number {
@@ -127,41 +127,38 @@ export class StreamMeter {
   }
 }
 
-/** The fortnight a reading falls in, as the Client row keeps it (in the column once named for the month). */
 /**
- * The billing period a moment falls in: fortnights counted from a fixed Monday, so every copy and
- * the vendor agree on where one ends without a calendar. Kept on the Client row in the columns
- * named for the month they used to hold (`aiMonth`, `useMonth`).
+ * The billing period a moment falls in: the calendar month, counted in UTC so every copy and the
+ * vendor agree on where one ends. Kept on the Client row (`aiMonth`, `useMonth`). Rows from the
+ * two-week periods billed before this carry keys like "F25" and simply count as an earlier period.
  */
-const PERIOD_MS = 14 * 86_400_000;
-const PERIOD_EPOCH = Date.UTC(2026, 0, 5); // a Monday
 export function periodKey(now = new Date()): string {
-  return `F${Math.floor((now.getTime() - PERIOD_EPOCH) / PERIOD_MS)}`;
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
-/** When the current fortnight began. */
+/** When the current month began. */
 export function periodStart(now = new Date()): Date {
-  return new Date(PERIOD_EPOCH + Math.floor((now.getTime() - PERIOD_EPOCH) / PERIOD_MS) * PERIOD_MS);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
-/** When the current fortnight ends and the allowance starts again. */
+/** When the current month ends and the allowance starts again. */
 export function periodEnd(now = new Date()): Date {
-  return new Date(periodStart(now).getTime() + PERIOD_MS);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 /** The old name. */
 export const monthKey = periodKey;
 
 /**
- * What a shop reads when its fortnight's reading is spent. It names the limit and when it
- * lifts, never a key or a balance: the shop has no key in this, and the limit is the plan's.
+ * What a shop reads when its month's reading is spent. It names the limit, when it lifts and the
+ * ways past it, never a key or a balance: the shop has no key in this, and the limit is the plan's.
  */
 export function limitReachedMessage(now = new Date(), timeZone = SHOP_TIME_ZONE): string {
   const end = periodEnd(now);
   const day = end.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone });
   const time = end.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone }).replace(/\s+/g, " ").toLowerCase();
-  return `You have reached your fortnightly limit for reading documents through Snaben. It starts again on ${day} at ${time} (${timeZoneLabel(timeZone)}). To carry on before then, move up a plan on your account page, or put a key of your own under Reading documents in Settings.`;
+  return `You have reached this month's limit for reading documents through Snaben. It starts again on ${day} at ${time} (${timeZoneLabel(timeZone)}). To carry on before then, buy a top-up or move up a plan on your account page, or put a key of your own under Reading documents in Settings.`;
 }
 
 /**
- * The time zone a shop reads its dates in. The fortnight turns at midnight UTC, which is late
+ * The time zone a shop reads its dates in. The month turns at midnight UTC, which is late
  * morning on the Australian east coast; named here so the message says the same wherever the
  * server happens to run, rather than in the server's own zone.
  */
@@ -181,10 +178,12 @@ export interface MeteredClient {
   aiCacheRead: number;
   aiOutput: number;
   aiCalls: number;
-  /** What the fortnight's calls cost, each priced at its own model's rate as it was made, to a hundredth of a cent. */
+  /** What the month's calls cost, each priced at its own model's rate as it was made, to a hundredth of a cent. */
   aiCents?: number;
-  /** The fortnight's allowance in cents; 0 means no limit. */
+  /** The month's allowance in cents; 0 means no limit. */
   aiCapCents: number;
+  /** Top-ups bought this month, in cents: added to the allowance until the month turns. */
+  aiTopUpCents?: number;
 }
 
 export interface Allowance {
@@ -192,12 +191,15 @@ export interface Allowance {
   usage: Usage;
   calls: number;
   spentCents: number;
+  /** The plan's allowance plus this month's top-ups; 0 is no limit. */
   capCents: number;
-  /** The fortnight's allowance is used up, so the relay turns the next call away. */
+  /** What top-ups added to this month's allowance. */
+  topUpCents: number;
+  /** The month's allowance is used up, so the relay turns the next call away. */
   exhausted: boolean;
 }
 
-/** Where a client stands this fortnight. A row from an earlier fortnight counts as nothing spent. */
+/** Where a client stands this month. A row from an earlier month counts as nothing spent, and its top-ups as lapsed. */
 export function allowanceOf(c: MeteredClient, now = new Date()): Allowance {
   const month = periodKey(now);
   const current = c.aiMonth === month;
@@ -207,16 +209,44 @@ export function allowanceOf(c: MeteredClient, now = new Date()): Allowance {
   // rate. A row the relay has priced is believed, down to nothing spent.
   const priced = (c.aiCents ?? 0) > 0 || c.aiCalls === 0;
   const spentCents = current ? (priced ? c.aiCents ?? 0 : costCents(usage)) : 0;
-  return { month, usage, calls: current ? c.aiCalls : 0, spentCents, capCents: c.aiCapCents, exhausted: c.aiCapCents > 0 && spentCents >= c.aiCapCents };
+  const topUpCents = current ? Math.max(0, c.aiTopUpCents ?? 0) : 0;
+  const capCents = c.aiCapCents > 0 ? c.aiCapCents + topUpCents : 0;
+  return { month, usage, calls: current ? c.aiCalls : 0, spentCents, capCents, topUpCents, exhausted: capCents > 0 && spentCents >= capCents };
+}
+
+/** What a paid top-up changes on the row. */
+export interface TopUpPatch {
+  aiMonth?: string;
+  aiInput?: number;
+  aiCacheWrite?: number;
+  aiCacheRead?: number;
+  aiOutput?: number;
+  aiCalls?: number;
+  aiCents?: number;
+  aiTopUpCents: number;
+  lastTopUpEvent: string;
+}
+
+/**
+ * The row changes a paid top-up makes: added to this month's top-ups, or, when the row's month is
+ * an older one, a fresh month holding nothing but the top-up. The same Stripe event delivered
+ * twice changes nothing the second time.
+ */
+export function topUpPatch(c: { aiMonth: string; aiTopUpCents?: number; lastTopUpEvent?: string }, cents: number, eventId: string, now = new Date()): TopUpPatch | null {
+  if (eventId && c.lastTopUpEvent === eventId) return null;
+  const month = periodKey(now);
+  if (c.aiMonth === month) return { aiTopUpCents: Math.max(0, c.aiTopUpCents ?? 0) + cents, lastTopUpEvent: eventId };
+  return { aiMonth: month, aiInput: 0, aiCacheWrite: 0, aiCacheRead: 0, aiOutput: 0, aiCalls: 0, aiCents: 0, aiTopUpCents: cents, lastTopUpEvent: eventId };
 }
 
 export function dollars(cents: number): string {
   return `$${(Math.round(cents) / 100).toFixed(2)}`;
 }
 
-/** One line for the Clients page: "$4.20 of $60 this fortnight, 12 readings". */
+/** One line for the Clients page: "$4.20 of $60 this month, 12 readings", with any top-up named. */
 export function describeAllowance(a: Allowance): string {
   const cap = a.capCents > 0 ? ` of ${dollars(a.capCents)}` : "";
+  const topUp = a.topUpCents > 0 ? ` (${dollars(a.topUpCents)} of it topped up)` : "";
   const calls = `${a.calls} reading${a.calls === 1 ? "" : "s"}`;
-  return `${dollars(a.spentCents)}${cap} this fortnight, ${calls}${a.exhausted ? " · allowance used up" : ""}`;
+  return `${dollars(a.spentCents)}${cap}${topUp} this month, ${calls}${a.exhausted ? " · allowance used up" : ""}`;
 }

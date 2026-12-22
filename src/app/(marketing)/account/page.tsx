@@ -9,12 +9,12 @@ import { allowanceOf, periodEnd } from "@/lib/catalog/ai-usage";
 import { describePlanSize, planOf, type PlanId } from "@/lib/catalog/plans";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/catalog/support";
 import { AllowanceBar } from "@/app/(catalog)/AllowanceBar";
-import { AccountBilling, CloseAccountForm } from "./AccountForms";
+import { AccountBilling, CloseAccountForm, TopUpButton } from "./AccountForms";
 import { signOutAction } from "./actions";
 import "../welcome/welcome.css";
 import "./account.css";
 
-export const metadata: Metadata = { title: "Your Snaben account", description: "Your plan, your key, your reading this fortnight, and your billing." };
+export const metadata: Metadata = { title: "Your Snaben account", description: "Your plan, your key, your reading this month, and your billing." };
 export const dynamic = "force-dynamic";
 
 const STANDING: Record<string, string> = { TRIAL: "On trial", ACTIVE: "Active", PAUSED: "Paused", ENDED: "Ended" };
@@ -49,14 +49,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {client.billing && <p className="soft">Stripe: {client.billing}.</p>}
           </Reveal>
           <Reveal className="acct-card" delay={1}>
-            <h2>Reading this fortnight</h2>
+            <h2>Reading this month</h2>
             {plan.reading === "own-key" ? (
               <p className="soft">On the Own key plan reading is billed by Anthropic to your own key, so there is no allowance here. Set the key under Settings → Reading documents in Snaben.</p>
             ) : (
               <>
-                <p className="soft">Documents are read through Snaben up to the plan&rsquo;s allowance each fortnight. The bar starts again on the date shown.</p>
+                <p className="soft">Documents are read through Snaben up to the plan&rsquo;s allowance each month. The bar starts again on the date shown.</p>
                 <AllowanceBar spentCents={allowance.spentCents} capCents={allowance.capCents} resetsAt={periodEnd()} />
-                <p className="soft" style={{ marginTop: 10 }}>{allowance.calls} reading{allowance.calls === 1 ? "" : "s"} so far. Reached the limit mid-season? Move up a plan below, or write to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
+                <p className="soft" style={{ marginTop: 10 }}>{allowance.calls} reading{allowance.calls === 1 ? "" : "s"} so far{allowance.topUpCents > 0 ? `, with $${allowance.topUpCents / 100} of top-ups in this month's allowance` : ""}. Need more this month? Buy a top-up, move up a plan below, or write to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
+                <TopUpButton />
               </>
             )}
           </Reveal>

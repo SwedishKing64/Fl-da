@@ -2,8 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { accountCheckoutAction, accountPlanAction, accountPortalAction, closeAccountAction, signInAction, signUpAction, type AccountResult, forgotPasswordAction, resetPasswordAction } from "./actions";
-import { CURRENCY_NOTE, PLANS, TRIAL_DAYS, describePlanSize, per, type PlanId } from "@/lib/catalog/plans";
+import { accountCheckoutAction, accountPlanAction, accountPortalAction, accountTopUpAction, closeAccountAction, signInAction, signUpAction, type AccountResult, forgotPasswordAction, resetPasswordAction } from "./actions";
+import { CURRENCY_NOTE, PLANS, TOP_UP, TRIAL_DAYS, describePlanSize, describeTopUp, per, type PlanId } from "@/lib/catalog/plans";
 
 /** React clears a plain form once its action returns, wrong password and all; these keep what was typed. */
 export function SignUpForm({ plan: initial }: { plan: PlanId }) {
@@ -28,7 +28,7 @@ export function SignUpForm({ plan: initial }: { plan: PlanId }) {
       <label>
         Plan
         <select name="plan" value={plan} onChange={(e) => setPlan(e.target.value as PlanId)}>
-          {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} · ${p.price} {per(p)}{p.founding ? ", founding price" : ""}</option>)}
+          {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} · ${p.price} {per()}{p.foundingPrice ? `, founding price $${p.foundingPrice}` : ""}</option>)}
         </select>
       </label>
       <p className="soft" style={{ fontSize: 13, margin: 0 }}>{describePlanSize(PLANS.find((p) => p.id === plan)!)}. {TRIAL_DAYS} days free first, no card. {CURRENCY_NOTE} You sign in to Snaben with this email and password.</p>
@@ -123,7 +123,7 @@ export function AccountBilling({ current, paid, trial }: { current: PlanId; paid
           <div className="acct-plans">
             {PLANS.map((p) => (
               <div key={p.id} className={`acct-plan${p.id === current ? " on" : ""}`}>
-                <div className="acct-plan-head"><b>{p.name}</b><span>${p.price} <small>{per(p)}</small></span></div>
+                <div className="acct-plan-head"><b>{p.name}</b><span>${p.price} <small>{per()}</small></span></div>
                 <p>{describePlanSize(p)}. {p.people}.</p>
                 <div className="acct-plan-actions">
                   <button className="btn btn-meta" type="button" disabled={pending} onClick={() => go("checkout", p.id)}>{busy === p.id ? "Opening…" : "Pay for this plan"}</button>
@@ -132,9 +132,29 @@ export function AccountBilling({ current, paid, trial }: { current: PlanId; paid
               </div>
             ))}
           </div>
-          <p className="soft" style={{ fontSize: 13 }}>Paid on Stripe in advance, Own key monthly and the rest every two weeks. Cancel any time; the period paid for runs out before anything stops.</p>
+          <p className="soft" style={{ fontSize: 13 }}>Paid on Stripe monthly, in advance. Cancel any time; the period paid for runs out before anything stops.</p>
         </>
       )}
+      {note && <p className={note.ok ? "soft" : "err"}>{note.ok ? note.message : note.error}</p>}
+    </div>
+  );
+}
+
+/** More reading for the rest of this month, paid once on Stripe. Sits under the allowance bar. */
+export function TopUpButton() {
+  const [note, setNote] = useState<AccountResult | null>(null);
+  const [pending, start] = useTransition();
+  const go = () =>
+    start(async () => {
+      setNote(null);
+      const r = await accountTopUpAction();
+      if (r.ok && r.url) { window.location.href = r.url; return; }
+      setNote(r);
+    });
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button className="btn btn-meta" type="button" disabled={pending} onClick={go}>{pending ? "Opening…" : `Buy a $${TOP_UP.price} top-up`}</button>
+      <p className="soft" style={{ fontSize: 13, marginTop: 8 }}>{describeTopUp()}. Paid once on Stripe; what is left of it lapses when the month turns.</p>
       {note && <p className={note.ok ? "soft" : "err"}>{note.ok ? note.message : note.error}</p>}
     </div>
   );

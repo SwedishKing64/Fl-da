@@ -34,10 +34,10 @@ const MENUS: Array<{ label: string; items: Array<{ href: string; label: string; 
   {
     label: "Pricing",
     items: [
-      { href: "/welcome#pricing", label: "Plans", hint: "Starter, Shop and Unlimited, billed by the fortnight" },
+      { href: "/welcome#pricing", label: "Plans", hint: "Starter, Shop and Pro, billed by the month" },
       { href: "/welcome#pricing", label: "What it saves", hint: "A 50-product order by hand against through Snaben" },
       { href: "/account/signup", label: "Start the free trial", hint: "Make your account: 14 days on any plan, no card" },
-      { href: "/account", label: "Your account", hint: "Your plan, key, reading this fortnight and billing" },
+      { href: "/account", label: "Your account", hint: "Your plan, key, reading this month and billing" },
     ],
   },
   {

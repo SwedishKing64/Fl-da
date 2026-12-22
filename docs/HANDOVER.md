@@ -402,6 +402,30 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-22 **An S for a mark; the front door comes alive; video from Higgsfield.** The owner asked for
+  three more things on the website. The mark is now an S (three bars and two uprights, the same
+  stepped strokes as before) in `Logo.tsx` and `icon.svg`; `favicon.ico` (16 to 256) and
+  `desktop/icon.png` (1024) are exported from that SVG with sharp and Pillow, so the four stay one
+  drawing. The landing page keeps its theme and gains motion, all of it in `welcome/Live.tsx` and
+  the "alive" block at the end of `welcome.css`: a quiet looping clip behind the hero under a white
+  veil, the heading's words arriving one by one, the hero shot drifting slower than the page, a
+  marquee of what suppliers send, a journey line (pile, Snaben, you check, your shop) that fills as
+  the reader scrolls with little sheets travelling along it and a stop that opens on hover or tap,
+  a "Try it" band with a before-and-after slider (the rep's photographed order form against the
+  table) and a typing demo (three everyday changes said in plain words, the cells that move
+  flashing), and two bars for the same delivery by hand and through Snaben. Everything stops for
+  a viewer who asked for less motion and nothing runs off screen. The clip was made with the
+  Higgsfield MCP: Seedance 2.0 in `fast` mode (the default Seedance 2.6 needs a Plus plan; the
+  Starter plan allows fast), 16:9, five seconds, no audio, 12.5 credits, from the prompt "a stack
+  of supplier invoices with pen marks lifts, dissolves into blue particles and reassembles as a
+  grid of product cards, white studio, brand blue, no text or people"; the result was fetched from
+  Higgsfield's delivery host (allowed on the cloud environment for that), re-encoded silent at
+  1280×720 (x264, crf 27, 651 KB) to `public/media/hero.mp4` with its first frame as
+  `hero.jpg`. The screenshot files were renamed (`table.jpg`, `first-invoice.jpg`,
+  `suppliers-setup.jpg`, `catalogue-setup.jpg`, `home-screen.jpg`, `prices-stock.jpg`,
+  `tidy-photo.jpg`, `new-products.jpg`): replacing a picture under its old name left browsers
+  and Next's image cache showing the Flöda ones. Another plain-words pass: "variants" is "sizes
+  and colours", "margin" is "profit", "API key" is "your own AI account".
 - 2026-12-22 **Prices cut to a thirty percent worst-case margin.** The owner asked for a thirty
   percent profit margin on the prices, and chose to keep the reading allowances and lower the
   prices rather than the other way round. The rule is now in code: `worstCaseMargin(price,

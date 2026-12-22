@@ -133,7 +133,10 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
     const byAddress = await tooMany(`signin-from:${address}`, LIMITS.signInPerAddress.limit, LIMITS.signInPerAddress.windowMs);
     if (byAccount.blocked || byAddress.blocked) return { ok: false, error: tooManyMessage(byAccount.blocked ? byAccount : byAddress, "sign-in tries") };
     const found = await prisma.user.findUnique({ where: { email } });
-    const user = found && verifyPassword(password, found.passwordHash) ? found : await recoveryUser(email, password);
+    const own = found && verifyPassword(password, found.passwordHash) ? found : null;
+    // The recovery sign-in is the deployer's emergency door, set outside the database; it does not
+    // wait on an authenticator that may be the very thing lost.
+    const user = own ?? (await recoveryUser(email, password));
     if (user) await clearTries(`signin:${email}`);
     if (!user) {
       // Which database the site is reading, so an account that "should be there" can be looked for
@@ -144,8 +147,102 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
       // The same words whether the email or the password is wrong, so nobody can learn which addresses have accounts here.
       return { ok: false, error: `Email or password is incorrect.${where}` };
     }
+    if (own?.totpEnabledAt) {
+      await createSession(user.id, { pending: true });
+      redirect("/login/code");
+    }
     await createSession(user.id);
     redirect("/");
+  });
+}
+
+/** The second step of signing in: the six digits from the authenticator app. */
+export async function verifyLoginCodeAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return safely(async () => {
+    const { pendingUser, completeSession } = await import("@/lib/catalog/auth");
+    const who = await pendingUser();
+    if (!who) return { ok: false, error: "That sign-in has run out. Start again." };
+    const many = await tooMany(`signin-code:${who.id}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+    if (many.blocked) return { ok: false, error: tooManyMessage(many, "code tries") };
+    const { verifyTotp } = await import("@/lib/catalog/totp");
+    const { open } = await import("@/lib/catalog/sealed");
+    const step = verifyTotp(open(who.totpSecret), String(formData.get("code") ?? ""), Date.now(), who.totpLastStep);
+    if (step === null) return { ok: false, error: "That code is not right, or it was used already. Wait for the next one and try again." };
+    await prisma.user.update({ where: { id: who.id }, data: { totpLastStep: step } });
+    await clearTries(`signin-code:${who.id}`);
+    await completeSession();
+    redirect("/");
+  });
+}
+
+/** Start switching on a second factor: a fresh secret, kept sealed but not yet in force, shown as a QR code and as letters. */
+export async function beginSecondFactorAction(): Promise<ActionResult<{ qr: string; secret: string; uri: string }>> {
+  const me = await requireUser();
+  return safely(async () => {
+    const { newTotpSecret, otpauthUri, spacedSecret } = await import("@/lib/catalog/totp");
+    const { seal } = await import("@/lib/catalog/sealed");
+    const { shopName } = await import("@/lib/catalog/shop-profile");
+    const secret = newTotpSecret();
+    await prisma.user.update({ where: { id: me.id }, data: { totpSecret: seal(secret), totpEnabledAt: null, totpLastStep: 0 } });
+    const uri = otpauthUri(`Snaben${shopName() ? ` (${shopName()})` : ""}`, me.email, secret);
+    const QRCode = await import("qrcode");
+    const qr = await QRCode.toString(uri, { type: "svg", margin: 1, width: 180 });
+    return { ok: true, data: { qr, secret: spacedSecret(secret), uri } };
+  });
+}
+
+/** The code from the app proves the secret landed; from here on signing in asks for one. Every other sign-in ends. */
+export async function confirmSecondFactorAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  return safely(async () => {
+    const row = await prisma.user.findUnique({ where: { id: me.id } });
+    if (!row || !row.totpSecret) return { ok: false, error: "Start the setup again." };
+    if (row.totpEnabledAt) return { ok: false, error: "Your second factor is already on." };
+    const { verifyTotp } = await import("@/lib/catalog/totp");
+    const { open } = await import("@/lib/catalog/sealed");
+    const step = verifyTotp(open(row.totpSecret), String(formData.get("code") ?? ""), Date.now());
+    if (step === null) return { ok: false, error: "That code did not match. Check the app shows this Snaben, wait for a new code and try again." };
+    const { cookies } = await import("next/headers");
+    const { SESSION_COOKIE } = await import("@/lib/catalog/auth");
+    const here = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+    await prisma.user.update({ where: { id: me.id }, data: { totpEnabledAt: new Date(), totpLastStep: step } });
+    await prisma.session.deleteMany({ where: { userId: me.id, NOT: { id: here } } });
+    await logAudit("user.second_factor_on", { userId: me.id });
+    revalidatePath("/password");
+    return { ok: true, message: "Your second factor is on. From now on signing in asks for a code from the app." };
+  });
+}
+
+/** Switching it off takes a current code, so a browser left signed in cannot do it alone. Not offered where it is required. */
+export async function disableSecondFactorAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  return safely(async () => {
+    const { secondFactorRequired } = await import("@/lib/catalog/auth");
+    if (secondFactorRequired(me)) return { ok: false, error: "Admins on Snaben's own deployment keep a second factor." };
+    const row = await prisma.user.findUnique({ where: { id: me.id } });
+    if (!row?.totpEnabledAt) return { ok: false, error: "No second factor is on." };
+    const { verifyTotp } = await import("@/lib/catalog/totp");
+    const { open } = await import("@/lib/catalog/sealed");
+    if (verifyTotp(open(row.totpSecret), String(formData.get("code") ?? ""), Date.now(), row.totpLastStep) === null) return { ok: false, error: "That code did not match." };
+    await prisma.user.update({ where: { id: me.id }, data: { totpSecret: "", totpEnabledAt: null, totpLastStep: 0 } });
+    await logAudit("user.second_factor_off", { userId: me.id });
+    revalidatePath("/password");
+    return { ok: true, message: "Your second factor is off." };
+  });
+}
+
+/** An admin clears a colleague's second factor (a lost phone): they sign in with their password and set one up again. All their sign-ins end. */
+export async function resetUserSecondFactorAction(userId: string): Promise<ActionResult> {
+  const me = await requireUser("ADMIN");
+  return safely(async () => {
+    const who = await prisma.user.findUnique({ where: { id: userId } });
+    if (!who) return { ok: false, error: "No such account." };
+    if (who.id === me.id) return { ok: false, error: "Turn your own off from Your account and password." };
+    await prisma.user.update({ where: { id: userId }, data: { totpSecret: "", totpEnabledAt: null, totpLastStep: 0 } });
+    await prisma.session.deleteMany({ where: { userId } });
+    await logAudit("user.second_factor_reset", { userId: me.id, details: { for: who.email } });
+    revalidatePath("/settings");
+    return { ok: true, message: `${who.email} signs in with their password alone now, and is signed out everywhere.` };
   });
 }
 

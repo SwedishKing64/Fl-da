@@ -2,13 +2,14 @@ import Link from "next/link";
 import { after } from "next/server";
 import { nightlyIfDue } from "@/lib/catalog/backup";
 import { prisma } from "@/lib/catalog/db";
-import { requireUser } from "@/lib/catalog/auth";
+import { requireUser, secondFactorRequired } from "@/lib/catalog/auth";
 import { isEphemeralDb } from "@/lib/catalog/db";
 import { databaseGate } from "../DatabaseGate";
 import { logoutAction } from "@/app/(catalog)/actions";
 import { NavLinks } from "./NavLinks";
 import { FeedbackButton } from "./FeedbackButton";
 import { Paywall } from "./Paywall";
+import { SecondFactorGate } from "./SecondFactorGate";
 import { CommandPalette, type PaletteItem } from "@/app/(catalog)/CommandPalette";
 import { Kbd, statusLabel } from "@/app/(catalog)/ui";
 import { UpdateBanner } from "@/app/(catalog)/UpdateBanner";
@@ -42,6 +43,12 @@ export default async function CatalogLayout({ children }: { children: React.Reac
   if (gate) return gate;
   const user = await requireUser();
   const vendor = vendorMode();
+  // The vendor's admins see every shop's account, so a password alone is not enough: one without
+  // a second factor is taken to set it up before anything else. The page that does it is let through.
+  if (secondFactorRequired(user)) {
+    const { totpEnabledAt } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { totpEnabledAt: true } });
+    if (!totpEnabledAt) return <SecondFactorGate name={user.name.trim().split(/\s+/)[0] || user.name} email={user.email} />;
+  }
   // A copy on a file is backed up once a night while it is open: after this page, if it is due.
   after(() => nightlyIfDue());
   const licence = await currentLicence();

@@ -16,6 +16,7 @@ import { Card, PageHeader } from "@/app/(catalog)/ui";
 import { ClientsPanel, type ClientRow, type LeadRow } from "./ClientsPanel";
 import { FEEDBACK_KEY, type FeedbackRow } from "@/lib/catalog/feedback-box";
 import { SUPPORT_KEY, type SupportBackupRow } from "@/lib/catalog/support-box";
+import { expireSupportBackups } from "@/lib/catalog/support-expiry";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export const dynamic = "force-dynamic";
 export default async function ClientsPage() {
   await requireUser("ADMIN");
   if (!vendorMode()) notFound();
+  await expireSupportBackups();
   const [clients, leadsRow, feedbackRow, supportRow] = await Promise.all([
     prisma.client.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }] }),
     prisma.appSetting.findUnique({ where: { key: "floda.leads" } }),

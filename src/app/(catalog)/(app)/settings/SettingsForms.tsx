@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import { createUserAction, deleteUserAction, resetUserPasswordAction } from "@/app/(catalog)/actions";
+import { createUserAction, deleteUserAction, resetUserPasswordAction, resetUserSecondFactorAction } from "@/app/(catalog)/actions";
 import { Alert, Button, Field, INPUT } from "@/app/(catalog)/ui";
 import { ActionForm } from "@/app/(catalog)/ActionForm";
 
@@ -75,6 +75,17 @@ export function ResetPasswordButton({ id, email }: { id: string; email: string }
       if (password === null) return;
       start(async () => { const r = await resetUserPasswordAction(id, password); alert(r.ok ? r.message : r.error); });
     }}>New password</Button>
+  );
+}
+
+/** A colleague's lost phone: their second factor is cleared and they set it up again after signing in with their password. */
+export function ResetSecondFactorButton({ id, email }: { id: string; email: string }) {
+  const [pending, start] = useTransition();
+  return (
+    <Button size="sm" variant="ghost" disabled={pending} onClick={() => {
+      if (!confirm(`Clear the second factor for ${email}? They are signed out everywhere, sign in with their password alone, and set up a new one.`)) return;
+      start(async () => { const r = await resetUserSecondFactorAction(id); alert(r.ok ? r.message : r.error); });
+    }}>Reset second factor</Button>
   );
 }
 

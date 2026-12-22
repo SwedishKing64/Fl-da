@@ -23,3 +23,9 @@
 .floda .acct-plan-actions .btn { justify-self: stretch; font-size: 14px; padding: 10px 14px; }
 .floda .err { color: #cf3126; font-size: 14px; }
 @media (max-width: 860px) { .floda .acct-grid { grid-template-columns: 1fr; } }
+
+.floda .acct-close { margin-top: 12px; }
+.floda .acct-close label { display: block; margin: 12px 0; font-size: 14px; }
+.floda .acct-close label input[type="password"] { display: block; width: 100%; max-width: 360px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--f-line); border-radius: 10px; font: inherit; }
+.floda .acct-check { display: flex !important; gap: 8px; align-items: flex-start; }
+.floda .acct-check input { margin-top: 4px; }

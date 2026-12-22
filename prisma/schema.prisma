@@ -582,6 +582,8 @@ model Client {
   billing              String @default("")
   /// The account on the website: a password (scrypt), empty until the shop makes one.
   passwordHash String @default("")
+  /// When the shop closed its account on the website: its details are blanked, the key runs to the end of what was paid for, then the row is nothing but a spent key.
+  closedAt     DateTime?
   sessions     ClientSession[]
   resets       ClientReset[]
   createdAt   DateTime  @default(now())

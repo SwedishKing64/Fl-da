@@ -71,6 +71,7 @@ export const STILL_OUTSIDE: readonly string[] = [
   "src/lib/catalog/reference-match.ts",
   "src/lib/catalog/rulebook.ts",
   "src/lib/catalog/rules.ts",
+  "src/lib/catalog/rules-build.ts",
   "src/lib/catalog/sale-sheet.ts",
   "src/lib/catalog/season.ts",
   "src/lib/catalog/seed.ts",

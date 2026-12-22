@@ -423,6 +423,23 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
   `ANTHROPIC_API_KEY` in the server's environment so the "reading not switched on" banners do not
   show (nothing was read); the review pages without one, because a placeholder key makes the
   review page's build check fail visibly. No supplier file with real costs was used.
+- 2026-12-22 **Everything in one file, and closing the account.** Settings → Backups has
+  "Download everything" (`/api/catalog/everything`, admins): one zip with the whole database (a
+  consistent copy, on a copy that keeps it in a file), every invoice and photo read, every export,
+  every Prices and stock and Bills file, and the rules file, each in a dated folder per batch, with
+  a README saying what is there and what could not be read (`everything.ts`); pictures from brand
+  pages are left out. A Postgres copy gets the same without the database. On the website, the
+  account page has "Close my account" (`closeAccount` in `account.ts`): the password again and a
+  box ticked; the Stripe subscription is cancelled at once (`cancelSubscription`, nothing refunded)
+  and the customer deleted so the card goes; any backup sent to support is deleted from the store;
+  name, email, password, notes and Stripe ids are blanked and every website session ended. The
+  licence key is left to run to the end of what was paid for (or the trial), so the shop's copy
+  keeps working until then and then says the licence has ended; the row stays as a spent key
+  (`closedAt`), which a late Stripe event no longer touches. Nothing changes unless Stripe agrees
+  to the cancellation. `/account/closed` says what happened and that Settings → Backups in the
+  copy downloads it all. Rule: a shop never has to ask anyone for its own data, and leaving is one
+  page, not an email.
+
 - 2026-12-21 **Password change, and the privacy page says what leaves.** Anyone signed in changes
   their own password at `/password` (reached from their name at the bottom of the menu, or the
   palette): the current one, the new one twice, at least eight characters; every other sign-in of

@@ -4,7 +4,7 @@ import { addressOf, clearTries, LIMITS, tooMany, tooManyMessage } from "@/lib/ca
 
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { beginPasswordReset, changePlan, currentAccount, finishPasswordReset, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
+import { beginPasswordReset, changePlan, closeAccount, currentAccount, finishPasswordReset, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
 import { vendorMode } from "@/lib/catalog/licence";
 import { isPlanId } from "@/lib/catalog/plans";
 import { createCheckout, createPortal, stripeConfigured } from "@/lib/catalog/stripe";
@@ -110,4 +110,22 @@ export async function resetPasswordAction(_prev: AccountResult | null, form: For
   if (!out.ok) return { ok: false, error: out.why };
   await logAudit("account.reset_done", { details: { client: out.client.id } });
   redirect("/account");
+}
+
+/**
+ * The shop closes its account: the subscription cancelled, its details erased, the key left to
+ * run out. The password is asked for again, and tries are counted like sign-ins, so a browser
+ * left signed in cannot close an account by itself.
+ */
+export async function closeAccountAction(_prev: AccountResult | null, form: FormData): Promise<AccountResult> {
+  if (!vendorMode()) return { ok: false, error: "Accounts live on Snaben's website." };
+  const client = await currentAccount();
+  if (!client) return { ok: false, error: "Sign in first." };
+  if (String(form.get("sure") ?? "") !== "yes") return { ok: false, error: "Tick the box to say you mean it." };
+  const limited = await tooMany(`account-close:${client.id}`, LIMITS.signInPerAccount.limit, LIMITS.signInPerAccount.windowMs);
+  if (limited.blocked) return { ok: false, error: tooManyMessage(limited, "tries") };
+  const out = await closeAccount(client, String(form.get("password") ?? ""));
+  if (!out.ok) return { ok: false, error: out.why };
+  await logAudit("account.closed", { details: { client: client.id, until: out.until?.toISOString() ?? null } });
+  redirect(`/account/closed${out.until ? `?until=${encodeURIComponent(out.until.toISOString().slice(0, 10))}` : ""}`);
 }

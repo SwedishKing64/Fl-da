@@ -15,6 +15,7 @@ import { allocateBatchFreight, applyMappings, autoApplyMappings, applyRulesToBat
 import { logAudit } from "@/lib/catalog/audit";
 import { saveRun } from "@/lib/catalog/work-runs";
 import { getSettings, saveSettings } from "@/lib/catalog/settings";
+import { buildRulesFile } from "@/lib/catalog/rules-build";
 import { checkImageUrl, recordLibraryImages } from "@/lib/catalog/images";
 import { cleanPictureUrl, variantForColour } from "@/lib/catalog/picture-links";
 import { backupNow, restoreBackup } from "@/lib/catalog/backup";
@@ -3220,43 +3221,6 @@ export async function dismissSupportBackupAction(at: string): Promise<ActionResu
     revalidatePath("/clients");
     return { ok: true };
   });
-}
-
-/** Everything the shop has taught Snaben, as one file to keep or to send. See rules-file.ts. */
-/** Everything the shop has taught, as one rules file. See rules-file.ts. */
-async function buildRulesFile(opts: { withLearned: boolean } = { withLearned: true }): Promise<import("@/lib/catalog/rules-file").RulesFile> {
-  const { RULES_FILE_KIND, RULES_FILE_VERSION } = await import("@/lib/catalog/rules-file");
-  const { getHouseConventions, getLearnedVocabulary, getWebsiteCategories, shopName, getVoice, getRecipes, getShelves, getSeasons } = await import("@/lib/catalog/shop-profile");
-  const { getBindingList } = await import("@/lib/catalog/trades/snow/binding-store");
-  const [house, learned, website, settings, tagRules, pricingRules, templates, bindings, voice, recipes, shelves, seasons] = await Promise.all([
-    getHouseConventions(), opts.withLearned ? getLearnedVocabulary() : Promise.resolve(undefined), opts.withLearned ? getWebsiteCategories() : Promise.resolve(undefined), getSettings(),
-    prisma.tagRule.findMany({ orderBy: { priority: "desc" } }),
-    prisma.pricingRule.findMany({ orderBy: { priority: "desc" } }),
-    prisma.productTemplate.findMany({ orderBy: { priority: "asc" } }),
-    getBindingList().catch(() => null),
-    getVoice(),
-    getRecipes(),
-    getShelves(),
-    getSeasons(),
-  ]);
-  return {
-    kind: RULES_FILE_KIND,
-    version: RULES_FILE_VERSION,
-    shop: shopName(),
-    exportedAt: new Date().toISOString(),
-    house,
-    tagRules: tagRules.map(({ name, matchField, pattern, addTags, addCollections, setProductType, setMetafields, priority, active }) => ({ name, matchField, pattern, addTags, addCollections, setProductType, setMetafields, priority, active })),
-    pricingRules: pricingRules.map(({ name, scope, matchValue, mode, percent, roundTo, priority, active }) => ({ name, scope, matchValue, mode, percent, roundTo, priority, active })),
-    templates: templates.map(({ name, scope, matchValue, matchProductType, notes, sourceFileName, productCount, setProductType, addTags, addCollections, optionNames, setMetafields, priority, active }) => ({ name, scope, matchValue, matchProductType, notes, sourceFileName, productCount, setProductType, addTags, addCollections, optionNames, setMetafields, priority, active })),
-    ...(opts.withLearned ? { learned, website } : {}),
-    settings: { seoTone: settings.seoTone, seoTitlePattern: settings.seoTitlePattern, houseRules: settings.houseRules, defaultRoundTo: settings.defaultRoundTo, minMarginPct: settings.minMarginPct, packages: settings.packages, newProductStatus: settings.newProductStatus, agentMay: settings.agentMay },
-    packageParts: bindings?.entries ?? [],
-    voice,
-    recipes,
-    checks: settings.checks,
-    shelves,
-    seasons,
-  };
 }
 
 /** A rules file put in place: each section it carries replaces what is here, the rest stays. */

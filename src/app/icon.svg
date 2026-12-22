@@ -12,7 +12,9 @@
   </defs>
   <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#t)"/>
   <rect x="2" y="2" width="60" height="30" rx="17" fill="url(#s)"/>
-  <rect x="18" y="14" width="10" height="36" rx="2.5" fill="#fff"/>
-  <rect x="18" y="14" width="29" height="10" rx="2.5" fill="#fff"/>
-  <rect x="18" y="29" width="22" height="9" rx="2.5" fill="#fff"/>
+  <rect x="17" y="13" width="30" height="10" rx="3" fill="#fff"/>
+  <rect x="17" y="13" width="10" height="24" rx="3" fill="#fff"/>
+  <rect x="17" y="27" width="30" height="10" rx="3" fill="#fff"/>
+  <rect x="37" y="27" width="10" height="24" rx="3" fill="#fff"/>
+  <rect x="17" y="41" width="30" height="10" rx="3" fill="#fff"/>
 </svg>

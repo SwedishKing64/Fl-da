@@ -877,7 +877,7 @@ Everything in `HANDOVER.md` under "Working on it" applies. In addition:
   "What it does" tiles and the "The product" gallery (`Screens.tsx`); every header page has a
   menu. The public site calls Snaben a companion tool for Shopify stores and is written in plain
   words; its origin is told as a university side project since used in a retailer in Sydney, and
-  no shop is named on it. The mark is a plain F on the blue tile (`Logo.tsx`, `icon.svg`).
+  no shop is named on it. The mark is a plain S on the blue tile (`Logo.tsx`, `icon.svg`, `favicon.ico`, `desktop/icon.png`, all the same drawing). The landing page moves: a looping clip behind the hero (`public/media/hero.mp4`), a journey line that draws itself as the page scrolls, a before-and-after slider and a typing demo (`welcome/Live.tsx`).
 - A copy that checks a licence begins setup with its plan (`TrialStep.tsx`): the admin picks a
   plan and starts the 14-day trial from inside the app, or enters a key. The vendor answers
   `POST /api/licence/trial` by making the client and the key (one trial per email address) and

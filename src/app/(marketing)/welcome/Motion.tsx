@@ -16,7 +16,7 @@ const subscribe = (cb: () => void) => {
 };
 
 /** Whether the viewer has asked for less motion. False on the server, so the markup matches. */
-function useReducedMotion(): boolean {
+export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => false);
 }
 

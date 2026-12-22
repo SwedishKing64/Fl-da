@@ -10,14 +10,14 @@ import { useState } from "react";
  * the list beside it, inside a window frame.
  */
 const SCREENS = [
-  { id: "review", title: "The review table", text: "Every product and variant in one table: barcode, options, stock, cost, price and margin, with the totals for the whole order at the bottom. Nothing goes to Shopify until you have looked at it here.", src: "/shots/review-grid.jpg", width: 1800, height: 1433 },
-  { id: "first", title: "A new supplier's first invoice", text: "The first invoice from a supplier gets a closer look: the five things that most often go wrong are listed above the table, and what you fix is remembered for that supplier.", src: "/shots/review-top.jpg", width: 1800, height: 1138 },
-  { id: "suppliers", title: "Setup: your suppliers", text: "One example from each supplier, read on the spot. Each column is shown next to what Snaben took it for. You fix anything in the wrong place and the layout is remembered for that supplier.", src: "/shots/suppliers.jpg", width: 1800, height: 1138 },
-  { id: "learn", title: "Setup: your catalogue", text: "Your Shopify product list, read on your own computer, teaches Snaben your categories, your menus and how you spell your tags. Only what was learned is kept.", src: "/shots/learn.jpg", width: 1800, height: 1138 },
-  { id: "home", title: "Home", text: "The three jobs, and a checklist that walks a new shop through setup and disappears when it is done.", src: "/shots/home.jpg", width: 1800, height: 1138 },
-  { id: "bulk", title: "Prices and stock", text: "Load your Shopify product list, say the change in plain words or add a delivery, and check every change before you download the file.", src: "/shots/bulk.jpg", width: 1800, height: 1138 },
-  { id: "tidy", title: "Tidy a document", text: "A photo or a scan of an order, pen marks and all, read into a table you can check and save as a file the other jobs can use.", src: "/shots/tidy.jpg", width: 1800, height: 1138 },
-  { id: "batches", title: "New products", text: "Each import is one supplier order that becomes one Shopify file: who built it, when, and how many products and units.", src: "/shots/batches.jpg", width: 1800, height: 1138 },
+  { id: "review", title: "The review table", text: "Every product, size and colour in one table: barcode, stock, cost, price and profit, with the totals for the whole order at the bottom. Nothing goes to Shopify until you have looked at it here.", src: "/shots/table.jpg", width: 1800, height: 1433 },
+  { id: "first", title: "A new supplier's first invoice", text: "The first invoice from a supplier gets a closer look: the five things that most often go wrong are listed above the table, and what you fix is remembered for that supplier.", src: "/shots/first-invoice.jpg", width: 1800, height: 1138 },
+  { id: "suppliers", title: "Setup: your suppliers", text: "One example from each supplier, read on the spot. Each column is shown next to what Snaben took it for. You fix anything in the wrong place and the layout is remembered for that supplier.", src: "/shots/suppliers-setup.jpg", width: 1800, height: 1138 },
+  { id: "learn", title: "Setup: your catalogue", text: "Your Shopify product list, read on your own computer, teaches Snaben your categories, your menus and how you spell your tags. Only what was learned is kept.", src: "/shots/catalogue-setup.jpg", width: 1800, height: 1138 },
+  { id: "home", title: "Home", text: "The three jobs, and a checklist that walks a new shop through setup and disappears when it is done.", src: "/shots/home-screen.jpg", width: 1800, height: 1138 },
+  { id: "bulk", title: "Prices and stock", text: "Load your Shopify product list, say the change in plain words or add a delivery, and check every change before you download the file.", src: "/shots/prices-stock.jpg", width: 1800, height: 1138 },
+  { id: "tidy", title: "Tidy a document", text: "A photo or a scan of an order, pen marks and all, read into a table you can check and save as a file the other jobs can use.", src: "/shots/tidy-photo.jpg", width: 1800, height: 1138 },
+  { id: "batches", title: "New products", text: "Each import is one supplier order that becomes one Shopify file: who built it, when, and how many products and units.", src: "/shots/new-products.jpg", width: 1800, height: 1138 },
 ];
 
 export function Screens() {

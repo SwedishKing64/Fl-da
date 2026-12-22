@@ -1,9 +1,10 @@
 import { cx } from "@/app/(catalog)/ui";
 
 /**
- * The Snaben mark, kept from before the name changed: a heavy geometric F in white on the blue tile,
- * its two bars stepped like lines on a form, so it reads as "F" at 16px in a tab and as a tile on
- * a desktop. Inline SVG so it is crisp at any size and needs no file.
+ * The Snaben mark: a heavy geometric S in white on the blue tile, drawn from three bars and two
+ * uprights so it is made of the same stepped strokes as the lines on a form. It reads as "S" at
+ * 16px in a tab and as a tile on a desktop. Inline SVG so it is crisp at any size and needs no
+ * file; icon.svg, favicon.ico and desktop/icon.png are the same drawing exported.
  */
 export function Mark({ size = 28, className }: { size?: number; className?: string }) {
   return (
@@ -21,9 +22,11 @@ export function Mark({ size = 28, className }: { size?: number; className?: stri
       </defs>
       <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#floda-tile)" />
       <rect x="2" y="2" width="60" height="30" rx="17" fill="url(#floda-sheen)" />
-      <rect x="18" y="14" width="10" height="36" rx="2.5" fill="#fff" />
-      <rect x="18" y="14" width="29" height="10" rx="2.5" fill="#fff" />
-      <rect x="18" y="29" width="22" height="9" rx="2.5" fill="#fff" />
+      <rect x="17" y="13" width="30" height="10" rx="3" fill="#fff" />
+      <rect x="17" y="13" width="10" height="24" rx="3" fill="#fff" />
+      <rect x="17" y="27" width="30" height="10" rx="3" fill="#fff" />
+      <rect x="37" y="27" width="10" height="24" rx="3" fill="#fff" />
+      <rect x="17" y="41" width="30" height="10" rx="3" fill="#fff" />
     </svg>
   );
 }

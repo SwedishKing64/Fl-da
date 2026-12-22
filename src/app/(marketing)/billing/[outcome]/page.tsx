@@ -19,6 +19,11 @@ const OUTCOMES = {
     title: "Nothing was charged.",
     lede: "You left the payment page before paying. Your copy is exactly as it was; pick a plan again in Snaben whenever you like, or write to us.",
   },
+  "topped-up": {
+    eyebrow: "Topped up",
+    title: "Thank you. More reading is on its way.",
+    lede: "Stripe is telling Snaben now; the extra reading shows on your account page and in your copy within a minute. It is good until the end of this month.",
+  },
   "portal-done": {
     eyebrow: "Billing",
     title: "Back from your billing page.",

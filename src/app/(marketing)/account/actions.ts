@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { beginPasswordReset, changePlan, closeAccount, currentAccount, finishPasswordReset, signInAccount, signOutAccount, signUpAccount } from "@/lib/catalog/account";
 import { vendorMode } from "@/lib/catalog/licence";
-import { isPlanId } from "@/lib/catalog/plans";
-import { createCheckout, createPortal, stripeConfigured } from "@/lib/catalog/stripe";
+import { isPlanId, planOf } from "@/lib/catalog/plans";
+import { createCheckout, createPortal, createTopUpCheckout, stripeConfigured, topUpConfigured } from "@/lib/catalog/stripe";
 import { SUPPORT_EMAIL } from "@/lib/catalog/support";
 import { logAudit } from "@/lib/catalog/audit";
 
@@ -59,6 +59,21 @@ export async function accountCheckoutAction(plan: string): Promise<AccountResult
   try {
     const url = await createCheckout(client, plan, await origin());
     await logAudit("account.checkout_opened", { details: { client: client.id, plan } });
+    return { ok: true, url };
+  } catch (err) {
+    return { ok: false, error: `The payment page could not be made: ${err instanceof Error ? err.message : "no answer from Stripe"}.` };
+  }
+}
+
+/** A Stripe payment page for a top-up: more reading for the rest of this month, paid once. */
+export async function accountTopUpAction(): Promise<AccountResult> {
+  const client = await currentAccount();
+  if (!client) return { ok: false, error: "Sign in first." };
+  if (planOf(client.plan).reading === "own-key") return { ok: false, error: "The Own key plan reads with your own key, so there is nothing to top up." };
+  if (!topUpConfigured()) return { ok: false, error: `Top-ups are not set up online yet. Write to ${SUPPORT_EMAIL} and a person will add reading to this month.` };
+  try {
+    const url = await createTopUpCheckout(client, await origin());
+    await logAudit("account.topup_opened", { details: { client: client.id } });
     return { ok: true, url };
   } catch (err) {
     return { ok: false, error: `The payment page could not be made: ${err instanceof Error ? err.message : "no answer from Stripe"}.` };

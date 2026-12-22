@@ -54,8 +54,8 @@ export default async function CatalogLayout({ children }: { children: React.Reac
   const licence = await currentLicence();
   // A copy that may not run shows the paywall instead of the app, data untouched behind it.
   if (licence.kind === "none" || licence.kind === "lapsed") return <Paywall state={licence} isAdmin={user.role === "ADMIN"} name={user.name.trim().split(/\s+/)[0] || user.name} servers={await servers()} override={await getServerOverride()} />;
-  // The plan, and how far through it the fortnight is, sits in the sidebar for everyone: a trial that
-  // ends on Thursday or a fortnight past its plan should never be a surprise on the way to the paywall.
+  // The plan, and how far through it the month is, sits in the sidebar for everyone: a trial that
+  // ends on Thursday or a month past its plan should never be a surprise on the way to the paywall.
   const standing = licence.kind === "ok" ? await monthUse().then((use) => ({ plan: planOf(licence.licence.plan), use, trial: licence.licence.status === "TRIAL", daysLeft: licence.daysLeft, over: overPlan(planOf(licence.licence.plan), use) })).catch(() => null) : null;
   const reading = standing ? await readingUsage() : null;
   const pastPlan = standing && standing.over && user.role === "ADMIN" ? standing : null;
@@ -129,7 +129,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
         )}
         {pastPlan && (
           <div className="mb-4 rounded-[12px] border border-[#f5c87a] bg-[#fff7e6] px-4 py-3 text-[13.5px] text-[#7a4b00]">
-            <strong>This fortnight has gone past the {pastPlan.plan.name} plan</strong> ({describePeriodUse(pastPlan.plan, pastPlan.use)}). Nothing stops. Write to {SUPPORT_EMAIL} to move up a plan.
+            <strong>This month has gone past the {pastPlan.plan.name} plan</strong> ({describePeriodUse(pastPlan.plan, pastPlan.use)}). Nothing stops. Write to {SUPPORT_EMAIL} to move up a plan.
           </div>
         )}
         {isEphemeralDb() && (

@@ -20,7 +20,7 @@ const PASSED = new Set(["v1/messages", "v1/messages/count_tokens"]);
  * A shop on a plan has no key of its own: its copy sends each reading here with its licence key
  * as the bearer token, and this forwards it to the reading service with the vendor's key, passes
  * the answer straight back (streamed when it was streamed), and counts what it used against the
- * shop's fortnight. A paused or ended licence, or a fortnight's allowance used up, is turned away with a
+ * shop's month. A paused or ended licence, or a month's allowance used up, is turned away with a
  * message the copy shows as it is. Only on the vendor's own deployment.
  */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/ai/[...path]">) {
@@ -118,7 +118,7 @@ function refuse(status: number, type: string, message: string) {
   return NextResponse.json({ type: "error", error: { type, message } }, { status });
 }
 
-/** Add a reading to the client's fortnight, priced at its model's rate, starting over when a new fortnight has begun. */
+/** Add a reading to the client's month, priced at its model's rate, starting over (top-ups lapsed) when a new month has begun. */
 async function record(clientId: string, usage: Usage, rate: Usage): Promise<void> {
   if (noUsage(usage)) return;
   const month = periodKey();
@@ -127,7 +127,7 @@ async function record(clientId: string, usage: Usage, rate: Usage): Promise<void
     if (!current) return;
     const counts = { aiInput: usage.input, aiCacheWrite: usage.cacheWrite, aiCacheRead: usage.cacheRead, aiOutput: usage.output, aiCalls: 1, aiCents: costCents(usage, rate) };
     if (current.aiMonth !== month) {
-      await prisma.client.update({ where: { id: clientId }, data: { aiMonth: month, ...counts } });
+      await prisma.client.update({ where: { id: clientId }, data: { aiMonth: month, ...counts, aiTopUpCents: 0 } });
     } else {
       await prisma.client.update({ where: { id: clientId }, data: Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, { increment: v }])) });
     }

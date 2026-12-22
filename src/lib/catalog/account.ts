@@ -5,7 +5,7 @@
  * The account is the `Client` row itself, with a password on it. Making one starts the trial
  * and mints the licence key; the shop then signs in to its copy of Snaben with the same email
  * and password (`/api/licence/signin`), which hands the copy the key. The account page shows
- * the plan, the key, the fortnight's reading against its allowance, and the billing buttons.
+ * the plan, the key, the month's reading against its allowance, and the billing buttons.
  * Sessions live in `ClientSession`, named by an httpOnly cookie of their own, so a shop's
  * account and the vendor's own staff login never share a cookie.
  */

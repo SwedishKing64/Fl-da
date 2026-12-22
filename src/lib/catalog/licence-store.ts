@@ -53,7 +53,7 @@ export async function installId(): Promise<string> {
   return id;
 }
 
-/** Invoices and products built since the fortnight began. */
+/** Invoices and products built since the month began. */
 export async function monthUse(now = new Date()): Promise<MonthUse> {
   const from = periodStart(now);
   const [invoices, products] = await Promise.all([
@@ -127,7 +127,7 @@ let usageCache: { at: number; use: ReadingUsage | null } | null = null;
 const USAGE_TRUST_MS = 2 * 60_000;
 
 /**
- * The fortnight's reading against the allowance, for the bar in the sidebar and on Settings.
+ * The month's reading against the allowance, for the bar in the sidebar and on Settings.
  * Asked of the vendor at most every couple of minutes; null when there is no licence, the
  * vendor cannot be reached, or the plan reads on the shop's own key.
  */

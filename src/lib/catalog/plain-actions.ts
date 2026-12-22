@@ -86,6 +86,8 @@ const SAID: Record<string, string> = {
   "account.made": "Account made",
   "account.plan": "Plan chosen",
   "account.checkout_opened": "Payment page opened",
+  "account.topup_opened": "Top-up page opened",
+  "client.topped_up": "Reading topped up",
   "account.reset_asked": "Password reset asked for",
   "account.reset_done": "Password reset",
   "account.closed": "Account closed",

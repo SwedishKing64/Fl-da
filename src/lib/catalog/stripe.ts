@@ -13,15 +13,18 @@
  * keep current. What needs no network — reading a signature, deciding a standing from a
  * subscription — is pure and tested.
  *
- * On the vendor: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, and a Stripe price id per plan in
- * STRIPE_PRICE_OWNKEY (monthly), STRIPE_PRICE_STARTER, STRIPE_PRICE_SHOP, STRIPE_PRICE_UNLIMITED
- * (every two weeks). With none set, billing is
- * "not set up" and the copy falls back to asking a person.
+ * On the vendor: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, and a monthly Stripe price id per
+ * plan in STRIPE_PRICE_OWNKEY, STRIPE_PRICE_STARTER, STRIPE_PRICE_SHOP, STRIPE_PRICE_PRO. With
+ * none set, billing is "not set up" and the copy falls back to asking a person. A one-off price
+ * in STRIPE_PRICE_TOPUP sells more reading for the rest of the month; without it the top-up
+ * button says to write in. The founding price is a Stripe promotion code on the Shop price, so
+ * it needs nothing here: the checkout takes codes.
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
-import { isPlanId, PLANS, planOf, type PlanId } from "./plans";
+import { isPlanId, PLANS, planOf, TOP_UP, type PlanId } from "./plans";
+import { topUpPatch } from "./ai-usage";
 import { logAudit } from "./audit";
 
 /** Stripe. Pointed elsewhere only by a test that stands in for it. */
@@ -31,11 +34,23 @@ function secretKey(): string {
   return (process.env.STRIPE_SECRET_KEY ?? "").trim();
 }
 
-/** The environment variable holding each plan's Stripe price id. The own-key price recurs monthly, the rest every two weeks. */
-export const PRICE_ENV: Record<PlanId, string> = { ownkey: "STRIPE_PRICE_OWNKEY", starter: "STRIPE_PRICE_STARTER", shop: "STRIPE_PRICE_SHOP", unlimited: "STRIPE_PRICE_UNLIMITED" };
+/** The environment variable holding each plan's Stripe price id. Every price recurs monthly. */
+export const PRICE_ENV: Record<PlanId, string> = { ownkey: "STRIPE_PRICE_OWNKEY", starter: "STRIPE_PRICE_STARTER", shop: "STRIPE_PRICE_SHOP", pro: "STRIPE_PRICE_PRO" };
 
 export function priceFor(plan: PlanId): string {
   return (process.env[PRICE_ENV[plan]] ?? "").trim();
+}
+
+/** The environment variable holding the one-off top-up price. */
+export const TOP_UP_PRICE_ENV = "STRIPE_PRICE_TOPUP";
+
+export function topUpPrice(): string {
+  return (process.env[TOP_UP_PRICE_ENV] ?? "").trim();
+}
+
+/** True when top-ups can be sold online: billing is set up and the top-up has a price. */
+export function topUpConfigured(): boolean {
+  return stripeConfigured() && Boolean(topUpPrice());
 }
 
 /** Which plan a Stripe price stands for, by the ids in the environment. */
@@ -106,6 +121,24 @@ export async function createCheckout(client: CheckoutClient, plan: PlanId, origi
     subscription_data: { metadata: { client: client.id, plan } },
   });
   if (!session.url) throw new Error("Stripe made no checkout page.");
+  return session.url;
+}
+
+/** A Stripe payment page for a top-up: one charge, more reading for the rest of this month. */
+export async function createTopUpCheckout(client: CheckoutClient, origin: string): Promise<string> {
+  const price = topUpPrice();
+  if (!price) throw new Error("No Stripe price is set for the top-up.");
+  const session = await stripe<{ url?: string }>("POST", "/v1/checkout/sessions", {
+    mode: "payment",
+    line_items: [{ price, quantity: 1 }],
+    client_reference_id: client.id,
+    ...(client.stripeCustomerId ? { customer: client.stripeCustomerId } : client.email ? { customer_email: client.email } : {}),
+    success_url: `${origin}/billing/topped-up`,
+    cancel_url: `${origin}/billing/cancelled`,
+    invoice_creation: { enabled: true },
+    metadata: { client: client.id, topup: "1" },
+  });
+  if (!session.url) throw new Error("Stripe made no payment page.");
   return session.url;
 }
 
@@ -253,6 +286,15 @@ export async function applyEvent(event: StripeEvent): Promise<string> {
     const client = await prisma.client.findUnique({ where: { id: clientId } });
     if (!client) return `no client ${clientId}`;
     if (client.closedAt) return `client ${client.id} closed its account; nothing kept`;
+    if ((obj.metadata as Record<string, string> | undefined)?.topup === "1") {
+      // A top-up: one payment, more reading this month. Nothing changes until Stripe says it is paid.
+      if (obj.payment_status !== "paid") return `top-up for ${client.name} not paid yet`;
+      const patch = topUpPatch(client, TOP_UP.readingCents, event.id);
+      if (!patch) return `top-up ${event.id} already kept`;
+      await prisma.client.update({ where: { id: client.id }, data: { ...patch, stripeCustomerId: customer || client.stripeCustomerId } });
+      await logAudit("client.topped_up", { details: { client: client.id, cents: TOP_UP.readingCents, event: event.id } });
+      return `client ${client.name} topped up by $${TOP_UP.readingCents / 100}`;
+    }
     await prisma.client.update({
       where: { id: client.id },
       data: {

@@ -8,7 +8,7 @@ import { Faq } from "../Story";
 import { Site } from "../Shell";
 import { Story } from "../Story";
 import { Screens } from "../Screens";
-import { CURRENCY_NOTE, describePlanSize, PLANS, per } from "@/lib/catalog/plans";
+import { CURRENCY_NOTE, describePlanSize, describeTopUp, FOUNDING_MONTHS, FOUNDING_SEATS, PLANS, per, planOf } from "@/lib/catalog/plans";
 import "./welcome.css";
 
 export const metadata: Metadata = {
@@ -211,29 +211,31 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal className="head">
               <span className="eyebrow">Pricing</span>
-              <h2>Priced by how much paperwork you do each fortnight. Work out what it saves you.</h2>
+              <h2>Priced by how much paperwork you do each month. Work out what it saves you.</h2>
               <p className="lede">Listing 100 products by hand takes someone a full day. Snaben reads, matches and prices them in about 15 minutes, and you check the table. Put your own numbers in to see the saving.</p>
             </Reveal>
             <Reveal delay={1}><Calculator /></Reveal>
             <p className="soft" style={{ fontSize: 13, textAlign: "center", margin: "0 0 12px" }}>{CURRENCY_NOTE}</p>
             <div className="plans" aria-label="Plans">
               {PLANS.map((p, i) => (
-                <Reveal key={p.id} className={`tier${p.founding ? " featured" : ""}`} delay={i}>
-                  {p.founding && <span className="tier-tag">Founding price, held for you</span>}
+                <Reveal key={p.id} className={`tier${p.foundingPrice ? " featured" : ""}`} delay={i}>
+                  {p.foundingPrice && <span className="tier-tag">Founding price for the first {FOUNDING_SEATS} shops</span>}
                   <h3>{p.name}</h3>
                   <p className="tier-blurb">{p.blurb}</p>
-                  <div className="tier-price"><span className="cur" aria-hidden>$</span><span className="amt">{p.price}</span><span className="per">{per(p)}</span></div>
+                  <div className="tier-price"><span className="cur" aria-hidden>$</span><span className="amt">{p.foundingPrice ?? p.price}</span><span className="per">{per()}</span></div>
+                  {p.foundingPrice && <p className="soft" style={{ fontSize: 13, margin: "-6px 0 10px" }}>Held for {FOUNDING_MONTHS} months, with the code we send you. ${p.price} a month after that.</p>}
                   <ul className="ticks">
                     <li>{describePlanSize(p)}</li>
                     <li>{p.people}</li>
                     <li>{p.reading === "included" ? "AI reading included, nothing else to buy" : "Reading on your own Anthropic key, at Anthropic's rates"}</li>
                     <li>Set up for you by a Snaben engineer</li>
-                    {p.id === "unlimited" && <li>An engineer on call through your season</li>}
+                    {p.id === "pro" && <li>An engineer on call through your season</li>}
                   </ul>
-                  <Link href={`/account/signup?plan=${p.id}`} className={`btn ${p.founding ? "btn-meta" : "btn-grey"}`}>Start free trial</Link>
+                  <Link href={`/account/signup?plan=${p.id}`} className={`btn ${p.foundingPrice ? "btn-meta" : "btn-grey"}`}>Start free trial</Link>
                 </Reveal>
               ))}
             </div>
+            <p className="soft" style={{ fontSize: 13.5, textAlign: "center", margin: "14px 0 0" }}>{describeTopUp()}, on any plan with reading included. Change plan whenever you like.</p>
             <div className="signup">
               <Reveal className="fde" delay={1}>
                 <span className="eyebrow">Set up for you</span>
@@ -243,7 +245,7 @@ export default function WelcomePage() {
                   <li>14 days free, no card needed</li>
                   <li>Windows and Mac app, or in your browser</li>
                   <li>Your data stays on your computer</li>
-                  <li>Change plan whenever you like; nothing stops if a busy fortnight runs over</li>
+                  <li>Change plan whenever you like; nothing stops if a busy month runs over</li>
                 </ul>
               </Reveal>
               <Reveal delay={2} className="form-card">
@@ -261,7 +263,7 @@ export default function WelcomePage() {
           <div className="wrap">
             <Reveal>
               <h2>Your next season&rsquo;s paperwork, read for you.</h2>
-              <p className="lede">Two weeks free on any plan, then $20 a month with your own key or from $49 a fortnight with reading included. A Snaben engineer sets it up with you on one of your own supplier invoices.</p>
+              <p className="lede">Two weeks free on any plan, then ${planOf("ownkey").price} a month with your own key or from ${planOf("starter").price} a month with reading included. A Snaben engineer sets it up with you on one of your own supplier invoices.</p>
               <a href="#register" className="btn btn-meta btn-lg">Start free trial<span aria-hidden>→</span></a>
             </Reveal>
           </div>

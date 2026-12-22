@@ -297,7 +297,7 @@ export async function askToSignIn(server: string, body: { email: string; passwor
   return data;
 }
 
-/** The fortnight's reading against the plan's allowance, as the vendor counts it. */
+/** The month's reading against the plan's allowance, as the vendor counts it. */
 export type UsageAnswer = { ok: true; spentCents: number; capCents: number; exhausted: boolean; calls: number; resetsAt: string; ownKey: boolean } | { ok: false; why: string };
 
 export async function askUsage(server: string, key: string): Promise<UsageAnswer> {

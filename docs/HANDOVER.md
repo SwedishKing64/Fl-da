@@ -402,6 +402,30 @@ terms and the due dates worked from them, PAID stamps) live in Rubin's handover.
 
 ## Decisions and history, newest first
 
+- 2026-12-22 **Monthly plans, a smaller trial, Pro, and a top-up that turns the limit into a
+  sale.** The owner asked what each plan can cost against what it earns, then for a new pricing
+  plan built on the answer. Every plan is now billed and sized by the calendar month: Own key $29,
+  Starter $99 ($25 of reading), Shop $249 ($60 of reading; founding price $179 for the first ten
+  shops, held twelve months, given as a Stripe promotion code), Pro $499 ($150 of reading;
+  "Unlimited" was capped and said otherwise, so it is renamed; the id `unlimited` on an old row
+  means Pro). A test keeps every allowance under a third of its price. The trial reads $10, not
+  $20: enough for two or three invoices and a decision. A shop at its limit meets a buy button,
+  not a wall: a **top-up** ($40 for $25 more reading this month) is a one-off Stripe payment
+  (`STRIPE_PRICE_TOPUP`, `createTopUpCheckout`, mode `payment`, `metadata.topup=1`); the webhook
+  adds it to `Client.aiTopUpCents` for the current month and keeps the event id in
+  `lastTopUpEvent` so a redelivered event adds nothing twice; `allowanceOf` counts it in
+  `capCents` while the row's month is this one and drops it when the month turns. The limit
+  message, the account page (a button under the allowance bar) and the landing page offer it.
+  The month is the UTC calendar month (`periodKey` "2026-12"); rows and counters from the
+  fortnights before simply count as an earlier period. Monthly billing halves the card fees and
+  gives a shop a price it can compare with the rest of its software. Stripe set-up for the
+  owner: four monthly recurring prices (29, 99, 249, 499 AUD incl. GST) in
+  `STRIPE_PRICE_OWNKEY/STARTER/SHOP/PRO`, one one-off price (40 AUD) in `STRIPE_PRICE_TOPUP`, and a
+  coupon of 28% off for 12 months with a promotion code and ten redemptions for the founding
+  price. Not built: an annual price (two months free); do it in Stripe as a second price per plan
+  when wanted, with a toggle on the account page. The words "fortnight" and "Unlimited" are gone
+  from the site, the app and the docs.
+
 - 2026-12-22 **The public site: a Shopify companion tool, in plain words; sales@snaben.com; new
   screens.** The owner asked for three things on the website. The support address is now
   sales@snaben.com (`support.ts`, still overridable with `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`; the

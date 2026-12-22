@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { describePeriodUse, describePlanSize, describeReading, describeTopUp, invoicesFor, overPlan, planOf, PLANS, TOP_UP, TRIAL_CAP_CENTS } from "./plans";
+import { describePeriodUse, describePlanSize, describeReading, describeTopUp, invoicesFor, MARGIN_FLOOR, overPlan, planOf, PLANS, TOP_UP, TRIAL_CAP_CENTS, worstCaseMargin } from "./plans";
 
 describe("the plans", () => {
   it("are four by the month, and the old ids mean what they meant", () => {
-    expect(PLANS.map((p) => [p.id, p.price, p.readingCapCents])).toEqual([["ownkey", 29, 0], ["starter", 99, 2500], ["shop", 249, 6000], ["pro", 499, 15000]]);
+    expect(PLANS.map((p) => [p.id, p.price, p.readingCapCents])).toEqual([["ownkey", 29, 0], ["starter", 49, 2500], ["shop", 109, 6000], ["pro", 259, 15000]]);
     expect(planOf("founding").id).toBe("shop");
     expect(planOf("standard").id).toBe("shop");
     expect(planOf("trial").id).toBe("shop");
@@ -12,11 +12,15 @@ describe("the plans", () => {
     expect(planOf(undefined).id).toBe("shop");
     expect(planOf("nonsense").id).toBe("shop");
   });
-  it("keep every reading allowance under a third of the price, and the trial under the smallest plan", () => {
-    for (const p of PLANS) expect(p.readingCapCents).toBeLessThanOrEqual(p.price * 100 * 0.31);
+  it("leave at least thirty percent of the price when a month spends its whole allowance, after GST and the card fee", () => {
+    // $109 keeps $99.09 after GST, pays $2.21 to the card, and can spend $60 on reading: $36.88 left, 33.8%.
+    expect(worstCaseMargin(109, 6000)).toBeCloseTo(0.338, 2);
+    for (const p of PLANS) expect(worstCaseMargin(p.price, p.readingCapCents), p.id).toBeGreaterThanOrEqual(MARGIN_FLOOR);
+    expect(worstCaseMargin(TOP_UP.price, TOP_UP.readingCents)).toBeGreaterThanOrEqual(MARGIN_FLOOR);
+    // The founding price is the one place under the floor, and not far under: a quarter is kept.
+    expect(worstCaseMargin(planOf("shop").foundingPrice!, planOf("shop").readingCapCents)).toBeGreaterThanOrEqual(0.25);
     expect(TRIAL_CAP_CENTS).toBeLessThan(planOf("starter").readingCapCents);
-    expect(TOP_UP.readingCents).toBeLessThan(TOP_UP.price * 100 * 0.7);
-    expect(planOf("shop").foundingPrice).toBe(179);
+    expect(planOf("shop").foundingPrice).toBe(95);
   });
   it("say what a month holds", () => {
     expect(describePlanSize(planOf("ownkey"))).toBe("Unlimited invoices and products; reading with your own key");
@@ -26,7 +30,7 @@ describe("the plans", () => {
     expect(describeReading(planOf("shop"))).toBe("$60 of reading a month, about 120 invoices of 5 products");
     expect(invoicesFor(2500)).toBe(50);
     expect(describePlanSize(planOf("pro"))).toBe("No invoice count; $150 of reading a month, about 300 invoices of 5 products");
-    expect(describeTopUp()).toBe("A $40 top-up adds $25 of reading for the rest of the month");
+    expect(describeTopUp()).toBe("A $45 top-up adds $25 of reading for the rest of the month");
   });
   it("know when a month has gone past the plan, and never on a plan with no count", () => {
     expect(overPlan(planOf("starter"), { invoices: 30, products: 400 })).toBe(false);

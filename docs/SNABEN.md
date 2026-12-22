@@ -109,11 +109,11 @@ On the vendor: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (the endpoint is
 `customer.subscription.*`) and a monthly recurring price id per plan in `STRIPE_PRICE_OWNKEY`,
 `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_SHOP`, `STRIPE_PRICE_PRO`; with any of them missing the
 buttons say paying online is not set up and name the support address instead. A one-off price in
-`STRIPE_PRICE_TOPUP` ($40) sells a top-up: `createTopUpCheckout` opens a payment-mode checkout with
+`STRIPE_PRICE_TOPUP` ($45) sells a top-up: `createTopUpCheckout` opens a payment-mode checkout with
 `metadata.topup=1`, and the same webhook, on a paid session with that mark, adds `TOP_UP.readingCents`
 to the row's `aiTopUpCents` for the current month (`topUpPatch` in `ai-usage.ts`: a stale month is
 started fresh; the event id is kept in `lastTopUpEvent` so a redelivery adds nothing twice). The
-founding price on the Shop plan is a Stripe promotion code (28% off for 12 months, ten
+founding price on the Shop plan is a Stripe promotion code ($14 off for 12 months, ten
 redemptions), handed to a shop by the vendor and typed at the checkout, which already takes codes. **The support
 address** is one constant (`support.ts`, `NEXT_PUBLIC_FLODA_SUPPORT_EMAIL`, sales@snaben.com until
 it is set; the desktop workflow passes `vars.FLODA_SUPPORT_EMAIL`), used by every page, notice
@@ -891,13 +891,15 @@ Everything in `HANDOVER.md` under "Working on it" applies. In addition:
   the **Own key** plan is $29 a month, the software alone, with reading on the shop's own
   Anthropic key (`reading: "own-key"`: the relay refuses its clients, the copy never points its
   reader at the relay, so the key under Settings → Reading documents is the only way it reads).
-  Starter $99 (no invoice count, one person, $25 of reading, described as "about 50 invoices of 5
-  products" from `READING_CENTS_PER_PRODUCT`, a deliberately high 10c a product), Shop $249 (20
-  invoices, about 1000 products, everyone, $60 of reading; `foundingPrice` $179 for the first ten
-  shops, held twelve months, a Stripe promotion code), Pro $499 (no counts, $150 of reading). A
-  plans test keeps every allowance under a third of its price. The ids used before (`founding`,
+  Starter $49 (no invoice count, one person, $25 of reading, described as "about 50 invoices of 5
+  products" from `READING_CENTS_PER_PRODUCT`, a deliberately high 10c a product), Shop $109 (20
+  invoices, about 1000 products, everyone, $60 of reading; `foundingPrice` $95 for the first ten
+  shops, held twelve months, a Stripe promotion code), Pro $259 (no counts, $150 of reading).
+  Prices are set to the margin rule: a month that spends its whole allowance still leaves thirty
+  percent of the price after GST (one eleventh) and the card fee (1.75% + 30c): `worstCaseMargin`,
+  `MARGIN_FLOOR`, held by a plans test (the founding price keeps a quarter). The ids used before (`founding`,
   `standard`, `trial`) mean the Shop plan and `unlimited` means Pro (`planOf`). The trial reads
-  $10 (`TRIAL_CAP_CENTS`). A **top-up** (`TOP_UP`: $40 for $25 of reading) adds to the month's
+  $10 (`TRIAL_CAP_CENTS`). A **top-up** (`TOP_UP`: $45 for $25 of reading) adds to the month's
   allowance and lapses with it; the limit message, the account page and the landing page offer
   it. The month is the UTC calendar month (`periodKey` "2026-12", `periodStart`, `periodEnd` in
   `ai-usage.ts`, kept in the `Client` columns `aiMonth` and `useMonth`; rows from the fortnights

@@ -32,6 +32,14 @@ describe("the plans", () => {
     expect(describePlanSize(planOf("pro"))).toBe("No invoice count; reading included, about 300 invoices of 5 products a month");
     expect(describeTopUp()).toBe("A $45 top-up adds about 50 more invoices for the rest of the month");
   });
+
+  it("never prices the reading in dollars: a shop sees invoices, not what reading costs (2026-12-22)", () => {
+    for (const p of PLANS) {
+      expect(describeReading(p)).not.toMatch(/\$\d/);
+      expect(describePlanSize(p)).not.toMatch(/\$\d/);
+    }
+    expect(describeTopUp()).not.toMatch(/of reading/);
+  });
   it("know when a month has gone past the plan, and never on a plan with no count", () => {
     expect(overPlan(planOf("starter"), { invoices: 30, products: 400 })).toBe(false);
     expect(overPlan(planOf("shop"), { invoices: 21, products: 40 })).toBe(true);

@@ -19,6 +19,9 @@ import { planOf, TRIAL_DAYS, TRIAL_CAP_CENTS, type PlanId } from "./plans";
 import { hashResetToken, looksLikeResetToken, newResetToken, RESET_TTL_MS, resetLink } from "./reset-token";
 import { mailConfigured, sendMail } from "./mail";
 import { SUPPORT_EMAIL } from "./support";
+import { cancelSubscription, deleteCustomer, stripeConfigured } from "./stripe";
+import { SUPPORT_KEY, type SupportBackupRow } from "./support-box";
+import { findBlobToken } from "./blob-token";
 
 export const ACCOUNT_COOKIE = "floda_account";
 const SESSION_DAYS = 30;
@@ -143,4 +146,87 @@ export async function finishPasswordReset(token: string, password: string): Prom
   await prisma.clientSession.deleteMany({ where: { clientId: client.id } });
   await openSession(client.id);
   return { ok: true, client };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Closing the account
+// ---------------------------------------------------------------------------------------------
+
+export type CloseOutcome = { ok: true; until: Date | null } | { ok: false; why: string };
+
+/**
+ * The shop closes its account. Its subscription is cancelled at Stripe and its card forgotten
+ * there; any backup it sent to support is deleted; its name, email, password and notes are
+ * blanked and every website session ended. The licence key is left to run to the end of what
+ * was paid for (or the trial), so the shop's copy keeps working until then and says the licence
+ * has ended afterwards; from then on the row is a spent key and nothing else. The copy itself,
+ * on the shop's own computer, is untouched: everything in it stays the shop's.
+ *
+ * Nothing is changed unless Stripe agrees to the cancellation, so a closed account is never one
+ * that is still being charged.
+ */
+export async function closeAccount(client: Account, password: string): Promise<CloseOutcome> {
+  if (!client.passwordHash || !verifyPassword(password, client.passwordHash)) return { ok: false, why: "That is not this account's password." };
+  if (client.closedAt) return { ok: false, why: "This account is already closed." };
+
+  let until: Date | null = client.expiresAt ? new Date(client.expiresAt) : null;
+  if (client.stripeSubscriptionId) {
+    if (!stripeConfigured()) return { ok: false, why: `Your subscription could not be cancelled from here because billing is not set up on this Snaben. Write to ${SUPPORT_EMAIL} and a person will close the account and stop the charges.` };
+    try {
+      const paidTo = await cancelSubscription(client.stripeSubscriptionId);
+      if (paidTo) until = paidTo;
+    } catch (err) {
+      return { ok: false, why: `Stripe would not cancel the subscription (${err instanceof Error ? err.message : "no answer"}). Nothing was changed. Try again in a minute, or write to ${SUPPORT_EMAIL}.` };
+    }
+    if (client.stripeCustomerId) await deleteCustomer(client.stripeCustomerId);
+  }
+  const now = new Date();
+  if (!until || until.getTime() <= now.getTime()) until = null;
+
+  await removeSupportBackupsFor(client.licenceKey);
+  await prisma.$transaction([
+    prisma.clientSession.deleteMany({ where: { clientId: client.id } }),
+    prisma.clientReset.deleteMany({ where: { clientId: client.id } }),
+    prisma.client.update({
+      where: { id: client.id },
+      data: {
+        name: "Closed account",
+        contact: "",
+        email: "",
+        notes: "",
+        passwordHash: "",
+        stripeCustomerId: "",
+        stripeSubscriptionId: "",
+        billing: "closed",
+        closedAt: now,
+        ...(until ? { expiresAt: until } : { status: "ENDED", expiresAt: now }),
+      },
+    }),
+  ]);
+  (await cookies()).delete(ACCOUNT_COOKIE);
+  return { ok: true, until };
+}
+
+/** The backups a shop sent to support, gone with the account: the rows and the files in the store. */
+async function removeSupportBackupsFor(licenceKey: string): Promise<void> {
+  const row = await prisma.appSetting.findUnique({ where: { key: SUPPORT_KEY } });
+  if (!row) return;
+  let rows: SupportBackupRow[] = [];
+  try {
+    const parsed: unknown = JSON.parse(row.value);
+    rows = Array.isArray(parsed) ? (parsed as SupportBackupRow[]) : [];
+  } catch {
+    return;
+  }
+  const gone = rows.filter((r) => r.key === licenceKey);
+  if (gone.length === 0) return;
+  const blob = findBlobToken();
+  if (blob) {
+    const { del } = await import("@vercel/blob");
+    for (const g of gone) {
+      if (!g.pathname && !g.url) continue;
+      await del(g.url || g.pathname, { token: blob.token }).catch((err) => console.warn("[support] a closed account's backup file was not removed:", err instanceof Error ? err.message : err));
+    }
+  }
+  await prisma.appSetting.update({ where: { key: SUPPORT_KEY }, data: { value: JSON.stringify(rows.filter((r) => r.key !== licenceKey)) } });
 }

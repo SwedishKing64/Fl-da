@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { accountCheckoutAction, accountPlanAction, accountPortalAction, signInAction, signUpAction, type AccountResult, forgotPasswordAction, resetPasswordAction } from "./actions";
+import { accountCheckoutAction, accountPlanAction, accountPortalAction, closeAccountAction, signInAction, signUpAction, type AccountResult, forgotPasswordAction, resetPasswordAction } from "./actions";
 import { CURRENCY_NOTE, PLANS, TRIAL_DAYS, describePlanSize, per, type PlanId } from "@/lib/catalog/plans";
 
 /** React clears a plain form once its action returns, wrong password and all; these keep what was typed. */
@@ -137,5 +137,41 @@ export function AccountBilling({ current, paid, trial }: { current: PlanId; paid
       )}
       {note && <p className={note.ok ? "soft" : "err"}>{note.ok ? note.message : note.error}</p>}
     </div>
+  );
+}
+
+/**
+ * Closing the account, behind a fold so it is never pressed by accident: the password again, a
+ * box to tick, and the button. What happens is said in full above the fields.
+ */
+export function CloseAccountForm({ paid, until }: { paid: boolean; until: string }) {
+  const [result, act, pending] = useActionState(closeAccountAction, null);
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="btn btn-ghost" type="button" onClick={() => setOpen(true)}>Close my account…</button>;
+  return (
+    <form action={act} className="acct-close">
+      <p className="soft" style={{ fontSize: 13.5 }}>
+        {paid ? "Your subscription is cancelled at once and nothing more is charged; Stripe forgets your card. " : ""}
+        Your name, email and password are erased from Snaben&rsquo;s website, and any backup you sent to support is deleted.
+        {until
+          ? ` Your copy of Snaben keeps working until ${until}, the end of what ${paid ? "was paid for" : "the trial allows"}; after that it says the licence has ended.`
+          : paid
+            ? " Your copy of Snaben keeps working to the end of the period already paid for; after that it says the licence has ended."
+            : " Your copy of Snaben will say its licence has ended the next time it checks in."}
+        {" "}Everything in your copy stays on your own computer; Settings → Backups there downloads all of it. This cannot be undone.
+      </p>
+      <label>
+        Your password, to be sure it is you
+        <input name="password" type="password" required autoComplete="current-password" />
+      </label>
+      <label className="acct-check">
+        <input name="sure" type="checkbox" value="yes" required /> I understand my account is erased and cannot be brought back.
+      </label>
+      {result && !result.ok && <p className="err">{result.error}</p>}
+      <div className="acct-plan-actions">
+        <button className="btn btn-grey" type="submit" disabled={pending}>{pending ? "Closing…" : "Close my account"}</button>
+        <button className="btn btn-ghost" type="button" disabled={pending} onClick={() => setOpen(false)}>Keep it</button>
+      </div>
+    </form>
   );
 }

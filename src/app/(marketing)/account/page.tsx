@@ -9,7 +9,7 @@ import { allowanceOf, periodEnd } from "@/lib/catalog/ai-usage";
 import { describePlanSize, planOf, type PlanId } from "@/lib/catalog/plans";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/catalog/support";
 import { AllowanceBar } from "@/app/(catalog)/AllowanceBar";
-import { AccountBilling } from "./AccountForms";
+import { AccountBilling, CloseAccountForm } from "./AccountForms";
 import { signOutAction } from "./actions";
 import "../welcome/welcome.css";
 import "./account.css";
@@ -71,6 +71,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </Reveal>
           <Reveal className="acct-card acct-wide" delay={4}>
             <form action={signOutAction}><button className="btn btn-grey" type="submit">Sign out</button></form>
+          </Reveal>
+          <Reveal className="acct-card acct-wide" delay={5}>
+            <h2>Leaving Snaben</h2>
+            <p className="soft">Your data is yours. In your copy of Snaben, Settings → Backups downloads everything you put in it. Closing the account here stops the billing and erases what the website holds about you.</p>
+            <CloseAccountForm paid={paid} until={verdict.ok && verdict.expiresAt ? fmt(verdict.expiresAt) : ""} />
           </Reveal>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSignature, planForPrice, signPayload, standingFromSubscription, verifyWebhook, type StripeSubscription } from "./stripe";
+import { parseSignature, periodEndOf, planForPrice, signPayload, standingFromSubscription, verifyWebhook, type StripeSubscription } from "./stripe";
 
 const env = { STRIPE_PRICE_OWNKEY: "price_o", STRIPE_PRICE_STARTER: "price_s", STRIPE_PRICE_SHOP: "price_m", STRIPE_PRICE_UNLIMITED: "price_u" };
 
@@ -49,5 +49,13 @@ describe("what a subscription means for a client", () => {
     expect(cancelsLater.billing).toMatch(/^cancels /);
     expect(standingFromSubscription({ ...base, status: "canceled" }, env, now)).toMatchObject({ status: "ACTIVE", billing: expect.stringMatching(/^cancelled, paid to/) });
     expect(standingFromSubscription({ ...base, status: "canceled", items: { data: [{ price: { id: "price_m" }, current_period_end: 1_700_000_000 }] } }, env, now)).toMatchObject({ status: "ENDED", billing: "cancelled" });
+  });
+});
+
+describe("when a cancelled subscription's paid period ends", () => {
+  it("reads the end from the item first, then the subscription, and is null with neither", () => {
+    expect(periodEndOf({ items: { data: [{ current_period_end: 1_800_000_000 }] }, current_period_end: 1 })).toEqual(new Date(1_800_000_000 * 1000));
+    expect(periodEndOf({ current_period_end: 1_700_000_000 })).toEqual(new Date(1_700_000_000 * 1000));
+    expect(periodEndOf({})).toBeNull();
   });
 });

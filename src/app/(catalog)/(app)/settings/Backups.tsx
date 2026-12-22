@@ -9,6 +9,20 @@ import type { Backup } from "@/lib/catalog/backup";
 const REASON: Record<Backup["reason"], string> = { manual: "by hand", nightly: "nightly", restore: "before a restore" };
 
 /**
+ * One zip with everything the shop put in: the database, every invoice, every export, every
+ * Prices and stock file, and the rules file. Yours to keep, or to take with you.
+ */
+export function DownloadEverything({ hasDatabase }: { hasDatabase: boolean }) {
+  return (
+    <div className="rounded-[12px] border border-[var(--line)] bg-[var(--canvas)] p-4">
+      <div className="text-[14px] font-semibold">Everything, in one file</div>
+      <p className="mt-1 text-[13px] text-[var(--ink-soft)]">A zip with {hasDatabase ? "the whole database, " : ""}every invoice and photo you read, every export, every Prices and stock file and the rules file from Teach Snaben. It is yours to keep, and everything you would need if you ever left. It can take a minute to make.</p>
+      <a href="/api/catalog/everything" className="mt-3 inline-flex items-center rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-50">Download everything</a>
+    </div>
+  );
+}
+
+/**
  * The copies of this copy's database: when, how big, and the three things to do with one.
  * Everything the shop has taught Snaben is in that file, so the card says where it is and that a
  * copy somewhere else — a drive, a cloud folder — is the shop's to keep.
@@ -31,6 +45,7 @@ export function Backups({ backups, db, dir, canSend }: { backups: Backup[]; db: 
         {newest && <a href={`/api/catalog/backups/${newest.name}`} className="inline-flex items-center rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-50">Download the latest</a>}
       </div>
       {note && <Alert tone={note.tone}>{note.text}</Alert>}
+      <DownloadEverything hasDatabase />
       {canSend && (
         <div className="rounded-[12px] border border-[var(--line)] bg-[var(--canvas)] p-4">
           <div className="text-[14px] font-semibold">Something wrong that you cannot fix here?</div>

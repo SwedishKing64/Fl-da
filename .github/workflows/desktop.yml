@@ -130,7 +130,7 @@ jobs:
             dist-desktop/latest*.yml
           if-no-files-found: error
       - name: Attach to the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           name: ${{ steps.version.outputs.name }}
